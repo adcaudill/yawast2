@@ -3,8 +3,8 @@
  "clients": [
   {
    "id": "chrome",
-   "name": "Chrome 158.0.8127.88",
-   "captured": "2026-12-15",
+   "name": "Chrome 159.0.8154.58",
+   "captured": "2026-12-21",
    "versions": [
     772,
     771
@@ -49,8 +49,8 @@
   },
   {
    "id": "firefox",
-   "name": "Firefox 161.0",
-   "captured": "2026-12-15",
+   "name": "Firefox 162.0",
+   "captured": "2026-12-21",
    "versions": [
     772,
     771
@@ -96,8 +96,8 @@
   },
   {
    "id": "edge",
-   "name": "Edge 158.0.4370.61",
-   "captured": "2026-12-15",
+   "name": "Edge 159.0.4402.55",
+   "captured": "2026-12-21",
    "versions": [
     772,
     771
@@ -456,8 +456,8 @@
   },
   {
    "id": "java8",
-   "name": "Java 8 (HttpsURLConnection)",
-   "captured": "2026-12-15",
+   "name": "Java 8 (Temurin, HttpsURLConnection)",
+   "captured": "2026-12-21",
    "versions": [
     772,
     771
@@ -528,7 +528,7 @@
     513,
     514
    ],
-   "sni": true
+   "sni": false
   },
   {
    "id": "openssl",
@@ -967,8 +967,8 @@
   },
   {
    "id": "node",
-   "name": "Node.js v24.22.3",
-   "captured": "2026-12-15",
+   "name": "Node.js v24.24.0",
+   "captured": "2026-12-21",
    "versions": [
     772,
     771
