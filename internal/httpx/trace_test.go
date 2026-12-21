@@ -72,6 +72,10 @@ func TestCreationBudget(t *testing.T) {
 		case r.URL.Path == "/alice/repo/wiki":
 			n++
 			http.Redirect(w, r, fmt.Sprintf("/alice/repo/wiki/page-%c", 'a'+rune(n%26)), http.StatusSeeOther)
+		case r.URL.Path == "/projects/handbook/issue_categories":
+			http.Redirect(w, r, "/projects/handbook/settings/categories", http.StatusFound)
+		case r.URL.Path == "/login":
+			http.Redirect(w, r, "/login", http.StatusFound)
 		case r.URL.Path == "/projects/handbook/news", r.URL.Path == "/my/account":
 			// Redmine: a news item added, back to the list; an account saved,
 			// back to itself.
@@ -169,14 +173,41 @@ func TestCreationBudget(t *testing.T) {
 	if spent, held := c.CreationBudget(); len(spent) != 6 || held != 6 {
 		t.Errorf("spent %v, held %d", spent, held)
 	}
-	// A collection's create, back to its list: each is a record.
+	// A collection's create, back to its list: each is a record, when it's
+	// an injection payload.
+	postPoint := func(path string) error {
+		req, _ := http.NewRequestWithContext(WithPoint(ctx, "body-form:news[title]"), http.MethodPost, srv.URL+path, strings.NewReader("{}"))
+		_, err := c.Do(req)
+		return err
+	}
 	for range 3 {
-		if err := post("/projects/handbook/news"); err != nil {
+		if err := postPoint("/projects/handbook/news"); err != nil {
 			t.Fatalf("news, within its budget: %v", err)
 		}
 	}
-	if err := post("/projects/handbook/news"); !errors.Is(err, ErrCreationBudget) {
+	if err := postPoint("/projects/handbook/news"); !errors.Is(err, ErrCreationBudget) {
 		t.Errorf("news past the budget: %v", err)
+	}
+	// A category made, to the project's settings: each one, too.
+	for range 3 {
+		if err := postPoint("/projects/handbook/issue_categories"); err != nil {
+			t.Fatalf("categories, within the budget: %v", err)
+		}
+	}
+	if err := postPoint("/projects/handbook/issue_categories"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("categories past the budget: %v", err)
+	}
+	// A search posted, sent on to its results: never counted.
+	for range 5 {
+		if err := postPoint("/alice/repo/labels/search"); err != nil {
+			t.Fatalf("the search: %v", err)
+		}
+	}
+	// A sign-in tried again, back to itself: never counted.
+	for range 5 {
+		if err := postPoint("/login"); err != nil {
+			t.Fatalf("the sign-in: %v", err)
+		}
 	}
 	// An edit form back to itself (it carries its restore): never counted.
 	for range 5 {

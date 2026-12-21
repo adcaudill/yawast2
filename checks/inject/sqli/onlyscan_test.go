@@ -17,6 +17,12 @@ func TestOnlyScanContent(t *testing.T) {
 	if !onlyScanContent(a, c, nil) {
 		t.Error("lists of the scan's records, reshuffled")
 	}
+	// A relative time that crossed a minute, a count that grew.
+	t1 := page(`<p>Added <a title="2026-12-21">29 minutes</a> ago</p><span>(3)</span>`)
+	t2 := page(`<p>Added <a title="2026-12-21">30 minutes</a> ago</p><span>(4)</span>`)
+	if !onlyScanContent(t1, t2, nil) {
+		t.Error("a relative time and a count")
+	}
 	// The site's own text gone: a page the quotes broke.
 	broken := page(`<p>Something went wrong.</p>`)
 	if onlyScanContent(a, broken, nil) || onlyScanContent(a, a, nil) {

@@ -424,6 +424,19 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 	s2 = fetch(candidates)
 	r.set(ctx, ss, balOf)
 	b2 = fetch(candidates)
+	// A third round, for a page that differs without a database error: a
+	// page whose own text changes now and then (a relative time crossing
+	// a minute, a list another check added to) can line up with two.
+	var s3, b3 map[string]*httpx.Exchange
+	third := func() {
+		if s3 != nil {
+			return
+		}
+		r.set(ctx, ss, seedOf)
+		s3 = fetch(candidates)
+		r.set(ctx, ss, balOf)
+		b3 = fetch(candidates)
+	}
 	var follows []string
 	for _, u := range candidates {
 		if s1[u] == nil || b1[u] == nil || s2[u] == nil || b2[u] == nil {
@@ -433,8 +446,15 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 		if !cmp.Same(b1[u], b2[u]) || !r.sameKind(cmp, s1[u], s2[u]) {
 			continue
 		}
-		if newError(s1[u], b1[u]) || (!cmp.Same(s1[u], b1[u]) && !onlyScanContent(s1[u], b1[u], r.stripAll())) {
+		if newError(s1[u], b1[u]) {
 			follows = append(follows, u)
+			continue
+		}
+		if !cmp.Same(s1[u], b1[u]) && !onlyScanContent(s1[u], b1[u], r.stripAll()) {
+			third()
+			if s3[u] != nil && b3[u] != nil && cmp.Same(b3[u], b1[u]) && !cmp.Same(s3[u], b3[u]) && !onlyScanContent(s3[u], b3[u], r.stripAll()) {
+				follows = append(follows, u)
+			}
 		}
 	}
 	if len(follows) == 0 {
@@ -633,6 +653,10 @@ func pageOrJSON(ex *httpx.Exchange) bool {
 	return storing.IsHTML(ex) || strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "json")
 }
 
+// volatileLine is a line that changes by itself: a relative time ("30
+// minutes", "about an hour ago"), or a number alone (a count).
+var volatileLine = regexp.MustCompile(`(?i)^(?:(?:about|over|almost|less than)\s+)?(?:a|an|\d+)\s+(?:second|minute|hour|day|week|month|year)s?(?:\s+ago)?(?:</a|</span|</time)?$|^\(?\d+\)?(?:</a|</span)?$`)
+
 // scanMarker is text the scan made up: its markers, and the names of the
 // records it created with them.
 var scanMarker = regexp.MustCompile(`yw[a-z0-9]{6,}`)
@@ -666,7 +690,7 @@ func onlyScanContent(a, b *httpx.Exchange, strip []string) bool {
 				continue
 			}
 			differ++
-			if !scanMarker.MatchString(l) {
+			if !scanMarker.MatchString(l) && !volatileLine.MatchString(l) {
 				return false
 			}
 		}
