@@ -693,3 +693,63 @@ Real, as checked by hand:
 - The OpenID configuration: no `iss` in responses, no PAR, no
   sender-constrained tokens.
 - The admin sets users' passwords and can't end their sessions.
+
+### BookStack 24.12
+
+On the clean lab, about 30,700 requests in 27 minutes; the first clean run
+took 55 minutes. Users, roles and settings were unchanged. The scan
+creates records through the create forms it tests at the intrusive level:
+48 books, 16 chapters, 39 drafts and 29 shelves, named with its markers.
+Registration with email confirmation worked, new accounts as Viewers.
+
+Fixed:
+- **The scan slowed to 20 requests a minute.** BookStack limits exports
+  to a few a minute and answers the rest with `Retry-After: 60`. Every
+  book has its own export URLs, so the refusals came from many paths, and
+  the throttle took them for the site's limit, pausing every request. The
+  crawl, meeting exports one after another, also waited out a minute on
+  each. Now:
+  - Refusals from paths that share a segment (`export`), while other
+    pages answer, pause only that route.
+  - A request whose own route or path is paused for long answers at once.
+  - A refusal right after other pages answered is taken as its path's
+    own.
+- **Injection tested every record's copy of the same forms and links.**
+  After the first run, 50 books meant 50 sets of every form: 277,000
+  requests in an hour. Points on records' paths (a position where five
+  or more siblings differ) are now three a route. Pages with different
+  inputs stay apart, so the `/settings` pages all keep theirs.
+- **False positives, each checked by hand:**
+  - Four IDOR highs, from each account's "recently viewed" list of books
+    both may read. A link the reader's own pages show anywhere isn't kept
+    from it.
+  - Two more on members' profiles (`/user/<name>`), which every member
+    may see. A profile counts only when it shows the owner's email.
+  - An SSRF high on the dark-mode toggle, which redirects to the page its
+    form names: following that redirect was taken for a fetch.
+  - Four second-order SQL injection highs on a book's tags: a sidebar
+    listing the scan's own books reshuffled with each save. Differences
+    made only of the scan's records don't count.
+  - Laravel's "Redirecting to …" body, with a long search URL, taken for a
+    page sent with a redirect.
+  - On a lab full of the earlier runs' records, two code injection
+    criticals and an LDAP high came from pages changing under concurrent
+    checks; they don't come back on a clean lab.
+- **The default account went untested.** The signed-in crawl never saw
+  the sign-in form (`/login` sends a signed-in visitor home), and
+  BookStack wasn't among the products. Its `admin@admin.com` / `password`
+  is now tried on the page the scan signed in on, and found. The check
+  now also signs out with BookStack's form (its token and a button) after
+  the sign-in it proves.
+
+Real, as checked by hand:
+- The default administrator, `admin@admin.com` / `password`, signs in.
+- TinyMCE 6.8.4 (fixed in 7.9.3).
+- `web.config` is served.
+- The password change asks for no current password and takes a common
+  one; the email change asks for no password.
+- No lockout; a reset link's submission races; no email after a reset;
+  registration says the address is taken.
+- The dark-mode and sort toggles redirect to any URL their form names
+  (low: the form's token guards it).
+- The audit log's IP is the scan's own, as the container sees it.
