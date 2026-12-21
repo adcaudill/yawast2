@@ -319,7 +319,24 @@ func signOutRequest(ctx context.Context, ex *httpx.Exchange) *http.Request {
 				return req
 			}
 		}
-		if req, err := http.NewRequestWithContext(ctx, f.Method, f.Action.String(), nil); err == nil {
+		// A form of hidden fields and a button (BookStack's: its _token, and
+		// "Logout"): sent with its own values, the token among them.
+		vals := url.Values{}
+		for _, fld := range f.Fields {
+			if fld.Name != "" && (fld.Type == "hidden" || fld.Type == "submit") {
+				vals.Set(fld.Name, fld.Value)
+			}
+		}
+		if f.Method == http.MethodGet {
+			u := *f.Action
+			u.RawQuery = vals.Encode()
+			if req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil); err == nil {
+				return req
+			}
+			continue
+		}
+		if req, err := http.NewRequestWithContext(ctx, f.Method, f.Action.String(), strings.NewReader(vals.Encode())); err == nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			return req
 		}
 	}

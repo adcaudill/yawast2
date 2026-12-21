@@ -26,6 +26,9 @@ type credApp struct {
 	// errorPage answers a failed sign-in with the form again (200), not a
 	// redirect back to it.
 	errorPage bool
+	// postLogout signs out with a form of its token and a button
+	// (BookStack's), the token required.
+	postLogout bool
 
 	mu        sync.Mutex
 	attempts  map[string]int
@@ -87,7 +90,28 @@ func (a *credApp) server(t *testing.T) *httptest.Server {
 			http.Redirect(w, r, "/login", http.StatusFound)
 			return
 		}
+		if a.postLogout {
+			fmt.Fprint(w, `<html><body><h1>Dashboard</h1><form action="http://`+r.Host+`/logout" method="post"> `+
+				`<input type="hidden" name="_token" value="tok-1" autocomplete="off"> <button class="icon-item" data-shortcut="logout"> `+
+				`<svg class="svg-icon" data-icon="logout" role="presentation" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg> `+
+				`<div>Logout</div> </button> </form></body></html>`)
+			return
+		}
 		fmt.Fprint(w, `<html><body><h1>Dashboard</h1><a href="/logout">Sign out</a></body></html>`)
+	})
+	mux.HandleFunc("POST /logout", func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		if r.PostForm.Get("_token") != "tok-1" {
+			http.Error(w, "Page Expired", 419) // Laravel's: a token missing or wrong
+			return
+		}
+		if sid, ok := signedIn(r); ok {
+			a.mu.Lock()
+			delete(a.sessions, sid)
+			a.signedOut++
+			a.mu.Unlock()
+		}
+		http.Redirect(w, r, "/login", http.StatusFound)
 	})
 	mux.HandleFunc("GET /logout", func(w http.ResponseWriter, r *http.Request) {
 		if sid, ok := signedIn(r); ok {
@@ -192,12 +216,13 @@ func TestDefaultCredentialsBudget(t *testing.T) {
 // it signed in on is read again, signed out.
 func TestDefaultCredentialsSignInPage(t *testing.T) {
 	t.Parallel()
-	app := &credApp{title: "Log In | BookStack", accept: map[string]string{"admin@admin.com": "password"}}
+	app := &credApp{title: "Log In | BookStack", accept: map[string]string{"admin@admin.com": "password"}, postLogout: true}
 	srv := app.server(t)
 	login, _ := url.Parse(srv.URL + "/login")
 	seed := enginetest.Seed{Session: &facts.SessionInfo{LoginURL: login}}
 	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{}, seed, auth.DefaultCredentials{})
-	if fs := enginetest.Find(rep, "auth.default-credentials"); len(fs) != 1 || fs[0].Evidence.Data["username"] != "admin@admin.com" {
+	if fs := enginetest.Find(rep, "auth.default-credentials"); len(fs) != 1 || fs[0].Evidence.Data["username"] != "admin@admin.com" ||
+		fs[0].Evidence.Data["signed_out"] != "yes" {
 		t.Errorf("got %+v", fs)
 	}
 }
