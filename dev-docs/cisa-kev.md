@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 154 | 139 | 638 |
+| Web | 931 | 156 | 137 | 638 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 31 / 188 | 147 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 33 / 188 | 149 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 31 detected)
+#### Cross-platform, commercial (188; 33 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -545,8 +545,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-32432 | Craft CMS Craft CMS | Craft CMS Code Injection Vulnerability | 2026-03-20 |  | ✅ Probe: `apps.craftcms` |
 | CVE-2025-35939 | Craft CMS Craft CMS | Craft CMS External Control of Assumed-Immutable Web Parameter Vulnerability | 2025-06-02 |  | 🔍 investigated |
 | CVE-2024-4040 | CrushFTP CrushFTP | CrushFTP VFS Sandbox Escape Vulnerability | 2024-04-24 |  | 🔍 investigated |
-| CVE-2025-31161 | CrushFTP CrushFTP | CrushFTP Authentication Bypass Vulnerability | 2025-04-07 | yes | 🔍 investigated |
-| CVE-2025-54309 | CrushFTP CrushFTP | CrushFTP Unprotected Alternate Channel Vulnerability | 2025-07-22 | yes | 🔍 investigated |
+| CVE-2025-31161 | CrushFTP CrushFTP | CrushFTP Authentication Bypass Vulnerability | 2025-04-07 | yes | ✅ Probe: `apps.crushftp` |
+| CVE-2025-54309 | CrushFTP CrushFTP | CrushFTP Unprotected Alternate Channel Vulnerability | 2025-07-22 | yes | ✅ Version: `apps.crushftp` |
 | CVE-2021-20123 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | — |
 | CVE-2021-20124 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | — |
 | CVE-2026-144435 | F5 AI Guardrails and Red Team | F5 AI Guardrails and Red Team Server-Side Request Forgery Vulnerability | 2026-12-09 |  | — |

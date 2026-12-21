@@ -2065,6 +2065,22 @@
     ]
   },
   {
+    "id": "apps.crushftp",
+    "name": "CrushFTP authentication bypasses (CVE-2025-31161, CVE-2025-54309)",
+    "description": "On CrushFTP, reports both bypasses from the web interface's build date; at --level intrusive, signs in as crushadmin with an AWS4 Authorization header naming it (CVE-2025-31161), reads the session's user back, and signs it out.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "crushftp",
+      "auth"
+    ],
+    "rules": [
+      "app.crushftp.cve-2025-31161",
+      "app.crushftp.cve-2025-54309"
+    ]
+  },
+  {
     "id": "apps.dataease",
     "name": "DataEase authentication bypasses and H2 URL (CVE-2024-56511, CVE-2025-49001, CVE-2025-32966)",
     "description": "On DataEase, asks its API through /geo/../ and with a token signed by a random secret: an answer behind the token filter means every API is reachable without credentials. Through the token, has the datasource check connect to an in-memory H2 URL whose INIT selects from a random table: H2's error naming it means the SQL ran.",

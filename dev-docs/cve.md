@@ -175,9 +175,8 @@ Not listed:
     of an administrator lockdown the images don't configure), CVE-2023-26359
     and CVE-2023-38203 (WDDX deserialization, which like CVE-2023-29300
     showed nothing to tell releases apart without a gadget).
-  - *No affected build to test*: CrushFTP's CVE-2024-4040, CVE-2025-31161
-    and CVE-2025-54309 (its images start at 11.5.5, past every fix, and
-    older releases aren't downloadable), SimpleHelp's CVE-2024-57726,
+  - *No affected build to test*: CrushFTP's CVE-2024-4040 (fixed in 11.1.0;
+    VulnCheck's oldest image is 11.3.0), SimpleHelp's CVE-2024-57726,
     CVE-2024-57727 and CVE-2024-57728 (fixed in 5.5.8; the only image
     is VulnCheck's 5.5.15) and CVE-2026-48558 (OIDC sign-in only, which
     needs an identity provider; the proof creates accounts).
@@ -559,6 +558,8 @@ adds its row.
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2019-7238 | The content selector preview runs JEXL without credentials (assets follow an expression reaching `java.lang.Thread`) | `app.nexus.cve-2019-7238` | `apps.nexus-jexl`, safe | Probe, validated (3.14.0) |
+| CrushFTP | CVE-2025-31161 | An AWS4 Authorization header naming crushadmin makes a random cookie its session (at `--level intrusive`, signed out after); otherwise the web build's date | `app.crushftp.cve-2025-31161` | `apps.crushftp`, intrusive (safe: version) | Probe, validated (11.3.0, 11.3.3, 11.5.5) |
+| CrushFTP | CVE-2025-54309 | The web build's date, before July 2025 (the proof is a race) | `app.crushftp.cve-2025-54309` | `apps.crushftp`, safe | Version, validated (11.3.0, 11.3.3, 11.5.5) |
 | JFrog Artifactory | CVE-2026-42018 | Access's AWS token exchange, refused at its bare path, issues the anonymous user's token with a trailing slash | `app.artifactory.cve-2026-42018` | `apps.artifactory`, safe | Probe, validated (7.133.10, 7.133.27, 7.133.29) |
 | JFrog Artifactory | CVE-2026-42016 | Token scope not checked: the version, read with that anonymous token, before 7.133.11 (the proof mints an administrator's token) | `app.artifactory.cve-2026-42016` | `apps.artifactory`, safe | Version, validated (7.133.10, 7.133.27) |
 | JFrog Artifactory | CVE-2026-82329 | The registry join's administrator token: the version, read the same way, per line (joining registers a service); missed where CVE-2026-42018 is fixed | `app.artifactory.cve-2026-82329` | `apps.artifactory`, safe | Version, validated (7.133.10, 7.133.27, 7.133.29) |
