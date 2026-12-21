@@ -875,3 +875,32 @@ Real, as checked by hand:
 - The container's address in a redirect when the request has no `Host`;
   `Host` reflected; an invented HTTP method answered; a source map
   served; Joomla and PHP versions behind.
+
+### Keycloak 26.4
+
+About 5,800 requests in 9 minutes, against the lab realm's account console
+(`/realms/lab/account/`), signed in as `labuser` (`setup.sh` makes it; the
+administrator is the master realm's). The render step draws the console
+(14 pages, 11 of its API's requests). The realm's settings and clients
+were unchanged; only the scan's accounts were added. The deletion test
+deleted the account it registered for that, from the console. Registration
+with email verification worked.
+
+No fixes were needed here: nothing false came up.
+
+Not reached: the password change, which the console's "Update" starts as
+a separate sign-in step (`kc_action=UPDATE_PASSWORD`), not a form on its
+page; and ending a session from "Device activity", whose control is in a
+menu.
+
+Real, as checked by hand:
+- No lockout: the lab realm leaves brute-force detection off, as a new
+  realm does.
+- Sessions are kept after a password reset, an older reset link works
+  after a newer one, reset emails aren't limited, and none follows a
+  reset.
+- No email to the old address when the account's address changes.
+- Registration says the address is taken.
+- `KEYCLOAK_SESSION` isn't HttpOnly (Keycloak's session iframe reads it;
+  the sign-in cookie, `KEYCLOAK_IDENTITY`, is); the console's CSP has no
+  `script-src`.
