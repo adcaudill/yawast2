@@ -19,6 +19,7 @@ with yawast's path.
 | [artifactory](artifactory/) | `apps.artifactory` | JFrog Artifactory OSS 7.133.10, 7.133.27 (CVE-2026-42018 anonymous token; CVE-2026-42016 and CVE-2026-82329 by version) and 7.133.29, on PostgreSQL; checked by `validate.py`, one server at a time |
 | [crushftp](crushftp/) | `apps.crushftp` | CrushFTP 11.3.0 (CVE-2025-31161's AWS4 header, proven at intrusive), 11.3.3 (CVE-2025-54309 by build date) and 11.5.5, VulnCheck's images; checked by `validate.py` |
 | [el](el/) | `inject.ssti` (`inject.el`) | SpEL (expression and `#{}` template), Jakarta EL, OGNL (expression and Struts-style `%{}`), MVEL, and JEXL in a Spring Boot app, with results shown, only exceptions shown, generic errors, blind, and safe |
+| [fortiweb](fortiweb/) | `apps.fortiweb` | Fortinet FortiWeb 7.6.3 (CVE-2025-64446: the API path's ../ to fwbcgi), VulnCheck's image; checked by `validate.py` |
 | [ivanti-vtm](ivanti-vtm/) | `apps.ivanti-vtm` | Ivanti Virtual Traffic Manager 22.7R1 (CVE-2024-7593: the admin wizard with error=1), VulnCheck's image; checked by `validate.py` |
 | [papercut](papercut/) | `apps.papercut` | PaperCut MF 22.0.8 (CVE-2023-27350: the setup wizard's last page) and 22.1.1, community images; `setup.py` walks the wizard; checked by `validate.py` |
 | [plex](plex/) | `apps.plex` | Plex Media Server 1.43.2 (the Plex2Shell chain: CVE-2026-96652's timeline SSRF, the rest by version) and 1.43.3.10861, with interactsh for `--oob`; checked by `validate.py` |

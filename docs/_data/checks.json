@@ -2302,6 +2302,22 @@
     ]
   },
   {
+    "id": "apps.fortiweb",
+    "name": "Fortinet FortiWeb API path traversal to fwbcgi (CVE-2025-64446)",
+    "description": "On FortiWeb, asks cgi-bin/fwbcgi through the REST API's path and ../, without a CGIINFO header: fwbcgi's answer, where it's refused directly and the API wants a sign-in, is the finding. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "fortinet",
+      "traversal",
+      "auth"
+    ],
+    "rules": [
+      "app.fortiweb.cve-2025-64446"
+    ]
+  },
+  {
     "id": "apps.geoserver",
     "name": "GeoServer property name evaluation (CVE-2024-36401)",
     "description": "On GeoServer, asks WFS GetPropertyValue for the property java.util.Locale.getDefault(): a server that calls it (and names the Locale it can't cast) runs Java from requests. Changes nothing.",

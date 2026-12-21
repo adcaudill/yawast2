@@ -98,6 +98,29 @@ rules:
       - title: NVD - CVE-2025-54309
         url: https://nvd.nist.gov/vuln/detail/CVE-2025-54309
 
+  - id: app.fortiweb.cve-2025-64446
+    name: Fortinet FortiWeb API Path Traversal Authentication Bypass (CVE-2025-64446)
+    severity: critical
+    description: >-
+      Fortinet FortiWeb (7.6.0 to 7.6.4, 8.0.0 and 8.0.1, 7.4 before
+      7.4.10, 7.2 before 7.2.12, 7.0 before 7.0.12) lets the REST API's
+      path, followed by ../, reach cgi-bin/fwbcgi past the API's
+      authentication, and fwbcgi acts as whichever administrator a
+      CGIINFO header names: anyone creates administrators (exploited
+      widely). yawast reached fwbcgi this way without a session, sending
+      no CGIINFO header.
+    remediation: >-
+      Update FortiWeb to 8.0.2, 7.6.5, 7.4.10, 7.2.12, 7.0.12 or later,
+      keep its management interface off the internet, and remove
+      administrators nobody made.
+    cwe: [23, 288]
+    tags: [apps, fortinet, traversal, auth]
+    references:
+      - title: NVD - CVE-2025-64446
+        url: https://nvd.nist.gov/vuln/detail/CVE-2025-64446
+      - title: Fortinet PSIRT - FG-IR-25-910
+        url: https://fortiguard.com/psirt/FG-IR-25-910
+
   - id: app.ivanti-vtm.cve-2024-7593
     name: Ivanti Virtual Traffic Manager Admin Wizard Authentication Bypass (CVE-2024-7593)
     severity: critical

@@ -107,7 +107,8 @@ Not listed:
     CVE-2021-38649 (local privilege escalation; 1.6.8-1 fixes them with
     CVE-2021-38647, which `apps.omi` checks), Zammad's CVE-2026-102490
     (local root).
-  - *Needs an account, or an administrator's*: PaperCut's CVE-2023-2533
+  - *Needs an account, or an administrator's*: FortiWeb's CVE-2025-58034,
+    PaperCut's CVE-2023-2533
     (CSRF against a signed-in administrator), Plex's CVE-2020-5741
     (the owner's camera upload), JFrog Artifactory's
     CVE-2026-66384 (a Docker remote repository's cache path),
@@ -180,7 +181,9 @@ Not listed:
     CVE-2024-57727 and CVE-2024-57728 (fixed in 5.5.8; the only image
     is VulnCheck's 5.5.15) and CVE-2026-48558 (OIDC sign-in only, which
     needs an identity provider; the proof creates accounts).
-  - *Not told apart yet*: Splunk Enterprise's CVE-2026-20253 (the
+  - *Not told apart yet*: FortiWeb's CVE-2025-25257 (VulnCheck's 7.6.3
+    refused every Fabric token at once, never querying it) and
+    CVE-2026-142383 (7.6.5 and later, which have no image), Splunk Enterprise's CVE-2026-20253 (the
     PostgreSQL sidecar's file endpoint isn't published, its HTTP services
     listen on loopback in Splunk's image, and Splunk 10's login page shows
     a build hash, not a version), Craft CMS's CVE-2025-23209 (code from a
@@ -560,6 +563,7 @@ adds its row.
 | Sonatype Nexus Repository | CVE-2019-7238 | The content selector preview runs JEXL without credentials (assets follow an expression reaching `java.lang.Thread`) | `app.nexus.cve-2019-7238` | `apps.nexus-jexl`, safe | Probe, validated (3.14.0) |
 | CrushFTP | CVE-2025-31161 | An AWS4 Authorization header naming crushadmin makes a random cookie its session (at `--level intrusive`, signed out after); otherwise the web build's date | `app.crushftp.cve-2025-31161` | `apps.crushftp`, intrusive (safe: version) | Probe, validated (11.3.0, 11.3.3, 11.5.5) |
 | CrushFTP | CVE-2025-54309 | The web build's date, before July 2025 (the proof is a race) | `app.crushftp.cve-2025-54309` | `apps.crushftp`, safe | Version, validated (11.3.0, 11.3.3, 11.5.5) |
+| Fortinet FortiWeb | CVE-2025-64446 | cgi-bin/fwbcgi answers through the REST API's path and `../`, past its authentication (no CGIINFO sent) | `app.fortiweb.cve-2025-64446` | `apps.fortiweb`, safe | Probe, validated (7.6.3; no fixed image) |
 | Ivanti Virtual Traffic Manager | CVE-2024-7593 | The admin wizard's local users page (its create-user form) served without a session with `error=1` | `app.ivanti-vtm.cve-2024-7593` | `apps.ivanti-vtm`, safe | Probe, validated (22.7R1; no fixed image) |
 | JFrog Artifactory | CVE-2026-42018 | Access's AWS token exchange, refused at its bare path, issues the anonymous user's token with a trailing slash | `app.artifactory.cve-2026-42018` | `apps.artifactory`, safe | Probe, validated (7.133.10, 7.133.27, 7.133.29) |
 | JFrog Artifactory | CVE-2026-42016 | Token scope not checked: the version, read with that anonymous token, before 7.133.11 (the proof mints an administrator's token) | `app.artifactory.cve-2026-42016` | `apps.artifactory`, safe | Version, validated (7.133.10, 7.133.27) |

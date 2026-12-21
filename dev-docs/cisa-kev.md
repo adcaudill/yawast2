@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 157 | 137 | 637 |
+| Web | 931 | 158 | 140 | 633 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -23,7 +23,7 @@ Web entries by platform and license (detected / entries):
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
 | [Cross-platform](#cross-platform) | 116 / 183 | 33 / 188 | 149 / 371 |
-| [Appliances](#appliances) | 0 / 1 | 1 / 358 | 1 / 359 |
+| [Appliances](#appliances) | 0 / 1 | 2 / 358 | 2 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
 None of the catalog's 32 macOS entries is web: all are client-side or local.
@@ -58,7 +58,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | ConnectWise ScreenConnect | 4 | 4 | windows | commercial |
 | F5 BIG-IP | 4 | 4 | appliance | commercial |
 | Fortinet FortiOS and FortiProxy | 4 | 4 | appliance | commercial |
-| Fortinet FortiWeb | 4 | 4 | appliance | commercial |
 | Oracle E-Business Suite | 4 | 4 | cross-platform | commercial |
 | Oracle Fusion Middleware | 4 | 4 | cross-platform | commercial |
 | QNAP Network Attached Storage (NAS) | 4 | 4 | appliance | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Dassault Systèmes DELMIA Apriso | 3 | 3 | windows | commercial |
 | Fortinet FortiClient EMS | 3 | 3 | windows | commercial |
 | IBM Data Risk Manager | 3 | 3 | linux | commercial |
+| Ivanti Cloud Services Appliance (CSA) | 3 | 3 | appliance | commercial |
 
 ## Web entries
 
@@ -692,7 +692,7 @@ Vendor network and security appliances and embedded devices with their own opera
 |---|---|---|---|---|---|
 | CVE-2021-27137 | DD-WRT DD-WRT | DD-WRT Stack-Based Buffer Overflow Vulnerability | 2026-07-21 |  | — |
 
-#### Appliances, commercial (358; 1 detected)
+#### Appliances, commercial (358; 2 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -854,10 +854,10 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2023-27997 | Fortinet FortiOS and FortiProxy SSL-VPN | Fortinet FortiOS and FortiProxy SSL-VPN Heap-Based Buffer Overflow Vulnerability | 2023-06-13 | yes | — |
 | CVE-2026-25089 | Fortinet FortiSandbox | Fortinet FortiSandbox OS Command Injection Vulnerability | 2026-07-16 |  | — |
 | CVE-2026-39808 | Fortinet FortiSandbox | Fortinet FortiSandbox OS Command Injection Vulnerability | 2026-07-16 |  | — |
-| CVE-2025-25257 | Fortinet FortiWeb | Fortinet FortiWeb SQL Injection Vulnerability | 2025-07-18 |  | — |
-| CVE-2025-58034 | Fortinet FortiWeb | Fortinet FortiWeb OS Command Injection Vulnerability | 2025-11-18 |  | — |
-| CVE-2025-64446 | Fortinet FortiWeb | Fortinet FortiWeb Path Traversal Vulnerability | 2025-11-14 |  | — |
-| CVE-2026-142383 | Fortinet FortiWeb | Fortinet FortiWeb Path Traversal Vulnerability | 2026-12-16 |  | — |
+| CVE-2025-25257 | Fortinet FortiWeb | Fortinet FortiWeb SQL Injection Vulnerability | 2025-07-18 |  | 🔍 investigated |
+| CVE-2025-58034 | Fortinet FortiWeb | Fortinet FortiWeb OS Command Injection Vulnerability | 2025-11-18 |  | 🔍 investigated |
+| CVE-2025-64446 | Fortinet FortiWeb | Fortinet FortiWeb Path Traversal Vulnerability | 2025-11-14 |  | ✅ Probe: `apps.fortiweb` |
+| CVE-2026-142383 | Fortinet FortiWeb | Fortinet FortiWeb Path Traversal Vulnerability | 2026-12-16 |  | 🔍 investigated |
 | CVE-2022-40684 | Fortinet Multiple Products | Fortinet Multiple Products Authentication Bypass Vulnerability | 2022-10-11 | yes | — |
 | CVE-2024-23113 | Fortinet Multiple Products | Fortinet Multiple Products Format String Vulnerability | 2024-10-09 |  | — |
 | CVE-2025-32756 | Fortinet Multiple Products | Fortinet Multiple Products Stack-Based Buffer Overflow Vulnerability | 2025-05-14 |  | — |
