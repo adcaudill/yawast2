@@ -94,7 +94,9 @@ Not listed:
 
 - **KEV entries reviewed and not checked** (`dev-docs/cisa-kev.md`), to
   look at again:
-  - *Windows only* (the labs run Linux containers): Srimax Output
+  - *Windows only* (the labs run Linux containers): ManageEngine
+    ADSelfService Plus's CVE-2021-40539 and CVE-2022-28810 and Desktop
+    Central's CVE-2020-10189 and CVE-2021-44515, Srimax Output
     Messenger's CVE-2025-27920, Ajax.NET
     Professional's CVE-2021-23758, DotNetNuke's CVE-2017-9822,
     CVE-2018-15811 and CVE-2018-18325, Idunno AntiCsrf's CVE-2026-131914,
@@ -105,7 +107,10 @@ Not listed:
     CVE-2021-38649 (local privilege escalation; 1.6.8-1 fixes them with
     CVE-2021-38647, which `apps.omi` checks), Zammad's CVE-2026-102490
     (local root).
-  - *Needs an account, or an administrator's*: TIBCO JasperReports'
+  - *Needs an account, or an administrator's*: ManageEngine's
+    CVE-2022-47966 (only where SAML sign-in has been set up, which needs an
+    identity provider configured; ServiceDesk Plus's archive has the
+    builds), TIBCO JasperReports'
     CVE-2018-5430, FortiWeb's CVE-2025-58034,
     PaperCut's CVE-2023-2533
     (CSRF against a signed-in administrator), Plex's CVE-2020-5741

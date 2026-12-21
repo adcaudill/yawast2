@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 179 | 144 | 608 |
+| Web | 931 | 179 | 149 | 603 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -62,7 +62,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | QNAP Network Attached Storage (NAS) | 4 | 4 | appliance | commercial |
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
 | VMware vCenter Server | 4 | 4 | appliance | commercial |
-| Zoho ManageEngine | 4 | 6 | cross-platform | commercial |
 | Arista VeloCloud Orchestrator | 3 | 3 | appliance | commercial |
 | Cisco Catalyst SD-WAN Manager | 3 | 3 | appliance | commercial |
 | Cisco Identity Services Engine | 3 | 3 | linux | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Fortinet FortiClient EMS | 3 | 3 | windows | commercial |
 | IBM Data Risk Manager | 3 | 3 | linux | commercial |
 | Ivanti Cloud Services Appliance (CSA) | 3 | 3 | appliance | commercial |
+| Ivanti Connect Secure | 3 | 3 | appliance | commercial |
 
 ## Web entries
 
@@ -672,13 +672,13 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-47813 | Wing FTP Server Wing FTP Server | Wing FTP Server Information Disclosure Vulnerability | 2026-03-16 |  | 🔍 investigated |
 | CVE-2021-27561 | Yealink Device Management | Yealink Device Management Server-Side Request Forgery (SSRF) Vulnerability | 2021-11-03 |  | — |
 | CVE-2023-38950 | ZKTeco BioTime | ZKTeco BioTime Path Traversal Vulnerability | 2025-05-19 |  | — |
-| CVE-2021-44515 | Zoho Desktop Central | Zoho Desktop Central Authentication Bypass Vulnerability | 2021-12-10 |  | — |
+| CVE-2021-44515 | Zoho Desktop Central | Zoho Desktop Central Authentication Bypass Vulnerability | 2021-12-10 |  | 🔍 investigated |
 | CVE-2019-8394 | Zoho ManageEngine | Zoho ManageEngine ServiceDesk Plus (SDP) File Upload Vulnerability | 2021-11-03 |  | ✅ Version: `apps.manageengine-sdp` |
-| CVE-2020-10189 | Zoho ManageEngine | Zoho ManageEngine Desktop Central File Upload Vulnerability | 2021-11-03 |  | — |
-| CVE-2021-40539 | Zoho ManageEngine | Zoho ManageEngine ADSelfService Plus Authentication Bypass Vulnerability | 2021-11-03 | yes | — |
-| CVE-2022-28810 | Zoho ManageEngine | Zoho ManageEngine ADSelfService Plus Remote Code Execution Vulnerability | 2023-03-07 |  | — |
+| CVE-2020-10189 | Zoho ManageEngine | Zoho ManageEngine Desktop Central File Upload Vulnerability | 2021-11-03 |  | 🔍 investigated |
+| CVE-2021-40539 | Zoho ManageEngine | Zoho ManageEngine ADSelfService Plus Authentication Bypass Vulnerability | 2021-11-03 | yes | 🔍 investigated |
+| CVE-2022-28810 | Zoho ManageEngine | Zoho ManageEngine ADSelfService Plus Remote Code Execution Vulnerability | 2023-03-07 |  | 🔍 investigated |
 | CVE-2022-35405 | Zoho ManageEngine | Zoho ManageEngine Multiple Products Remote Code Execution Vulnerability | 2022-09-22 |  | ✅ Probe: `apps.manageengine-xmlrpc` |
-| CVE-2022-47966 | Zoho ManageEngine | Zoho ManageEngine Multiple Products Remote Code Execution Vulnerability | 2023-01-23 | yes | — |
+| CVE-2022-47966 | Zoho ManageEngine | Zoho ManageEngine Multiple Products Remote Code Execution Vulnerability | 2023-01-23 | yes | 🔍 investigated |
 | CVE-2021-37415 | Zoho ManageEngine ServiceDesk Plus (SDP) | Zoho ManageEngine ServiceDesk Authentication Bypass Vulnerability | 2021-12-01 |  | ✅ Version: `apps.manageengine-sdp` |
 | CVE-2021-44077 | Zoho ManageEngine ServiceDesk Plus (SDP) / SupportCenter Plus | Zoho ManageEngine ServiceDesk Plus Remote Code Execution Vulnerability | 2021-12-01 |  | ✅ Version: `apps.manageengine-sdp` |
 
