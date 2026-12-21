@@ -41,6 +41,13 @@ const wizard = `<div id="wiz" role="dialog" aria-modal="true" tabindex="-1" styl
 document.addEventListener('focusin', e => { if (wiz.style.display !== 'none' && !wiz.contains(e.target)) wiz.focus(); });
 document.getElementById('wizclose').onclick = () => { wiz.style.display = 'none'; };</script>`
 
+// Joomla's profile: the new password's inputs marked so, in a form whose
+// other sections offer to remove things (a factor, a key).
+const joomlaProfile = `<form id="member-profile" action="/profile" method="post"><fieldset><legend>Edit Your Profile</legend>
+<label for="jform_password1">Password</label><input type="password" name="jform[password1]" id="jform_password1" autocomplete="new-password">
+<label for="jform_password2">Confirm Password</label><input type="password" name="jform[password2]" id="jform_password2" autocomplete="new-password"></fieldset>
+<fieldset><legend>Multi-factor Authentication</legend><p>Remove a method you no longer use.</p></fieldset><button>Submit</button></form>`
+
 func TestChangePassword(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts a browser")
@@ -56,6 +63,9 @@ func TestChangePassword(t *testing.T) {
 	})
 	mux.HandleFunc("GET /wizard", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, "<html><body>"+giteaAccount+wizard+"</body></html>")
+	})
+	mux.HandleFunc("GET /joomla", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "<html><body>"+joomlaProfile+"</body></html>")
 	})
 	mux.HandleFunc("GET /delete-page", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, "<html><body>"+deleteOnly+"</body></html>")
@@ -85,6 +95,12 @@ func TestChangePassword(t *testing.T) {
 	}
 	if f := tab.FindPasswordChange(); f.Found {
 		t.Errorf("a delete form taken for a password change: %+v", f)
+	}
+	if err := tab.Navigate(ctx, srv.URL+"/joomla"); err != nil {
+		t.Fatal(err)
+	}
+	if f := tab.FindPasswordChange(); !f.Found {
+		t.Errorf("a profile whose other sections say remove: %+v", f)
 	}
 	if err := tab.Navigate(ctx, srv.URL+"/security"); err != nil {
 		t.Fatal(err)

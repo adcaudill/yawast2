@@ -407,6 +407,15 @@ const settingsTabs = `(() => { const re = /\baccount\b|password|sessions?\b|devi
     out.push(a.href); if (out.length === 8) break; }
   return JSON.stringify(out); })()`
 
+// productSettings are products' account settings pages, by the generator
+// their pages name.
+var productSettings = []struct {
+	generator *regexp.Regexp
+	path      string
+}{
+	{regexp.MustCompile(`(?i)\bjoomla\b`), "/index.php?option=com_users&view=profile&layout=edit"},
+}
+
 // deletedWords are what a page says once the account is gone.
 var deletedWords = regexp.MustCompile(`(?i)(account|profile)[^.]{0,40}(deleted|closed|removed|deactivated|cancel+ed)|goodbye|sorry to see you go|been deleted`)
 
@@ -614,6 +623,17 @@ func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, foun
 	if l.landing != "" {
 		pages = append(pages, l.landing)
 		if tab.Navigate(ctx, l.landing) == nil {
+			// A product whose settings page nothing links (Joomla's profile
+			// editor, on a fresh site): it goes next.
+			if gen, err := browser.Evaluate[string](tab, `(document.querySelector('meta[name=generator]') || {}).content || ''`); err == nil {
+				for _, ps := range productSettings {
+					if ps.generator.MatchString(gen) {
+						if u, err := l.env.Target.Parse(ps.path); err == nil {
+							pages = append(pages, u.String())
+						}
+					}
+				}
+			}
 			if s, err := browser.Evaluate[string](tab, settingsLinks); err == nil {
 				var links []string
 				if json.Unmarshal([]byte(s), &links) == nil {

@@ -53,8 +53,11 @@ const markPasswordChangeJS = `(() => { const vis = e => !!(e.offsetWidth || e.of
     if (scope === document.body) scope = common(ps);
     const text = (scope.innerText || '').toLowerCase();
     if (/sign ?up|register|create (an |your )?account/.test(text) && !/change|update|new password/.test(text)) continue;
-    // Never a form that deletes or closes anything.
-    if (/delet|remov|deactivat|close (your |my |the )?account|cancel (your |my )?account/.test(text)) continue;
+    // Never a form that deletes or closes anything: unless it marks an
+    // input as a new password (Joomla's profile, whose other sections say
+    // "Remove"), which no delete form does.
+    if (/delet|remov|deactivat|close (your |my |the )?account|cancel (your |my )?account/.test(text) &&
+        !ps.some(e => /new-password/.test(e.getAttribute('autocomplete') || ''))) continue;
     let cur = ps.find(e => /current|old|existing/.test(hint(e)) && !/new/.test(hint(e)));
     if (!cur && ps.length === 3) cur = ps[0];
     const news = ps.filter(e => e !== cur);
