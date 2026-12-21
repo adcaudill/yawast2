@@ -841,3 +841,37 @@ Real, as checked by hand:
 - Weak, as the rules define them: the `wp-settings-time-1` UI cookie isn't
   HttpOnly, and oEmbed answers naming the post's author (public) are
   cacheable.
+
+### Joomla 5.3
+
+About 8,300 requests in 9.5 minutes: a fresh site, with no articles and
+few pages. Users, groups, extensions and settings were unchanged; only the
+scan's accounts were added. Registration with self-activation by email
+worked, with the lab's rules (12 characters, two each of symbols,
+capitals, and digits).
+
+Fixed:
+- **The profile wasn't reached.** A fresh Joomla links no profile
+  editor, and `index.php?option=com_users&view=profile&layout=edit` is
+  none of the usual settings paths. Pages whose generator names Joomla now
+  try it first. The email change was then tested, and found real.
+- **Its password form wasn't recognized.** The form's multi-factor
+  section offers to "Remove" a method, and the finder skips any form that
+  speaks of deleting or removing. A form that marks an input as a new
+  password (`autocomplete="new-password"`) isn't a delete form.
+
+Not reached: the administration (`/administrator`), which has its own
+sign-in, so the administrator's checks didn't find the scan's accounts.
+
+Real, as checked by hand:
+- The reset email's link uses the request's `Host` (high): the lab's
+  `$live_site` is empty, as a default install's is.
+- No email to the old address when the account's address changes.
+- A link copies the base64 `return` parameter without encoding, so an
+  injected `&` adds a parameter.
+- `type[]=` raises PHP's "must be of type string, array given" on the
+  feed.
+- Sign-up says the address is taken; no lockout; no email after a reset.
+- The container's address in a redirect when the request has no `Host`;
+  `Host` reflected; an invented HTTP method answered; a source map
+  served; Joomla and PHP versions behind.
