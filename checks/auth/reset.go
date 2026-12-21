@@ -151,16 +151,21 @@ func (PasswordReset) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	r.checkLink(first)
-	r.testPoisoning(ctx)
-	r.testOtherAddress(ctx)
 	r.testLeak(ctx, first)
-	r.testTokens()
+	// The links are used first: a site that limits reset emails
+	// (Nextcloud's stopped after five) would leave them none if the
+	// variants' requests went before.
 	if acct.Registered && acct.Form != nil {
 		if r.testUse(ctx) {
 			r.testRace(ctx)
 		}
+	}
+	r.testPoisoning(ctx)
+	r.testOtherAddress(ctx)
+	if acct.Registered && acct.Form != nil {
 		r.testRateLimit(ctx)
 	}
+	r.testTokens() // every link issued, whichever test asked for it
 	return nil
 }
 

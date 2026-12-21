@@ -83,6 +83,8 @@ func TestCookies(t *testing.T) {
 		// CSRF tokens the page's script reads: not HttpOnly, rightly.
 		w.Header().Add("Set-Cookie", "csrftoken=abc; Path=/; Max-Age=31449600; Secure; SameSite=Lax")
 		w.Header().Add("Set-Cookie", "XSRF-TOKEN=def; Path=/; Secure; SameSite=Strict")
+		// A marker that lives long: no session.
+		w.Header().Add("Set-Cookie", "nc_session_marker=true; Path=/; Max-Age=31449600; Secure; HttpOnly; SameSite=Lax")
 	}))
 	defer srv.Close()
 
@@ -221,7 +223,7 @@ func TestCookieTooLarge(t *testing.T) {
 func TestSessionCookieLongLived(t *testing.T) {
 	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Add("Set-Cookie", "sessionid=a1; Path=/; Max-Age=5184000; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "sessionid=a1b2c3d4e5f6a7b8; Path=/; Max-Age=5184000; Secure; HttpOnly; SameSite=Lax")
 		w.Header().Add("Set-Cookie", "auth_token=b2; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax")
 		w.Header().Add("Set-Cookie", "sid=c3; Path=/; Secure; HttpOnly; SameSite=Lax")
 		w.Header().Add("Set-Cookie", "remember_token=d4; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax")

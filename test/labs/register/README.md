@@ -607,3 +607,53 @@ Real, as checked by hand:
 - Sign-up says "email already exists".
 - Source maps with the web app's sources are served.
 - The lockout held: after 11 wrong passwords the account couldn't sign in.
+
+### Nextcloud 30
+
+About 38,600 requests in 28 minutes. The render step draws 150 pages, its
+limit; 526 more client-side pages were found. Users and the admin's
+settings were unchanged. One file was added, `yawast.txt` holding
+"yawast", in the admin's files: the render step submits the forms it
+draws at the intrusive level, and the Files app's "New file" dialog is
+one. Registration (the Registration app) worked, though on a day of many
+scans Nextcloud's sign-up email limit made one registration fail.
+
+Fixed:
+- **The reset links weren't tested.** Nextcloud sent five reset emails and
+  then stopped. The poisoning and other-address tests asked first, so the
+  tests that use the links got none. The links are now used first, and
+  the tests that only send requests go after them.
+- **The password form wasn't reached.** Three causes:
+  - **Queue order:** Security was among the usual paths queued late,
+    past the 24-page bound. A settings tab a page shows now moves up to
+    be tried next, and the account's own tabs (security, password,
+    sessions) go before the others. The old code also reversed the
+    tabs' order.
+  - **Scope:** the section (inputs in no `<form>` or `<section>`) was
+    judged by the whole page's text, and the devices list's "remove"
+    made it look like a deletion form. The scope is now the inputs'
+    nearest common ancestor.
+  - **Focus:** on a new account's first pages, the first-run wizard holds
+    the focus, so the keys typed went to it, and the save button stays
+    disabled until the page has checked the new password. Modals that
+    don't hold the form are closed first, and a disabled save button is
+    waited for.
+- Nextcloud's `nc_sameSiteCookielax=true` markers, set at sign-in, were
+  reported as long-lived sessions. A value under 8 characters isn't
+  taken for one.
+
+Not reached: the device list's "Revoke" control is in a "…" menu, so
+ending a session from the list isn't tested (as with Mattermost's
+settings, the search follows links, not menus).
+
+Real, as checked by hand:
+- Sessions are kept after a password reset, a reset link's submission
+  races, and no email follows a reset.
+- Bootstrap 3.3.5 (the Recommendations app) and moment.js 2.30.1 (Photos).
+- PHP 8.3.28 is behind 8.3.37.
+- The shipped `security.txt` expired in April 2026.
+- The session cookie is set three times in one response.
+- Registration says "maybe you already have an account".
+- The admin's user list has no control to end a user's sessions.
+- No lockout: the lab turns Nextcloud's brute-force protection off, so the
+  scans' wrong passwords don't slow every later request.

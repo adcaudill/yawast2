@@ -24,6 +24,23 @@ const deleteOnly = `<form action="/delete" method="post"><p>Deleting your accoun
 <label for="pc2">Confirm password</label><input id="pc2" name="password2" type="password" required>
 <button>Confirm Deletion</button></form>`
 
+// Nextcloud's security settings: the password section is no form (Vue
+// inputs and a button), beside a list of devices to revoke or remove.
+const nextcloudSecurity = `<div id="content"><div class="settings-section"><h2>Password</h2>
+<div><input id="old-pass" type="password" autocomplete="current-password" placeholder="Current password">
+<input id="new-pass" type="password" autocomplete="new-password" placeholder="New password">
+<button type="button">Change password</button></div></div>
+<div class="settings-section"><h2>Devices &amp; sessions</h2><p>Web, desktop and mobile clients currently logged in to your account.</p>
+<ul><li>Firefox <button>Revoke</button> <button>Wipe device</button></li></ul><p>You can remove a device here.</p></div></div>`
+
+// A first-run wizard over the page that keeps the focus (Nextcloud's, on
+// a new account's first pages): keys typed go to it until it's closed.
+const wizard = `<div id="wiz" role="dialog" aria-modal="true" tabindex="-1" style="position:fixed;inset:0;background:#fff"><h2>Welcome!</h2>
+<button id="wizclose" aria-label="Close">×</button></div>
+<script>const wiz = document.getElementById('wiz'); wiz.focus();
+document.addEventListener('focusin', e => { if (wiz.style.display !== 'none' && !wiz.contains(e.target)) wiz.focus(); });
+document.getElementById('wizclose').onclick = () => { wiz.style.display = 'none'; };</script>`
+
 func TestChangePassword(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts a browser")
@@ -33,6 +50,12 @@ func TestChangePassword(t *testing.T) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /account", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, "<html><body>"+giteaAccount+deleteOnly+"</body></html>")
+	})
+	mux.HandleFunc("GET /security", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "<html><body>"+nextcloudSecurity+"</body></html>")
+	})
+	mux.HandleFunc("GET /wizard", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "<html><body>"+giteaAccount+wizard+"</body></html>")
 	})
 	mux.HandleFunc("GET /delete-page", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, "<html><body>"+deleteOnly+"</body></html>")
@@ -63,6 +86,12 @@ func TestChangePassword(t *testing.T) {
 	if f := tab.FindPasswordChange(); f.Found {
 		t.Errorf("a delete form taken for a password change: %+v", f)
 	}
+	if err := tab.Navigate(ctx, srv.URL+"/security"); err != nil {
+		t.Fatal(err)
+	}
+	if f := tab.FindPasswordChange(); !f.Found || !f.Current {
+		t.Errorf("a password section in no form, beside a device list: %+v", f)
+	}
 	if err := tab.Navigate(ctx, srv.URL+"/account"); err != nil {
 		t.Fatal(err)
 	}
@@ -73,8 +102,22 @@ func TestChangePassword(t *testing.T) {
 		t.Fatal("not submitted")
 	}
 	mu.Lock()
-	defer mu.Unlock()
 	if posted["change"] != "Old-pass-12345|New-pass-67890|New-pass-67890" || posted["delete"] != "" {
 		t.Errorf("posted %v", posted)
+	}
+	delete(posted, "change")
+	mu.Unlock()
+
+	// The wizard is closed, and the keys reach the form.
+	if err := tab.Navigate(ctx, srv.URL+"/wizard"); err != nil {
+		t.Fatal(err)
+	}
+	if !tab.ChangePassword(ctx, "Old-pass-12345", "New-pass-67890") {
+		t.Fatal("not submitted under a wizard")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if posted["change"] != "Old-pass-12345|New-pass-67890|New-pass-67890" {
+		t.Errorf("under a wizard, posted %v", posted)
 	}
 }

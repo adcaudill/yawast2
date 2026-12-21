@@ -185,7 +185,10 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			// by design, and aren't counted.
 			// A CSRF token's cookie (Django's csrftoken, set at sign-in too) is
 			// no session, and lives long by design.
-			if (session[c.Name] || sessionCookie.MatchString(c.Name)) && !rememberCookie.MatchString(c.Name) && !csrfCookie.MatchString(c.Name) {
+			// Nor is a marker with a value too short to be one (Nextcloud's
+			// nc_sameSiteCookielax=true, set at sign-in).
+			if (session[c.Name] || sessionCookie.MatchString(c.Name)) && !rememberCookie.MatchString(c.Name) && !csrfCookie.MatchString(c.Name) &&
+				len(c.Value) >= minSessionValue {
 				if life := cookieLife(c, now); life > maxSessionCookieLife {
 					emit(ruleCookieLongLived, map[string]string{"lifetime": life.Round(time.Hour).String()})
 				}
@@ -331,6 +334,10 @@ func maskCookie(ev *finding.Evidence, name, value string) {
 		mask(ev.Request.Headers)
 	}
 }
+
+// minSessionValue is the shortest value taken for a session's: shorter
+// can't hold an identifier no one guesses.
+const minSessionValue = 8
 
 // csrfCookie recognizes the cookies of double-submit CSRF defenses.
 var csrfCookie = regexp.MustCompile(`(?i)csrf|xsrf`)

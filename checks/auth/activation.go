@@ -635,24 +635,50 @@ func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, foun
 			continue
 		}
 		seen[p] = true
-		if tab.Navigate(ctx, p) != nil {
+		if err := tab.Navigate(ctx, p); err != nil {
+			l.env.Log.Debug("settings page not loaded", "page", p, "err", err)
 			continue
 		}
 		if found() {
 			return p, pages
 		}
+		l.env.Log.Debug("settings page tried", "page", p)
 		if s, err := browser.Evaluate[string](tab, settingsTabs); err == nil {
 			var links []string
 			if json.Unmarshal([]byte(s), &links) == nil {
+				// The account's own tabs first (Nextcloud's settings have a
+				// dozen, its Security one among the last): the bound may
+				// end the search before the rest.
+				slices.SortStableFunc(links, func(a, b string) int { return accountTab(a) - accountTab(b) })
+				// A tab the page shows goes next, also when the usual paths
+				// hold it further on (Nextcloud's /settings/user/security,
+				// past the bound there).
+				at := i + 1
 				for _, l := range links {
-					if !slices.Contains(pages, l) {
-						pages = slices.Insert(pages, i+1, l)
+					if j := slices.Index(pages, l); j >= 0 {
+						if j <= i || seen[l] {
+							continue
+						}
+						pages = slices.Delete(pages, j, j+1)
 					}
+					pages = slices.Insert(pages, at, l)
+					at++
 				}
 			}
 		}
 	}
 	return "", pages
+}
+
+// accountTabWords name a settings tab about the account itself.
+var accountTabWords = regexp.MustCompile(`(?i)secur|password|account|session|device|login|delete|personal|profile|e-?mail`)
+
+// accountTab orders settings tabs: the account's own (0) before others (1).
+func accountTab(link string) int {
+	if accountTabWords.MatchString(link) {
+		return 0
+	}
+	return 1
 }
 
 // emailChangedWords are what an email telling the old address the
