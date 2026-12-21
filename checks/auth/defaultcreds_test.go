@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync"
 	"testing"
 
@@ -183,5 +184,20 @@ func TestDefaultCredentialsBudget(t *testing.T) {
 	}
 	if app.attempts["admin"] == 0 {
 		t.Errorf("admin never tried: %v", app.attempts)
+	}
+}
+
+// TestDefaultCredentialsSignInPage: the scan signed in, and its crawl never
+// saw the sign-in form (the page sends a signed-in visitor on): the page
+// it signed in on is read again, signed out.
+func TestDefaultCredentialsSignInPage(t *testing.T) {
+	t.Parallel()
+	app := &credApp{title: "Log In | BookStack", accept: map[string]string{"admin@admin.com": "password"}}
+	srv := app.server(t)
+	login, _ := url.Parse(srv.URL + "/login")
+	seed := enginetest.Seed{Session: &facts.SessionInfo{LoginURL: login}}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{}, seed, auth.DefaultCredentials{})
+	if fs := enginetest.Find(rep, "auth.default-credentials"); len(fs) != 1 || fs[0].Evidence.Data["username"] != "admin@admin.com" {
+		t.Errorf("got %+v", fs)
 	}
 }

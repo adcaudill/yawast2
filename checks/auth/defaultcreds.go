@@ -135,7 +135,19 @@ func rankSignIns(ctx context.Context, env *engine.Env) []facts.Form {
 	}
 	var out []ranked
 	seen := map[string]bool{}
-	for _, f := range engine.Slice(env.KB, facts.Forms) {
+	forms := engine.Slice(env.KB, facts.Forms)
+	// The sign-in page the scan signed in on: a crawl that was signed in
+	// never saw its form (BookStack's /login sends a signed-in visitor
+	// home), so it's read again, signed out.
+	if info, ok := engine.Get(env.KB, facts.Session); ok && info.LoginURL != nil {
+		if ex, err := env.HTTP.Get(httpx.Unwatched(httpx.Anonymous(ctx)), info.LoginURL.String()); err == nil && ex.Response.StatusCode == 200 {
+			_, fs := htmlx.Parse(ex.Request.URL, ex.Body)
+			for _, f := range fs {
+				forms = append(forms, facts.Form{Page: ex.Request.URL, Form: f})
+			}
+		}
+	}
+	for _, f := range forms {
 		t, ok := classify(f)
 		if !ok || t.kind != "login" || t.point.Body == nil || f.Page == nil {
 			continue
@@ -168,11 +180,11 @@ func rankSignIns(ctx context.Context, env *engine.Env) []facts.Form {
 		}
 		return strings.Compare(pa, pb)
 	})
-	forms := make([]facts.Form, len(out))
+	result := make([]facts.Form, len(out))
 	for i, r := range out {
-		forms[i] = r.f
+		result[i] = r.f
 	}
-	return forms
+	return result
 }
 
 // productOf names the product a sign-in page is for, among those with
