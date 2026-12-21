@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 179 | 149 | 603 |
+| Web | 931 | 179 | 168 | 584 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -33,7 +33,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Product | Not yet | Web entries | Platform | License |
 |---|---|---|---|---|
 | Microsoft Exchange Server | 18 | 18 | windows | commercial |
-| Synacor Zimbra Collaboration Suite (ZCS) | 17 | 17 | linux | commercial |
 | Mitel MiCollab | 13 | 13 | appliance | commercial |
 | Palo Alto Networks PAN-OS | 12 | 12 | appliance | commercial |
 | SAP NetWeaver | 11 | 11 | cross-platform | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | IBM Data Risk Manager | 3 | 3 | linux | commercial |
 | Ivanti Cloud Services Appliance (CSA) | 3 | 3 | appliance | commercial |
 | Ivanti Connect Secure | 3 | 3 | appliance | commercial |
+| Kaseya Virtual System/Server Administrator (VSA) | 3 | 3 | windows | commercial |
 
 ## Web entries
 
@@ -129,25 +129,25 @@ Products that run on Linux only.
 | CVE-2024-9463 | Palo Alto Networks Expedition | Palo Alto Networks Expedition OS Command Injection Vulnerability | 2024-11-14 |  | — |
 | CVE-2024-9465 | Palo Alto Networks Expedition | Palo Alto Networks Expedition SQL Injection Vulnerability | 2024-11-14 |  | — |
 | CVE-2026-9586 | Sangoma Switchvox | Sangoma Switchvox SQL Injection Vulnerability | 2026-09-02 |  | — |
-| CVE-2022-24682 | Synacor Zimbra Collaborate Suite (ZCS) | Synacor Zimbra Collaborate Suite (ZCS) Cross-Site Scripting Vulnerability | 2022-02-25 | yes | — |
-| CVE-2020-7796 | Synacor Zimbra Collaboration Suite | Synacor Zimbra Collaboration Suite (ZCS) Server-Side Request Forgery Vulnerability | 2026-02-17 |  | — |
-| CVE-2018-6882 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2022-04-19 | yes | — |
-| CVE-2019-9621 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Server-Side Request Forgery (SSRF) Vulnerability | 2025-07-07 |  | — |
-| CVE-2019-9670 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Improper Restriction of XML External Entity Reference | 2022-01-10 |  | — |
-| CVE-2022-27924 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Command Injection Vulnerability | 2022-08-04 | yes | — |
-| CVE-2022-27925 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Arbitrary File Upload Vulnerability | 2022-08-11 | yes | — |
-| CVE-2022-27926 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2023-04-03 |  | — |
-| CVE-2022-37042 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Authentication Bypass Vulnerability | 2022-08-11 | yes | — |
-| CVE-2022-41352 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Arbitrary File Upload Vulnerability | 2022-10-20 | yes | — |
-| CVE-2023-34192 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2025-02-25 |  | — |
-| CVE-2023-37580 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2023-07-27 |  | — |
-| CVE-2024-27443 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2025-05-19 |  | — |
-| CVE-2024-45519 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Command Execution Vulnerability | 2024-10-03 |  | — |
-| CVE-2025-27915 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-site Scripting Vulnerability | 2025-10-07 |  | — |
-| CVE-2025-48700 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-site Scripting Vulnerability | 2026-04-20 |  | — |
-| CVE-2025-66376 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting Vulnerability | 2026-03-18 |  | — |
-| CVE-2025-68645 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) PHP Remote File Inclusion Vulnerability | 2026-01-22 |  | — |
-| CVE-2026-73570 | Synacor Zimbra Collaboration Suite (ZCS) | Zimbra Collaboration Suite (ZCS) OS Command Injection Vulnerability | 2026-08-21 |  | — |
+| CVE-2022-24682 | Synacor Zimbra Collaborate Suite (ZCS) | Synacor Zimbra Collaborate Suite (ZCS) Cross-Site Scripting Vulnerability | 2022-02-25 | yes | 🔍 investigated |
+| CVE-2020-7796 | Synacor Zimbra Collaboration Suite | Synacor Zimbra Collaboration Suite (ZCS) Server-Side Request Forgery Vulnerability | 2026-02-17 |  | 🔍 investigated |
+| CVE-2018-6882 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2022-04-19 | yes | 🔍 investigated |
+| CVE-2019-9621 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Server-Side Request Forgery (SSRF) Vulnerability | 2025-07-07 |  | 🔍 investigated |
+| CVE-2019-9670 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Improper Restriction of XML External Entity Reference | 2022-01-10 |  | 🔍 investigated |
+| CVE-2022-27924 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Command Injection Vulnerability | 2022-08-04 | yes | 🔍 investigated |
+| CVE-2022-27925 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Arbitrary File Upload Vulnerability | 2022-08-11 | yes | 🔍 investigated |
+| CVE-2022-27926 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2023-04-03 |  | 🔍 investigated |
+| CVE-2022-37042 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Authentication Bypass Vulnerability | 2022-08-11 | yes | 🔍 investigated |
+| CVE-2022-41352 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Arbitrary File Upload Vulnerability | 2022-10-20 | yes | 🔍 investigated |
+| CVE-2023-34192 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2025-02-25 |  | 🔍 investigated |
+| CVE-2023-37580 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2023-07-27 |  | 🔍 investigated |
+| CVE-2024-27443 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting (XSS) Vulnerability | 2025-05-19 |  | 🔍 investigated |
+| CVE-2024-45519 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Command Execution Vulnerability | 2024-10-03 |  | 🔍 investigated |
+| CVE-2025-27915 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-site Scripting Vulnerability | 2025-10-07 |  | 🔍 investigated |
+| CVE-2025-48700 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-site Scripting Vulnerability | 2026-04-20 |  | 🔍 investigated |
+| CVE-2025-66376 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting Vulnerability | 2026-03-18 |  | 🔍 investigated |
+| CVE-2025-68645 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) PHP Remote File Inclusion Vulnerability | 2026-01-22 |  | 🔍 investigated |
+| CVE-2026-73570 | Synacor Zimbra Collaboration Suite (ZCS) | Zimbra Collaboration Suite (ZCS) OS Command Injection Vulnerability | 2026-08-21 |  | 🔍 investigated |
 | CVE-2020-5847 | Unraid Unraid | Unraid Remote Code Execution Vulnerability | 2021-11-03 |  | — |
 | CVE-2020-5849 | Unraid Unraid | Unraid Authentication Bypass Vulnerability | 2021-11-03 |  | — |
 | CVE-2026-41940 | WebPros cPanel & WHM and WP2 (WordPress Squared) | WebPros cPanel & WHM and WP2 (WordPress Squared) Missing Authentication for Critical Function Vulnerability | 2026-04-30 | yes | — |

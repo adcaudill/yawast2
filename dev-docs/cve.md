@@ -180,6 +180,18 @@ Not listed:
     of an administrator lockdown the images don't configure), CVE-2023-26359
     and CVE-2023-38203 (WDDX deserialization, which like CVE-2023-29300
     showed nothing to tell releases apart without a gadget).
+  - *Zimbra Collaboration*, tried with Zimbra's own preconfigured images
+    (zimbra/zcs-dev, 8.8.3 to 8.8.12; LDAP's StartTLS has to be turned
+    off, as the image's certificates expired): CVE-2019-9670 affects 8.7.x
+    only (8.8.9 rejects a DOCTYPE outright); CVE-2019-9621 needs a user's
+    auth token; the cross-site scripting entries (CVE-2018-6882,
+    CVE-2022-24682, CVE-2022-27926, CVE-2023-34192, CVE-2023-37580,
+    CVE-2024-27443, CVE-2025-27915, CVE-2025-48700, CVE-2025-66376) need a
+    mailbox and a victim; CVE-2022-27925, CVE-2022-41352 and CVE-2022-37042
+    upload files; CVE-2022-27924 poisons memcached with credentials;
+    CVE-2024-45519 runs commands through SMTP journaling; CVE-2020-7796
+    needs the WebEx zimlet; CVE-2025-68645 and CVE-2026-73570 postdate every
+    image, and Zimbra shows no version without signing in.
   - *No affected build to test*: the Joomla extensions SP Page Builder
     (CVE-2026-48908), iCagenda (CVE-2026-48939), Page Builder CK
     (CVE-2026-56290) and Balbooa Forms (CVE-2026-56291), unauthenticated
