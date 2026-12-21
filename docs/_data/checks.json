@@ -2713,6 +2713,21 @@
     ]
   },
   {
+    "id": "apps.ivanti-vtm",
+    "name": "Ivanti Virtual Traffic Manager admin wizard authentication bypass (CVE-2024-7593)",
+    "description": "On vTM, asks the admin wizard's local users section with error=1 after it's sent to sign in without: the create-user form served without a session is the finding. GET requests only.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ivanti",
+      "auth"
+    ],
+    "rules": [
+      "app.ivanti-vtm.cve-2024-7593"
+    ]
+  },
+  {
     "id": "apps.jboss-invoker",
     "name": "JBoss HTTP invoker deserialization (CVE-2017-12149, CVE-2015-7501)",
     "description": "On JBoss, posts a serialized Integer to /invoker/readonly and the JMX and EJB invoker servlets: an answer showing it was read is firm; with --oob, a URLDNS object's DNS lookup is certain. Nothing runs.",

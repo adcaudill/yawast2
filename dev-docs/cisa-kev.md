@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 156 | 137 | 638 |
+| Web | 931 | 157 | 137 | 637 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -23,7 +23,7 @@ Web entries by platform and license (detected / entries):
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
 | [Cross-platform](#cross-platform) | 116 / 183 | 33 / 188 | 149 / 371 |
-| [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
+| [Appliances](#appliances) | 0 / 1 | 1 / 358 | 1 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
 None of the catalog's 32 macOS entries is web: all are client-side or local.
@@ -692,7 +692,7 @@ Vendor network and security appliances and embedded devices with their own opera
 |---|---|---|---|---|---|
 | CVE-2021-27137 | DD-WRT DD-WRT | DD-WRT Stack-Based Buffer Overflow Vulnerability | 2026-07-21 |  | — |
 
-#### Appliances, commercial (358; 0 detected)
+#### Appliances, commercial (358; 1 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -902,7 +902,7 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2019-11539 | Ivanti Pulse Connect Secure and Pulse Policy Secure | Ivanti Pulse Connect Secure and Policy Secure Command Injection Vulnerability | 2021-11-03 | yes | — |
 | CVE-2023-38035 | Ivanti Sentry | Ivanti Sentry Authentication Bypass Vulnerability | 2023-08-22 | yes | — |
 | CVE-2026-10520 | Ivanti Sentry | Ivanti Sentry OS Command Injection Vulnerability | 2026-06-11 |  | — |
-| CVE-2024-7593 | Ivanti Virtual Traffic Manager | Ivanti Virtual Traffic Manager Authentication Bypass Vulnerability | 2024-09-24 |  | — |
+| CVE-2024-7593 | Ivanti Virtual Traffic Manager | Ivanti Virtual Traffic Manager Authentication Bypass Vulnerability | 2024-09-24 |  | ✅ Probe: `apps.ivanti-vtm` |
 | CVE-2020-1631 | Juniper Junos OS | Juniper Junos OS Path Traversal Vulnerability | 2022-03-25 |  | — |
 | CVE-2023-36844 | Juniper Junos OS | Juniper Junos OS EX Series PHP External Variable Modification Vulnerability | 2023-11-13 |  | — |
 | CVE-2023-36845 | Juniper Junos OS | Juniper Junos OS EX Series and SRX Series PHP External Variable Modification Vulnerability | 2023-11-13 |  | — |
