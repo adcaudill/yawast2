@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"context"
+	htmlstd "html"
 	"net/url"
 	"regexp"
 	"sort"
@@ -84,13 +85,21 @@ func (RedirectBody) Run(_ context.Context, env *engine.Env) error {
 		if loc == "" || len(ex.Body) < 1024 {
 			continue
 		}
-		pg := pageIn(ex.Body)
-		if !pg.isPage() {
-			continue
-		}
 		target := loc
 		if u, err := ex.Request.URL.Parse(loc); err == nil {
 			target = u.String()
+		}
+		// The redirect's own text names where it goes: a long URL (a search
+		// with its filters, in Laravel's "Redirecting to ...") is no page.
+		body := ex.Body
+		for _, t := range []string{target, loc} {
+			for _, enc := range []string{t, htmlstd.EscapeString(t), strings.ReplaceAll(htmlstd.EscapeString(t), "&#34;", "&quot;")} {
+				body = bytes.ReplaceAll(body, []byte(enc), nil)
+			}
+		}
+		pg := pageIn(body)
+		if !pg.isPage() {
+			continue
 		}
 		conf, why := finding.ConfidenceTentative, "the body is a page a browser never shows"
 		if toSignIn(ex.Request.URL, target) {

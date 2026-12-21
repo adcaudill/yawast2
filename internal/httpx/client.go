@@ -854,6 +854,17 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		}
 		s = *override
 	}
+	// A form collected in an earlier session carries that session's
+	// anti-forgery token: the current one goes in its place.
+	// (A retry after signing in again too: the guard's own requests.)
+	if gs := c.guardState(); gs != nil && len(reqBody) > 0 && !anonymous && ctx.Value(sessionCtxKey{}) == nil {
+		if fresh := gs.freshTokens(reqBody, req.Header.Get("Content-Type")); !bytes.Equal(fresh, reqBody) {
+			reqBody = fresh
+			req.Body = io.NopCloser(bytes.NewReader(fresh))
+			req.ContentLength = int64(len(fresh))
+			req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(fresh)), nil }
+		}
+	}
 	if s != nil && s.SendsTo != nil && !s.SendsTo(req.URL.Hostname()) {
 		secrets = append(secrets, s.Secrets...)
 		s = nil
@@ -942,6 +953,13 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 			c.throttle.giveUpPath(pathKey(req))
 			return nil, ErrThrottled
 		}
+		// Its own pause is long (a route's export limit, Retry-After: 60):
+		// this request gets no answer, and its caller (a crawl) goes on.
+		// The path is tried again after the pause.
+		if c.throttle.pausedLong(pathKey(req)) {
+			c.throttle.gaveUp.Add(1)
+			return nil, ErrThrottled
+		}
 		if werr := c.throttle.waitPath(ctx, pathKey(req)); werr != nil {
 			return nil, werr
 		}
@@ -999,6 +1017,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if gen >= 0 && c.observe(ctx, ex, gen) {
 		return c.do(retryRequest(req, baseHeader, reqBody), limit)
 	}
+	c.restoreAfter(ctx, ex)
 	return ex, nil
 }
 

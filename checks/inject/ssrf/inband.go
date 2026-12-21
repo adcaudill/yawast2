@@ -133,7 +133,22 @@ func (t *inbandTester) send(ctx context.Context, value string) (*httpx.Exchange,
 		}
 		return nil, err
 	}
+	// A redirect to the URL given (BookStack's dark-mode toggle returns to
+	// the page its form names) sends the browser there; the server fetched
+	// nothing. The redirect is the answer, not the page it leads to.
+	if loc := ex.Response.Header.Get("Location"); loc != "" && ex.Response.StatusCode >= 300 && ex.Response.StatusCode < 400 {
+		if to, err := ex.Request.URL.Parse(loc); err == nil && sameURL(to, value) {
+			return ex, nil
+		}
+	}
 	return inject.Landing(ctx, t.env.HTTP, ex), nil
+}
+
+// sameURL reports whether u is the URL value names.
+func sameURL(u *url.URL, value string) bool {
+	v, err := url.Parse(value)
+	return err == nil && strings.EqualFold(u.Host, v.Host) && strings.TrimSuffix(u.Path, "/") == strings.TrimSuffix(v.Path, "/") &&
+		u.RawQuery == v.RawQuery
 }
 
 func (t *inbandTester) setUp(ctx context.Context) bool {

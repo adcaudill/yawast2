@@ -256,11 +256,7 @@ func testActivationTokens(env *engine.Env, acts []activation) {
 		return
 	}
 	p := tokens.Analyze(values, at)
-	// Under 128 bits is a session token's bar; random activation tokens
-	// of fewer (WordPress's 20 characters, about 119) are not weak, nor is
-	// a short random code of 32 bits or more (Nextcloud's ten letters and
-	// digits, about 59), which no one guesses online.
-	if p.Kind == "" || p.Kind == "under-128" || (p.Kind == "short" && p.Bits >= 32) {
+	if !guessable(p) {
 		return
 	}
 	data := map[string]string{"pattern": p.Kind, "detail": p.Detail, "what": what, "values": strconv.Itoa(len(values)),
@@ -381,7 +377,8 @@ var settingsPaths = []string{"/account", "/settings", "/profile", "/account/sett
 	"/users/edit", "/user/edit", "/profile/edit", "/account/edit", "/me", "/account/delete", "/settings/delete",
 	"/account/close", "/settings/privacy", "/my-account", "/user/profile", "/settings/security", "/account/security",
 	"/settings/sessions", "/account/sessions", "/accounts/sessions/", "/settings/user/security", "/my/sessions",
-	"/index.php?option=com_users&view=profile&layout=edit", "/index.php/component/users/profile?layout=edit"}
+	"/index.php?option=com_users&view=profile&layout=edit", "/index.php/component/users/profile?layout=edit",
+	"/p/profile", "/p"} // Wiki.js: its account menu's links render only when opened
 
 // settingsLinks finds a page's links to its account's settings,
 // same-origin, at most four.
@@ -409,6 +406,15 @@ const settingsTabs = `(() => { const re = /\baccount\b|password|sessions?\b|devi
     if (!/setting|account|profile|preference|privacy|security|\/me\b|\/my\b/i.test(a.pathname)) continue;
     out.push(a.href); if (out.length === 8) break; }
   return JSON.stringify(out); })()`
+
+// productSettings are products' account settings pages, by the generator
+// their pages name.
+var productSettings = []struct {
+	generator *regexp.Regexp
+	path      string
+}{
+	{regexp.MustCompile(`(?i)\bjoomla\b`), "/index.php?option=com_users&view=profile&layout=edit"},
+}
 
 // deletedWords are what a page says once the account is gone.
 var deletedWords = regexp.MustCompile(`(?i)(account|profile)[^.]{0,40}(deleted|closed|removed|deactivated|cancel+ed)|goodbye|sorry to see you go|been deleted`)
@@ -511,6 +517,24 @@ func signInTabWaiting(ctx context.Context, env *engine.Env, tab *browser.Tab, ac
 	return in, problem
 }
 
+// signInAccountWaiting signs acct in, waiting out a site's stated limit
+// on sign-ins once: a refusal for signing in too often isn't a wrong
+// password (Wiki.js's "wait 21s" after a few sign-ins).
+func signInAccountWaiting(ctx context.Context, env *engine.Env, acct *auth.Account, how signInMode) (*signedIn, string) {
+	in, problem := signInAccount(ctx, env, acct, how)
+	if m := askedWait.FindStringSubmatch(problem); m != nil {
+		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
+			select {
+			case <-ctx.Done():
+				return nil, problem
+			case <-time.After(d + time.Second):
+			}
+			in, problem = signInAccount(ctx, env, acct, how)
+		}
+	}
+	return in, problem
+}
+
 // baseline signs the account in once, before an action that should stop
 // it: false if it doesn't. The oracle page must take that new session for
 // signed in, to judge later sign-ins: a page with tokens of each session
@@ -533,7 +557,14 @@ func (l *lifecycle) baseline(ctx context.Context) bool {
 	if err == nil && l.other != nil {
 		if a, err := o.get(ctx, l.env, l.other.session); err == nil {
 			if o.in == nil {
-				o.cmp.Learn(a, b)
+				// What differs between two sessions' pages is learned as
+				// noise, unless that makes a visitor's page match too: on
+				// Flarum the only differences are the session's own, the
+				// same ones that tell a visitor apart.
+				learned := o.cmp.Clone().Learn(a, b)
+				if n, err := o.get(ctx, l.env, nil); err == nil && !learned.Same(n, o.signedIn) {
+					o.cmp = learned
+				}
 			}
 			if c, err := o.get(ctx, l.env, in.session); err == nil && o.isSignedIn(c) {
 				return true
@@ -592,6 +623,17 @@ func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, foun
 	if l.landing != "" {
 		pages = append(pages, l.landing)
 		if tab.Navigate(ctx, l.landing) == nil {
+			// A product whose settings page nothing links (Joomla's profile
+			// editor, on a fresh site): it goes next.
+			if gen, err := browser.Evaluate[string](tab, `(document.querySelector('meta[name=generator]') || {}).content || ''`); err == nil {
+				for _, ps := range productSettings {
+					if ps.generator.MatchString(gen) {
+						if u, err := l.env.Target.Parse(ps.path); err == nil {
+							pages = append(pages, u.String())
+						}
+					}
+				}
+			}
 			if s, err := browser.Evaluate[string](tab, settingsLinks); err == nil {
 				var links []string
 				if json.Unmarshal([]byte(s), &links) == nil {
@@ -613,24 +655,50 @@ func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, foun
 			continue
 		}
 		seen[p] = true
-		if tab.Navigate(ctx, p) != nil {
+		if err := tab.Navigate(ctx, p); err != nil {
+			l.env.Log.Debug("settings page not loaded", "page", p, "err", err)
 			continue
 		}
 		if found() {
 			return p, pages
 		}
+		l.env.Log.Debug("settings page tried", "page", p)
 		if s, err := browser.Evaluate[string](tab, settingsTabs); err == nil {
 			var links []string
 			if json.Unmarshal([]byte(s), &links) == nil {
+				// The account's own tabs first (Nextcloud's settings have a
+				// dozen, its Security one among the last): the bound may
+				// end the search before the rest.
+				slices.SortStableFunc(links, func(a, b string) int { return accountTab(a) - accountTab(b) })
+				// A tab the page shows goes next, also when the usual paths
+				// hold it further on (Nextcloud's /settings/user/security,
+				// past the bound there).
+				at := i + 1
 				for _, l := range links {
-					if !slices.Contains(pages, l) {
-						pages = slices.Insert(pages, i+1, l)
+					if j := slices.Index(pages, l); j >= 0 {
+						if j <= i || seen[l] {
+							continue
+						}
+						pages = slices.Delete(pages, j, j+1)
 					}
+					pages = slices.Insert(pages, at, l)
+					at++
 				}
 			}
 		}
 	}
 	return "", pages
+}
+
+// accountTabWords name a settings tab about the account itself.
+var accountTabWords = regexp.MustCompile(`(?i)secur|password|account|session|device|login|delete|personal|profile|e-?mail`)
+
+// accountTab orders settings tabs: the account's own (0) before others (1).
+func accountTab(link string) int {
+	if accountTabWords.MatchString(link) {
+		return 0
+	}
+	return 1
 }
 
 // emailChangedWords are what an email telling the old address the
@@ -654,7 +722,11 @@ func (l *lifecycle) testEmailChange(ctx context.Context) bool {
 	}
 	defer tab.Close()
 	old := l.acct.EmailOf()
-	page, _ := l.findSettingsPage(ctx, tab, func() bool { return tab.FindEmailField(old) })
+	// The field on the page, or in the form its "Change email" control
+	// opens (Flarum's dialog).
+	page, _ := l.findSettingsPage(ctx, tab, func() bool {
+		return tab.FindEmailField(old) || (tab.OpenEmailChange(ctx) && tab.FindEmailField(old))
+	})
 	if page == "" {
 		env.Note("notice of an email change not tested: no field holding the account's address found on its settings pages")
 		return false

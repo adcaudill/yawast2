@@ -488,7 +488,9 @@ func TestPersonalCacheable(t *testing.T) {
 	mux.HandleFunc("/{$}", page(`<a href="/account">account</a> <a href="/private">p</a> <a href="/about">about</a>`))
 	mux.HandleFunc("/account", page("<p>Welcome back, jsmith</p>", "Cache-Control", "public, max-age=600"))
 	mux.HandleFunc("/private", page("<p>jsmith's settings</p>", "Cache-Control", "no-store"))
-	mux.HandleFunc("/about", page("<p>About us</p>"))
+	mux.HandleFunc("/about", page(`<p>About us</p><script src="/app.js"></script>`))
+	// A script is the same for everyone, whatever words it holds.
+	mux.HandleFunc("/app.js", page(`var roles=["jsmith","admin"];`, "Content-Type", "application/javascript", "Cache-Control", "public, max-age=600"))
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	settings := engine.Settings{Auth: authcfg.Accounts(authcfg.FormLogin("jsmith", "x", ""))}

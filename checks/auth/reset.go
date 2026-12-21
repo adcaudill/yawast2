@@ -151,16 +151,21 @@ func (PasswordReset) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	r.checkLink(first)
-	r.testPoisoning(ctx)
-	r.testOtherAddress(ctx)
 	r.testLeak(ctx, first)
-	r.testTokens()
+	// The links are used first: a site that limits reset emails
+	// (Nextcloud's stopped after five) would leave them none if the
+	// variants' requests went before.
 	if acct.Registered && acct.Form != nil {
 		if r.testUse(ctx) {
 			r.testRace(ctx)
 		}
+	}
+	r.testPoisoning(ctx)
+	r.testOtherAddress(ctx)
+	if acct.Registered && acct.Form != nil {
 		r.testRateLimit(ctx)
 	}
+	r.testTokens() // every link issued, whichever test asked for it
 	return nil
 }
 
@@ -963,7 +968,7 @@ func (r *resetter) testTokens() {
 		return
 	}
 	p := tokens.Analyze(values, at)
-	if p.Kind == "" {
+	if !guessable(p) {
 		return
 	}
 	ev := issued[0].ex.Evidence()
@@ -1049,6 +1054,15 @@ func (r *resetter) testUse(ctx context.Context) bool {
 	}
 	newer, problem := r.request(ctx, nil, nil, r.in.Timeout())
 	if problem != "" || newer.link == "" || newer.link == older.link {
+		why := problem
+		switch {
+		case why != "":
+		case newer.link == "":
+			why = "the second reset email had no link"
+		default:
+			why = "the second reset email held the same link"
+		}
+		r.env.Note("whether a newer reset link revokes an older one not tested: " + why)
 		newer = nil
 	}
 	var used *resetMail
@@ -1207,4 +1221,14 @@ func resetPassword(acct *auth.Account) string {
 		open, close = "Yw7-", "Qk4_"
 	}
 	return open + randomString(n-len(open)-len(close), alnum) + close
+}
+
+// guessable says whether emailed tokens' pattern makes them guessable:
+// one (a counter, the time, a hash of either), or a keyspace too small.
+// Under 128 bits is a session token's bar: random tokens of fewer
+// (WordPress's activation keys, about 119 bits; Wiki.js's reset tokens,
+// 21 characters, 126) are not guessable, nor is a short random code of 32
+// bits or more, which no one guesses online.
+func guessable(p tokens.Pattern) bool {
+	return p.Kind != "" && p.Kind != "under-128" && (p.Kind != "short" || p.Bits < 32)
 }

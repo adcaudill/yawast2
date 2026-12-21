@@ -80,6 +80,11 @@ func TestCookies(t *testing.T) {
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Set-Cookie", "bare=1; Path=/")
 		w.Header().Add("Set-Cookie", "good=1; Path=/; Secure; HttpOnly; SameSite=Lax")
+		// CSRF tokens the page's script reads: not HttpOnly, rightly.
+		w.Header().Add("Set-Cookie", "csrftoken=abc; Path=/; Max-Age=31449600; Secure; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "XSRF-TOKEN=def; Path=/; Secure; SameSite=Strict")
+		// A marker that lives long: no session.
+		w.Header().Add("Set-Cookie", "nc_session_marker=true; Path=/; Max-Age=31449600; Secure; HttpOnly; SameSite=Lax")
 	}))
 	defer srv.Close()
 
@@ -89,6 +94,9 @@ func TestCookies(t *testing.T) {
 		if len(fs) != 1 || fs[0].Key != "bare" {
 			t.Errorf("%s: want one finding for cookie 'bare', got %+v", id, fs)
 		}
+	}
+	if fs := enginetest.Find(rep, "http.cookies.session-long-lived"); len(fs) != 0 {
+		t.Errorf("a CSRF cookie that lives a year is no long-lived session: %+v", fs)
 	}
 }
 
@@ -136,11 +144,17 @@ func TestInternalIPExamples(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":
-			fmt.Fprint(w, `<a href="/howto">h</a><a href="/docs/">d</a><a href="/status">s</a>`)
+			fmt.Fprint(w, `<a href="/howto">h</a><a href="/docs/">d</a><a href="/status">s</a><a href="/icons">i</a><script src="/explorer.js"></script>`)
+		case "/explorer.js":
+			// A JSON Schema sample generator's examples.
+			w.Header().Set("Content-Type", "application/javascript")
+			fmt.Fprint(w, `case"idn-hostname":return"www.example.com";case"ipv4":return"192.168.0.1";case"ipv6":return"2001:db8::1"`)
 		case "/howto":
 			fmt.Fprint(w, `<p>Point it at your server:</p><pre><code>upstream 192.168.48.112:8080</code></pre>`)
 		case "/docs/":
 			fmt.Fprint(w, `<html><head><meta name="generator" content="mkdocs-1.6.1"></head><body><p>For example 10.20.30.40.</p></body></html>`)
+		case "/icons":
+			fmt.Fprint(w, `<svg viewBox="0 0 16 16"><path d="m10.2.2.5-.3c.3 0 .5.2.7.4l.2.8"/></svg><i><path d="M192.168.1.7z"/></i>`)
 		case "/status":
 			fmt.Fprint(w, `<p>Backend: 172.16.5.9</p>`)
 		}
@@ -211,7 +225,7 @@ func TestCookieTooLarge(t *testing.T) {
 func TestSessionCookieLongLived(t *testing.T) {
 	t.Parallel()
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Add("Set-Cookie", "sessionid=a1; Path=/; Max-Age=5184000; Secure; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "sessionid=a1b2c3d4e5f6a7b8; Path=/; Max-Age=5184000; Secure; HttpOnly; SameSite=Lax")
 		w.Header().Add("Set-Cookie", "auth_token=b2; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax")
 		w.Header().Add("Set-Cookie", "sid=c3; Path=/; Secure; HttpOnly; SameSite=Lax")
 		w.Header().Add("Set-Cookie", "remember_token=d4; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax")

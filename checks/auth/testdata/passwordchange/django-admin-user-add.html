@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+
+<html lang="en-us" dir="ltr">
+<head>
+<title>Add user | Paperless-ngx</title>
+<link rel="stylesheet" href="/static/admin/css/base.css">
+
+  <link rel="stylesheet" href="/static/admin/css/dark_mode.css">
+  <script src="/static/admin/js/theme.js"></script>
+
+
+  <link rel="stylesheet" href="/static/admin/css/nav_sidebar.css">
+  <script src="/static/admin/js/nav_sidebar.js" defer></script>
+
+<link rel="stylesheet" href="/static/admin/css/forms.css">
+
+
+  
+<script src="/admin/jsi18n/"></script>
+<script src="/static/admin/js/vendor/jquery/jquery.min.js"></script>
+<script src="/static/admin/js/jquery.init.js"></script>
+<script src="/static/admin/js/core.js"></script>
+<script src="/static/admin/js/admin/RelatedObjectLookups.js"></script>
+<script src="/static/admin/js/actions.js"></script>
+<script src="/static/admin/js/urlify.js"></script>
+<script src="/static/admin/js/prepopulate.js"></script>
+<script src="/static/admin/js/vendor/xregexp/xregexp.min.js"></script>
+
+  <link rel="stylesheet" href="/static/admin/css/unusable_password_field.css">
+
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/static/admin/css/responsive.css">
+    
+
+<meta name="robots" content="NONE,NOARCHIVE">
+</head>
+
+<body class=" app-auth model-user change-form"
+  data-admin-utc-offset="0">
+<a href="#content-start" class="skip-to-content-link">Skip to main content</a>
+<!-- Container -->
+<div id="container">
+
+    
+    <!-- Header -->
+    
+      <header id="header">
+        <div id="branding">
+        
+<div id="site-name"><a href="/admin/">Paperless-ngx</a></div>
+
+
+        </div>
+        
+        
+        <div id="user-tools">
+            
+                Welcome,
+                <strong>siteadmin</strong>.
+            
+            
+                
+                    <a href="/">View site</a> /
+                
+                
+                    
+                    
+                
+                
+                <a href="/admin/password_change/">Change password</a> /
+                
+                <form id="logout-form" method="post" action="/admin/logout/">
+                    <input type="hidden" name="csrfmiddlewaretoken" value="lab-csrf-token">
+                    <button type="submit">Log out</button>
+                </form>
+                
+<button class="theme-toggle">
+  <span class="visually-hidden theme-label-when-auto">Toggle theme (current theme: auto)</span>
+  <span class="visually-hidden theme-label-when-light">Toggle theme (current theme: light)</span>
+  <span class="visually-hidden theme-label-when-dark">Toggle theme (current theme: dark)</span>
+  <svg aria-hidden="true" class="theme-icon-when-auto">
+    <use xlink:href="#icon-auto" />
+  </svg>
+  <svg aria-hidden="true" class="theme-icon-when-dark">
+    <use xlink:href="#icon-moon" />
+  </svg>
+  <svg aria-hidden="true" class="theme-icon-when-light">
+    <use xlink:href="#icon-sun" />
+  </svg>
+</button>
+
+            
+        </div>
+        
+        
+        
+      </header>
+    
+    <!-- END Header -->
+    
+      <nav aria-label="Breadcrumbs">
+        
+<div class="breadcrumbs">
+<a href="/admin/">Home</a>
+&rsaquo; <a href="/admin/auth/">Authentication and Authorization</a>
+&rsaquo; <a href="/admin/auth/user/">Users</a>
+&rsaquo; Add user
+</div>
+
+      </nav>
+    
+    
+
+    <div class="main" id="main">
+      
+        
+          
+<button class="sticky toggle-nav-sidebar" id="toggle-nav-sidebar" aria-label="Toggle navigation"></button>
+<nav class="sticky" id="nav-sidebar" aria-label="Sidebar">
+  <input type="search" id="nav-filter"
+         placeholder="Start typing to filter…"
+         aria-label="Filter navigation items">
+  
+
+
+  
+    <div class="app-account module">
+      <table>
+        <caption>
+          <a href="/admin/account/" class="section" title="Models in the Accounts application">Accounts</a>
+        </caption>
+        
+          
+            <tr class="model-emailaddress">
+              <th scope="row" id="account-emailaddress">
+                
+                  <a href="/admin/account/emailaddress/">Email addresses</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/account/emailaddress/add/" class="addlink" aria-describedby="account-emailaddress">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-auditlog module">
+      <table>
+        <caption>
+          <a href="/admin/auditlog/" class="section" title="Models in the Audit log application">Audit log</a>
+        </caption>
+        
+          
+            <tr class="model-logentry">
+              <th scope="row" id="auditlog-logentry">
+                
+                  <a href="/admin/auditlog/logentry/">Log entries</a>
+                
+              </th>
+
+              
+                <td></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-authtoken module">
+      <table>
+        <caption>
+          <a href="/admin/authtoken/" class="section" title="Models in the Auth Token application">Auth Token</a>
+        </caption>
+        
+          
+            <tr class="model-tokenproxy">
+              <th scope="row" id="authtoken-tokenproxy">
+                
+                  <a href="/admin/authtoken/tokenproxy/">Tokens</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/authtoken/tokenproxy/add/" class="addlink" aria-describedby="authtoken-tokenproxy">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-auth module current-app">
+      <table>
+        <caption>
+          <a href="/admin/auth/" class="section" title="Models in the Authentication and Authorization application">Authentication and Authorization</a>
+        </caption>
+        
+          
+            <tr class="model-group">
+              <th scope="row" id="auth-group">
+                
+                  <a href="/admin/auth/group/">Groups</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/auth/group/add/" class="addlink" aria-describedby="auth-group">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-user current-model">
+              <th scope="row" id="auth-user">
+                
+                  <a href="/admin/auth/user/" aria-current="page">Users</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/auth/user/add/" class="addlink" aria-describedby="auth-user">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-django_celery_results module">
+      <table>
+        <caption>
+          <a href="/admin/django_celery_results/" class="section" title="Models in the Celery Results application">Celery Results</a>
+        </caption>
+        
+          
+            <tr class="model-groupresult">
+              <th scope="row" id="django_celery_results-groupresult">
+                
+                  <a href="/admin/django_celery_results/groupresult/">Group results</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/django_celery_results/groupresult/add/" class="addlink" aria-describedby="django_celery_results-groupresult">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-taskresult">
+              <th scope="row" id="django_celery_results-taskresult">
+                
+                  <a href="/admin/django_celery_results/taskresult/">Task results</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/django_celery_results/taskresult/add/" class="addlink" aria-describedby="django_celery_results-taskresult">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-documents module">
+      <table>
+        <caption>
+          <a href="/admin/documents/" class="section" title="Models in the Documents application">Documents</a>
+        </caption>
+        
+          
+            <tr class="model-correspondent">
+              <th scope="row" id="documents-correspondent">
+                
+                  <a href="/admin/documents/correspondent/">Correspondents</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/correspondent/add/" class="addlink" aria-describedby="documents-correspondent">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-customfieldinstance">
+              <th scope="row" id="documents-customfieldinstance">
+                
+                  <a href="/admin/documents/customfieldinstance/">Custom field instances</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/customfieldinstance/add/" class="addlink" aria-describedby="documents-customfieldinstance">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-customfield">
+              <th scope="row" id="documents-customfield">
+                
+                  <a href="/admin/documents/customfield/">Custom fields</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/customfield/add/" class="addlink" aria-describedby="documents-customfield">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-documenttype">
+              <th scope="row" id="documents-documenttype">
+                
+                  <a href="/admin/documents/documenttype/">Document types</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/documenttype/add/" class="addlink" aria-describedby="documents-documenttype">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-document">
+              <th scope="row" id="documents-document">
+                
+                  <a href="/admin/documents/document/">Documents</a>
+                
+              </th>
+
+              
+                <td></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-note">
+              <th scope="row" id="documents-note">
+                
+                  <a href="/admin/documents/note/">Notes</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/note/add/" class="addlink" aria-describedby="documents-note">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-paperlesstask">
+              <th scope="row" id="documents-paperlesstask">
+                
+                  <a href="/admin/documents/paperlesstask/">Paperless tasks</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/paperlesstask/add/" class="addlink" aria-describedby="documents-paperlesstask">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-savedview">
+              <th scope="row" id="documents-savedview">
+                
+                  <a href="/admin/documents/savedview/">Saved views</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/savedview/add/" class="addlink" aria-describedby="documents-savedview">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-sharelink">
+              <th scope="row" id="documents-sharelink">
+                
+                  <a href="/admin/documents/sharelink/">Share links</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/sharelink/add/" class="addlink" aria-describedby="documents-sharelink">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-storagepath">
+              <th scope="row" id="documents-storagepath">
+                
+                  <a href="/admin/documents/storagepath/">Storage paths</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/storagepath/add/" class="addlink" aria-describedby="documents-storagepath">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-tag">
+              <th scope="row" id="documents-tag">
+                
+                  <a href="/admin/documents/tag/">Tags</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/documents/tag/add/" class="addlink" aria-describedby="documents-tag">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-mfa module">
+      <table>
+        <caption>
+          <a href="/admin/mfa/" class="section" title="Models in the MFA application">MFA</a>
+        </caption>
+        
+          
+            <tr class="model-authenticator">
+              <th scope="row" id="mfa-authenticator">
+                
+                  <a href="/admin/mfa/authenticator/">Authenticators</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/mfa/authenticator/add/" class="addlink" aria-describedby="mfa-authenticator">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-paperless_mail module">
+      <table>
+        <caption>
+          <a href="/admin/paperless_mail/" class="section" title="Models in the Paperless mail application">Paperless mail</a>
+        </caption>
+        
+          
+            <tr class="model-mailaccount">
+              <th scope="row" id="paperless_mail-mailaccount">
+                
+                  <a href="/admin/paperless_mail/mailaccount/">Mail accounts</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/paperless_mail/mailaccount/add/" class="addlink" aria-describedby="paperless_mail-mailaccount">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-mailrule">
+              <th scope="row" id="paperless_mail-mailrule">
+                
+                  <a href="/admin/paperless_mail/mailrule/">Mail rules</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/paperless_mail/mailrule/add/" class="addlink" aria-describedby="paperless_mail-mailrule">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-processedmail">
+              <th scope="row" id="paperless_mail-processedmail">
+                
+                  <a href="/admin/paperless_mail/processedmail/">Processed mails</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/paperless_mail/processedmail/add/" class="addlink" aria-describedby="paperless_mail-processedmail">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+    <div class="app-socialaccount module">
+      <table>
+        <caption>
+          <a href="/admin/socialaccount/" class="section" title="Models in the Social Accounts application">Social Accounts</a>
+        </caption>
+        
+          
+            <tr class="model-socialaccount">
+              <th scope="row" id="socialaccount-socialaccount">
+                
+                  <a href="/admin/socialaccount/socialaccount/">Social accounts</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/socialaccount/socialaccount/add/" class="addlink" aria-describedby="socialaccount-socialaccount">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-socialtoken">
+              <th scope="row" id="socialaccount-socialtoken">
+                
+                  <a href="/admin/socialaccount/socialtoken/">Social application tokens</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/socialaccount/socialtoken/add/" class="addlink" aria-describedby="socialaccount-socialtoken">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+          
+            <tr class="model-socialapp">
+              <th scope="row" id="socialaccount-socialapp">
+                
+                  <a href="/admin/socialaccount/socialapp/">Social applications</a>
+                
+              </th>
+
+              
+                <td><a href="/admin/socialaccount/socialapp/add/" class="addlink" aria-describedby="socialaccount-socialapp">Add</a></td>
+              
+
+              
+            </tr>
+          
+        
+      </table>
+    </div>
+  
+
+
+</nav>
+
+        
+      
+      <main id="content-start" class="content" tabindex="-1">
+        
+          
+            <ul class="messagelist">
+              <li class="success">Successfully signed in as siteadmin.</li>
+            </ul>
+          
+        
+        <!-- Content -->
+        <div id="content" class="colM">
+          
+          <h1>Add user</h1>
+          
+          <div id="content-main">
+
+
+
+<form method="post" id="user_form" novalidate><input type="hidden" name="csrfmiddlewaretoken" value="lab-csrf-token">
+  
+    <p>First, enter a username and password. Then, you’ll be able to edit more user options.</p>
+  
+
+<div>
+
+
+
+
+
+
+
+  <fieldset class="module aligned wide">
+    
+    
+    
+        <div class="form-row field-username">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label class="required" for="id_username">Username:</label>
+                                
+                                    <input type="text" name="username" class="vTextField" maxlength="150" autocapitalize="none" autocomplete="username" autofocus required aria-describedby="id_username_helptext" id="id_username">
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_username_helptext">
+                            <div>Required. 150 characters or fewer. Letters, digits and @/./+/-/_ only.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-usable_password">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label>Password-based authentication:</label>
+                                
+                                    <div id="id_usable_password" class="radiolist inline"><div>
+    <label for="id_usable_password_0"><input type="radio" name="usable_password" value="true" class="radiolist inline" id="id_usable_password_0" checked>
+ Enabled</label>
+
+</div><div>
+    <label for="id_usable_password_1"><input type="radio" name="usable_password" value="false" class="radiolist inline" id="id_usable_password_1">
+ Disabled</label>
+
+</div>
+</div>
+                                
+                            
+                        </div>
+                    
+                        <div class="help">
+                            <div>Whether the user will be able to authenticate using a password or not. If disabled, they may still be able to authenticate using other backends, such as Single Sign-On or LDAP.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-password1">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_password1">Password:</label>
+                                
+                                    <input type="password" name="password1" autocomplete="new-password" aria-describedby="id_password1_helptext" id="id_password1">
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_password1_helptext">
+                            <div><ul><li>Your password can’t be too similar to your other personal information.</li><li>Your password must contain at least 8 characters.</li><li>Your password can’t be a commonly used password.</li><li>Your password can’t be entirely numeric.</li></ul></div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+        <div class="form-row field-password2">
+            
+            
+                <div>
+                    
+                        <div class="flex-container">
+                            
+                                <label for="id_password2">Password confirmation:</label>
+                                
+                                    <input type="password" name="password2" autocomplete="new-password" aria-describedby="id_password2_helptext" id="id_password2">
+                                
+                            
+                        </div>
+                    
+                        <div class="help" id="id_password2_helptext">
+                            <div>Enter the same password as before, for verification.</div>
+                        </div>
+                    
+                </div>
+            
+            
+        </div>
+    
+    
+</fieldset>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div class="submit-row">
+
+<input type="submit" value="Save" class="default" name="_save">
+
+<input type="submit" value="Save and add another" name="_addanother">
+<input type="submit" value="Save and continue editing" name="_continue">
+
+
+
+</div>
+
+
+
+  
+    <script id="django-admin-form-add-constants"
+            src="/static/admin/js/change_form.js"
+            
+                data-model-name="user"
+            
+            async>
+    </script>
+
+  <script src="/static/admin/js/unusable_password_field.js" defer></script>
+
+
+
+
+<script id="django-admin-prepopulated-fields-constants"
+        src="/static/admin/js/prepopulate_init.js"
+        data-prepopulated-fields="[]">
+</script>
+
+
+</div>
+</form></div>
+
+          
+          <br class="clear">
+        </div>
+        <!-- END Content -->
+      </main>
+    </div>
+    <footer id="footer"></footer>
+</div>
+<!-- END Container -->
+
+<!-- SVGs -->
+<svg xmlns="http://www.w3.org/2000/svg" class="base-svgs">
+  <symbol viewBox="0 0 24 24" width="1rem" height="1rem" id="icon-auto"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2V4a8 8 0 1 0 0 16z"/></symbol>
+  <symbol viewBox="0 0 24 24" width="1rem" height="1rem" id="icon-moon"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></symbol>
+  <symbol viewBox="0 0 24 24" width="1rem" height="1rem" id="icon-sun"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></symbol>
+</svg>
+<!-- END SVGs -->
+</body>
+</html>

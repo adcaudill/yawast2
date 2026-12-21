@@ -116,7 +116,9 @@ func (CrossAccount) Run(ctx context.Context, env *engine.Env) error {
 		if ctx.Err() != nil {
 			break
 		}
-		owner, reader := side(p.Owner, true), side(p.Reader, false)
+		// The reader's pages too: a link they show anywhere isn't one the
+		// site keeps from it.
+		owner, reader := side(p.Owner, true), side(p.Reader, true)
 		if owner == nil || reader == nil {
 			continue
 		}
@@ -177,6 +179,29 @@ func crawlAs(ctx context.Context, env *engine.Env, sd *crossSide, loginURL *url.
 	return out
 }
 
+// viewParams are query parameters that choose how a page shows its
+// records, not which.
+var viewParams = map[string]bool{"page": true, "per_page": true, "perpage": true, "page_size": true, "pagesize": true,
+	"limit": true, "offset": true, "sort": true, "sort_by": true, "sortby": true, "order": true, "order_by": true,
+	"orderby": true, "direction": true, "dir": true, "columns": true, "view": true, "layout": true, "display": true}
+
+// viewKey is a link without its view parameters: a key two accounts'
+// links to one page share, however each was paging or sorting it.
+func viewKey(u *url.URL) string {
+	c := *u
+	q := c.Query()
+	for k := range q {
+		if viewParams[strings.ToLower(k)] {
+			q.Del(k)
+		}
+	}
+	c.RawQuery = q.Encode()
+	return "view " + storing.WithoutTokens(&c)
+}
+
+// profilePath is a member's profile page.
+var profilePath = regexp.MustCompile(`(?i)/(?:user|users|u|profile|profiles|people|members?|author)/[^/?#]+/?(?:[?#]|$)`)
+
 // crossCheck compares what the owner (A) and the reader (B) are shown and
 // served.
 func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, loginURL *url.URL, hits *crossHits) {
@@ -184,9 +209,18 @@ func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, 
 	a, b := accountName(owner.acct), accountName(reader.acct)
 	names := []string{a, b}
 
-	// 1. What the site shows A and not B.
+	// 1. What the site shows A and not B, on the same page and on any of
+	// B's own (BookStack's "recently viewed", OpenProject's recent
+	// projects: each account's history, of content both may read).
 	var candidates []string
 	seen := map[string]bool{}
+	shownReader := map[string]bool{}
+	for _, ex := range reader.pages {
+		for _, l := range storing.NewLinks(env, ex, nil) {
+			shownReader[storing.WithoutTokens(l)] = true
+			shownReader[viewKey(l)] = true
+		}
+	}
 	chrome := map[string]bool{}
 	compared := 0
 	for _, ex := range listsFirst(accountFirst(owner.pages, a)) {
@@ -217,10 +251,15 @@ func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, 
 		shownB := map[string]bool{}
 		for _, l := range storing.NewLinks(env, bex, nil) {
 			shownB[storing.WithoutTokens(l)] = true
+			shownB[viewKey(l)] = true
 		}
 		for _, l := range storing.NewLinks(env, ex, nil) {
 			k := storing.WithoutTokens(l)
-			if shownB[k] || seen[k] || staticFile.MatchString(l.Path) || signInPath.MatchString(l.Path) {
+			// The same page in another order or page size (OpenProject's
+			// /boards?page=1&per_page=20, from A's remembered settings) is
+			// one the site shows B too.
+			if shownB[k] || shownB[viewKey(l)] || shownReader[k] || shownReader[viewKey(l)] || seen[k] || staticFile.MatchString(l.Path) ||
+				signInPath.MatchString(l.Path) {
 				continue
 			}
 			seen[k] = true
@@ -261,6 +300,18 @@ func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, 
 		cmp := inject.NewComparer(a1c, a2c, names...)
 		if !cmp.Same(a1c, a2c) || !cmp.Same(a1c, bc) {
 			continue
+		}
+		// A member's profile, shown to the site's other members (BookStack's
+		// /user/<name>: a name, an avatar, what they wrote): not private,
+		// unless it shows what is (the owner's email address).
+		if profilePath.MatchString(u) {
+			email := owner.acct.EmailOf()
+			if email == "" && strings.Contains(owner.acct.User(), "@") {
+				email = owner.acct.User() // signs in with its address
+			}
+			if email == "" || !bytes.Contains(bytes.ToLower(bex.Body), []byte(strings.ToLower(email))) {
+				continue
+			}
 		}
 		// Public, or open to anyone without a session: not this rule's.
 		req, err := http.NewRequestWithContext(httpx.Anonymous(ctx), http.MethodGet, u, nil)

@@ -72,6 +72,17 @@ func TestCreationBudget(t *testing.T) {
 		case r.URL.Path == "/alice/repo/wiki":
 			n++
 			http.Redirect(w, r, fmt.Sprintf("/alice/repo/wiki/page-%c", 'a'+rune(n%26)), http.StatusSeeOther)
+		case r.URL.Path == "/wp-comments-post.php":
+			n++
+			http.Redirect(w, r, fmt.Sprintf("/?p=4#comment-%d", n), http.StatusFound)
+		case r.URL.Path == "/projects/handbook/issue_categories":
+			http.Redirect(w, r, "/projects/handbook/settings/categories", http.StatusFound)
+		case r.URL.Path == "/login":
+			http.Redirect(w, r, "/login", http.StatusFound)
+		case r.URL.Path == "/projects/handbook/news", r.URL.Path == "/my/account":
+			// Redmine: a news item added, back to the list; an account saved,
+			// back to itself.
+			http.Redirect(w, r, r.URL.Path, http.StatusFound)
 		case r.URL.Path == "/alice/repo/labels/search":
 			http.Redirect(w, r, "/alice/repo/labels?q=x", http.StatusSeeOther)
 		case r.URL.Path == "/dcim/sites/add/":
@@ -164,6 +175,59 @@ func TestCreationBudget(t *testing.T) {
 	}
 	if spent, held := c.CreationBudget(); len(spent) != 6 || held != 6 {
 		t.Errorf("spent %v, held %d", spent, held)
+	}
+	// A collection's create, back to its list: each is a record, when it's
+	// an injection payload.
+	postPoint := func(path string) error {
+		req, _ := http.NewRequestWithContext(WithPoint(ctx, "body-form:news[title]"), http.MethodPost, srv.URL+path, strings.NewReader("{}"))
+		_, err := c.Do(req)
+		return err
+	}
+	for range 3 {
+		if err := postPoint("/projects/handbook/news"); err != nil {
+			t.Fatalf("news, within its budget: %v", err)
+		}
+	}
+	if err := postPoint("/projects/handbook/news"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("news past the budget: %v", err)
+	}
+	// A category made, to the project's settings: each one, too.
+	for range 3 {
+		if err := postPoint("/projects/handbook/issue_categories"); err != nil {
+			t.Fatalf("categories, within the budget: %v", err)
+		}
+	}
+	if err := postPoint("/projects/handbook/issue_categories"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("categories past the budget: %v", err)
+	}
+	// A search posted, sent on to its results: never counted.
+	for range 5 {
+		if err := postPoint("/alice/repo/labels/search"); err != nil {
+			t.Fatalf("the search: %v", err)
+		}
+	}
+	// A comment, its ID in the fragment: each counted.
+	for range 3 {
+		if err := post("/wp-comments-post.php"); err != nil {
+			t.Fatalf("comments, within the budget: %v", err)
+		}
+	}
+	if err := post("/wp-comments-post.php"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("comments past the budget: %v", err)
+	}
+	// A sign-in tried again, back to itself: never counted.
+	for range 5 {
+		if err := postPoint("/login"); err != nil {
+			t.Fatalf("the sign-in: %v", err)
+		}
+	}
+	// An edit form back to itself (it carries its restore): never counted.
+	for range 5 {
+		req, _ := http.NewRequestWithContext(WithRestore(ctx, func(context.Context) (*http.Request, error) { return nil, errors.New("none") }),
+			http.MethodPost, srv.URL+"/my/account", strings.NewReader("a=b"))
+		if _, err := c.Do(req); err != nil {
+			t.Fatalf("the account's form: %v", err)
+		}
 	}
 }
 

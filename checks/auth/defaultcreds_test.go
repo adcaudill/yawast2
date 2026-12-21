@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync"
 	"testing"
 
@@ -25,6 +26,9 @@ type credApp struct {
 	// errorPage answers a failed sign-in with the form again (200), not a
 	// redirect back to it.
 	errorPage bool
+	// postLogout signs out with a form of its token and a button
+	// (BookStack's), the token required.
+	postLogout bool
 
 	mu        sync.Mutex
 	attempts  map[string]int
@@ -86,7 +90,28 @@ func (a *credApp) server(t *testing.T) *httptest.Server {
 			http.Redirect(w, r, "/login", http.StatusFound)
 			return
 		}
+		if a.postLogout {
+			fmt.Fprint(w, `<html><body><h1>Dashboard</h1><form action="http://`+r.Host+`/logout" method="post"> `+
+				`<input type="hidden" name="_token" value="tok-1" autocomplete="off"> <button class="icon-item" data-shortcut="logout"> `+
+				`<svg class="svg-icon" data-icon="logout" role="presentation" viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg> `+
+				`<div>Logout</div> </button> </form></body></html>`)
+			return
+		}
 		fmt.Fprint(w, `<html><body><h1>Dashboard</h1><a href="/logout">Sign out</a></body></html>`)
+	})
+	mux.HandleFunc("POST /logout", func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		if r.PostForm.Get("_token") != "tok-1" {
+			http.Error(w, "Page Expired", 419) // Laravel's: a token missing or wrong
+			return
+		}
+		if sid, ok := signedIn(r); ok {
+			a.mu.Lock()
+			delete(a.sessions, sid)
+			a.signedOut++
+			a.mu.Unlock()
+		}
+		http.Redirect(w, r, "/login", http.StatusFound)
 	})
 	mux.HandleFunc("GET /logout", func(w http.ResponseWriter, r *http.Request) {
 		if sid, ok := signedIn(r); ok {
@@ -129,6 +154,8 @@ func TestDefaultCredentials(t *testing.T) {
 		{name: "a second password for one account isn't guessed", app: &credApp{title: "Acme", accept: map[string]string{"admin": "password"}}},
 		{name: "guest/guest", app: &credApp{title: "Acme", accept: map[string]string{"guest": "guest"}}, user: "guest"},
 		{name: "a product's default", app: &credApp{title: "Grafana", accept: map[string]string{"admin": "admin"}}, user: "admin", product: "Grafana"},
+		{name: "BookStack's, an address", app: &credApp{title: "Log In | BookStack", accept: map[string]string{"admin@admin.com": "password"}},
+			user: "admin@admin.com", product: "BookStack"},
 		{name: "no defaults", app: &credApp{title: "Acme", accept: map[string]string{"admin": "Tr0ub4dor&3"}}},
 		{name: "everything signs in", app: &credApp{title: "Acme", any: true}},
 		{name: "the scan's own account", app: &credApp{title: "Acme", accept: map[string]string{"admin": "admin"}},
@@ -181,5 +208,21 @@ func TestDefaultCredentialsBudget(t *testing.T) {
 	}
 	if app.attempts["admin"] == 0 {
 		t.Errorf("admin never tried: %v", app.attempts)
+	}
+}
+
+// TestDefaultCredentialsSignInPage: the scan signed in, and its crawl never
+// saw the sign-in form (the page sends a signed-in visitor on): the page
+// it signed in on is read again, signed out.
+func TestDefaultCredentialsSignInPage(t *testing.T) {
+	t.Parallel()
+	app := &credApp{title: "Log In | BookStack", accept: map[string]string{"admin@admin.com": "password"}, postLogout: true}
+	srv := app.server(t)
+	login, _ := url.Parse(srv.URL + "/login")
+	seed := enginetest.Seed{Session: &facts.SessionInfo{LoginURL: login}}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{}, seed, auth.DefaultCredentials{})
+	if fs := enginetest.Find(rep, "auth.default-credentials"); len(fs) != 1 || fs[0].Evidence.Data["username"] != "admin@admin.com" ||
+		fs[0].Evidence.Data["signed_out"] != "yes" {
+		t.Errorf("got %+v", fs)
 	}
 }

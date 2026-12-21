@@ -70,6 +70,8 @@ type guardState struct {
 	// renewFailed is when renewing the session last failed: the next try
 	// waits a while, and the session in hand serves until then.
 	renewFailed time.Time
+	// tokens are the anti-forgery tokens pages served, by session.
+	tokens formTokens
 }
 
 // maxOKPaths bounds the paths remembered as answering in the session.
@@ -129,6 +131,9 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 	suspect, ended, weak := gs.suspect(ex)
 	if !suspect && status >= 200 && status < 300 && !gs.loginPage(ex.Request.URL) && gen == gs.gen && len(gs.okPaths) < maxOKPaths {
 		gs.okPaths[key] = true
+	}
+	if !suspect && status >= 200 && status < 300 && gen == gs.gen && isHTML(ex) {
+		gs.tokens.learn(ex.Body, gen)
 	}
 	gs.mu.Unlock()
 	if !suspect {
@@ -235,8 +240,10 @@ func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int
 	}
 	c.SetSession(s)
 	gs.gen++
+	gs.tokens.newSession(gs.gen)
 	gs.stats.Restored++
 	gs.restored = append(gs.restored, time.Now())
+	c.learnTokens(ctx, gs)
 	return true
 }
 
@@ -263,12 +270,40 @@ func (c *Client) renewIfDue(ctx context.Context, gs *guardState) {
 	}
 	c.SetSession(fresh)
 	gs.gen++
+	gs.tokens.newSession(gs.gen)
 	gs.stats.Renewed++
 }
 
 func (gs *guardState) fail(at, msg string) {
 	gs.stats.Failed, gs.stats.FailedAt, gs.stats.Err = true, at, msg
 	gs.disabled = true
+}
+
+// learnTokens fetches the check URL in the session just signed in, for
+// its anti-forgery tokens: the forms sent next carry them in place of the
+// old session's. Called with gs.mu held.
+func (c *Client) learnTokens(ctx context.Context, gs *guardState) {
+	if gs.g.CheckURL == "" {
+		return
+	}
+	req, err := http.NewRequestWithContext(context.WithValue(ctx, guardCtxKey{}, true), http.MethodGet, gs.g.CheckURL, nil)
+	if err != nil {
+		return
+	}
+	if ex, err := c.Do(req); err == nil && ex.Response.StatusCode >= 200 && ex.Response.StatusCode < 300 && isHTML(ex) {
+		gs.tokens.learn(ex.Body, gs.gen)
+	}
+}
+
+// freshTokens returns a request body with the anti-forgery tokens of an
+// earlier session replaced by the current session's.
+// It doesn't take gs.mu: a sign-in again sends a form while it's held.
+func (gs *guardState) freshTokens(body []byte, contentType string) []byte {
+	return gs.tokens.refresh(body, contentType)
+}
+
+func isHTML(ex *Exchange) bool {
+	return strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "html")
 }
 
 // lostAt requests the check URL and reports whether it shows the session

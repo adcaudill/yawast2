@@ -92,6 +92,15 @@ func (c *Comparer) Learn(a, b *httpx.Exchange) *Comparer {
 	return c
 }
 
+// Clone returns a copy that learns apart from c.
+func (c *Comparer) Clone() *Comparer {
+	exact := make(map[string]bool, len(c.exact))
+	for k := range c.exact {
+		exact[k] = true
+	}
+	return &Comparer{exact: exact, templates: slices.Clone(c.templates), strip: slices.Clone(c.strip), regions: slices.Clone(c.regions)}
+}
+
 // makeTemplate extracts the common prefix and suffix of two segments, cut
 // back to a word boundary so the varying token is excluded entirely.
 func makeTemplate(a, b string) (template, bool) {
@@ -187,8 +196,12 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 		if v == "" {
 			continue
 		}
+		// Encoded twice too: a page's return URL carrying the query
+		// (Gitea's /user/login?redirect_to=...%26q%3de%252A), in either
+		// case of hex digit.
+		twice := url.QueryEscape(url.QueryEscape(v))
 		for _, enc := range append(htmlEscapings(v), v, url.QueryEscape(v), url.PathEscape(v), quotesDropped.Replace(v),
-			quotesSlashed.Replace(v)) {
+			quotesSlashed.Replace(v), twice, lowerHex(url.QueryEscape(v)), lowerHex(twice)) {
 			body = strings.ReplaceAll(body, enc, "")
 		}
 	}
@@ -211,6 +224,7 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 // languages' templates write them: PHP's htmlspecialchars (&quot; &#039;,
 // Cacti's filter echo), Python's html.escape (&quot; &#x27;), and &apos;.
 var quoteEscapes = []*strings.Replacer{
+	strings.NewReplacer("&#34;", "&quot;"), // Rails's ERB: &#39; and &quot;
 	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&#039;"),
 	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&#x27;"),
 	strings.NewReplacer("&#34;", "&quot;", "&#39;", "&apos;"),
@@ -573,3 +587,9 @@ func tagName(seg string) string {
 func isClosing(seg string) bool {
 	return strings.HasPrefix(seg, "</") || (!strings.HasPrefix(seg, "<") && strings.Contains(seg, "</"))
 }
+
+// percentHex is a percent-encoded byte.
+var percentHex = regexp.MustCompile(`%[0-9A-F]{2}`)
+
+// lowerHex writes s's percent-encodings with lower-case hex digits.
+func lowerHex(s string) string { return percentHex.ReplaceAllStringFunc(s, strings.ToLower) }

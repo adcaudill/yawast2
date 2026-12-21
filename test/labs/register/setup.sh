@@ -63,13 +63,18 @@ docker compose exec -T mariadb mariadb -ulab -plab-only-db joomla -e "
 echo "joomla:    http://127.0.0.1:9019/  sign-up, activation by email"
 
 # Keycloak: account deletion from the account console (off by default):
-# the Delete Account required action, and its role for every user.
+# the Delete Account required action, and its role for every user; and a
+# user of the lab realm, labuser, for scans that sign in (the admin is the
+# master realm's).
 wait_for http://127.0.0.1:9022/realms/lab/
 docker compose exec -T keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:9022 --realm master \
     --user siteadmin --password Siteadmin-pass-12345 >/dev/null 2>&1 &&
   /opt/keycloak/bin/kcadm.sh update authentication/required-actions/delete_account -r lab -s enabled=true &&
-  /opt/keycloak/bin/kcadm.sh add-roles -r lab --rname default-roles-lab --cclientid account --rolename delete-account'
-echo "keycloak:  http://127.0.0.1:9022/realms/lab/account/  sign-up, email verification, self-service deletion"
+  /opt/keycloak/bin/kcadm.sh add-roles -r lab --rname default-roles-lab --cclientid account --rolename delete-account
+  /opt/keycloak/bin/kcadm.sh create users -r lab -s username=labuser -s email=labuser@lab.test -s emailVerified=true \
+    -s enabled=true -s firstName=Lab -s lastName=User >/dev/null 2>&1 &&
+    /opt/keycloak/bin/kcadm.sh set-password -r lab --username labuser --new-password Labuser-pass-12345' || true
+echo "keycloak:  http://127.0.0.1:9022/realms/lab/account/  sign-up, email verification, self-service deletion (labuser / Labuser-pass-12345)"
 
 # Mattermost: open sign-up with email verification (compose.yaml); its
 # administrator and a team, through mmctl's local mode.

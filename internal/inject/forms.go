@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
+	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
 // notInjectable are form control types that aren't tested: buttons (their
@@ -21,7 +22,7 @@ var notInjectable = map[string]bool{"submit": true, "image": true, "reset": true
 // never injected into, as anything else is rejected before the form's
 // handler runs (Gitea's _csrf: a 303 back home, thousands of times a scan).
 // The CSRF checks test whether it's validated.
-var antiForgery = regexp.MustCompile(`(?i)^(?:_?csrf(?:_?token)?|csrfmiddlewaretoken|authenticity_token|__requestverificationtoken|_token|_?xsrf(?:_?token)?|token_csrf|_wpnonce|_?nonce|form_key|formkey|form_token|_form_token)$`)
+var antiForgery = httpx.AntiForgeryField
 
 // methodOverride is a hidden field the framework reads to route the form
 // (Laravel's, Rails's, Symfony's, method-override's _method: PUT, PATCH,
@@ -151,6 +152,10 @@ func safeSubmit(f htmlx.Form) htmlx.Form {
 func FromForm(f htmlx.Form, source string) []Point {
 	f = safeSubmit(f)
 	values := submitted(f)
+	var restore url.Values
+	if f.Method != "GET" && editForm(f) && !strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data") {
+		restore = cloneValues(values)
+	}
 	// Empty visible fields get a plausible value, as a person fills them:
 	// a field tested with the others empty would only show the form's
 	// validation (Struts' showcase answers an empty age with its form
@@ -174,12 +179,20 @@ func FromForm(f htmlx.Form, source string) []Point {
 		if notInjectable[fld.Type] || seen[fld.Name] || (fld.Type == "hidden" && antiForgery.MatchString(fld.Name)) || methodOverride(fld) {
 			continue
 		}
+		// A setting chosen from a list in an edit form (the account's
+		// language, time zone, theme) is one a site applies on every page
+		// it serves the account: a payload kept there (OpenProject's
+		// language "en')", a regex built from it) breaks every page, and
+		// the request that would put it back with them. Not tested.
+		if restore != nil && choiceField[fld.Type] {
+			continue
+		}
 		seen[fld.Name] = true // one point per name (radio groups, repeated names)
 		value := values.Get(fld.Name)
 		if value == "" {
 			value = fld.Value
 		}
-		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms}
+		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms, Restore: restore}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()
@@ -197,6 +210,40 @@ func FromForm(f htmlx.Form, source string) []Point {
 	}
 	return pts
 }
+
+// editForm reports whether a form edits a record that exists, so sending
+// it again with its own values puts the record back: it routes as PUT or
+// PATCH (Rails's, Laravel's _method), or a field a person sees came filled
+// in on a page that edits (a profile's name). A form whose path says it creates (/labels/new,
+// /create, /add) creates, whatever defaults it shows, and isn't sent
+// again: that would make another record.
+func editForm(f htmlx.Form) bool {
+	segs := strings.Split(strings.TrimSuffix(strings.ToLower(f.Action.Path), "/"), "/")
+	if last := segs[len(segs)-1]; last == "new" || last == "create" || last == "add" {
+		return false
+	}
+	for _, fld := range f.Fields {
+		if methodOverride(fld) && (strings.EqualFold(fld.Value, "PUT") || strings.EqualFold(fld.Value, "PATCH")) {
+			return true
+		}
+	}
+	if !editPath.MatchString(f.Action.Path) {
+		return false // a search with its last query, an order form's default note
+	}
+	for _, fld := range f.Fields {
+		if fillable[fld.Type] && fld.Type != "date" && fld.Value != "" && !fld.ReadOnly {
+			return true
+		}
+	}
+	return false
+}
+
+// editPath is a path that edits an account or a record: its settings, its
+// profile, its edit page.
+var editPath = regexp.MustCompile(`(?i)setting|preference|profile|account|/edit|/update|/my(?:/|$)|/me(?:/|$)`)
+
+// choiceField are the field types a person picks a value from.
+var choiceField = map[string]bool{"select": true, "select-one": true, "select-multiple": true, "radio": true, "checkbox": true}
 
 // fillable are the field types FromForm gives a plausible value when empty:
 // those a person types into (not hidden fields, choices, or buttons).

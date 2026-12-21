@@ -101,6 +101,12 @@ type Point struct {
 	// method) of a point that may write: its calls count against the
 	// operation's own budget of records (httpx.WithOperation).
 	Operation string
+	// Restore holds an edit form's values as the page gave them (a
+	// profile, the account's settings): sent again after each payload, so
+	// the record is put back, and a payload stored in a setting the site
+	// reads on every page (OpenProject's language, "en')") doesn't break
+	// the account for the rest of the scan.
+	Restore url.Values
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
@@ -157,6 +163,9 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	}
 	if p.Operation != "" {
 		ctx = httpx.WithOperation(ctx, p.Operation)
+	}
+	if p.Restore != nil && p.Location == LocForm {
+		ctx = httpx.WithRestore(ctx, p.restoreRequest)
 	}
 	val := payload
 	if mode == Append {
@@ -270,6 +279,17 @@ func (p Point) body(val string) (string, string, error) {
 		return p.Body.Encode(), "application/x-www-form-urlencoded", nil
 	}
 	return "", "", nil
+}
+
+// restoreRequest sends the edit form's own values again.
+func (p Point) restoreRequest(ctx context.Context) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, strings.ToUpper(p.Method), p.URL.String(), strings.NewReader(p.Restore.Encode()))
+	if err != nil {
+		return nil, err
+	}
+	p.copyHeaders(req)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	return req, nil
 }
 
 // Baseline builds the request with the original value, for differential

@@ -44,12 +44,20 @@ const markPasswordChangeJS = `(() => { const vis = e => !!(e.offsetWidth || e.of
     if (!groups.has(scope)) groups.set(scope, []);
     groups.get(scope).push(p);
   }
-  for (const [scope, ps] of groups) {
+  // Inputs in no form or section (Nextcloud's Vue password section): the
+  // nearest element holding them all, not the whole page (whose other
+  // sections, a device list to revoke, aren't this form's).
+  const common = ps => { let a = ps[0].parentElement; while (a && !ps.every(p => a.contains(p))) a = a.parentElement; return a || document.body; };
+  for (let [scope, ps] of groups) {
     if (ps.length < 2 || ps.length > 3) continue;
+    if (scope === document.body) scope = common(ps);
     const text = (scope.innerText || '').toLowerCase();
     if (/sign ?up|register|create (an |your )?account/.test(text) && !/change|update|new password/.test(text)) continue;
-    // Never a form that deletes or closes anything.
-    if (/delet|remov|deactivat|close (your |my |the )?account|cancel (your |my )?account/.test(text)) continue;
+    // Never a form that deletes or closes anything: unless it marks an
+    // input as a new password (Joomla's profile, whose other sections say
+    // "Remove"), which no delete form does.
+    if (/delet|remov|deactivat|close (your |my |the )?account|cancel (your |my )?account/.test(text) &&
+        !ps.some(e => /new-password/.test(e.getAttribute('autocomplete') || ''))) continue;
     let cur = ps.find(e => /current|old|existing/.test(hint(e)) && !/new/.test(hint(e)));
     if (!cur && ps.length === 3) cur = ps[0];
     const news = ps.filter(e => e !== cur);
@@ -85,6 +93,11 @@ func (t *Tab) ChangePassword(ctx context.Context, current, next string) bool {
 	if !t.FindPasswordChange().Found {
 		return false
 	}
+	// A modal over the page (a first-run wizard) takes the keys typed.
+	t.dismissModals(ctx, "[data-yawast-pwc]")
+	if !t.FindPasswordChange().Found {
+		return false
+	}
 	n, err := Evaluate[int](t, `document.querySelectorAll('[data-yawast-pwc]').length`)
 	if err != nil || n == 0 {
 		return false
@@ -104,6 +117,10 @@ func (t *Tab) ChangePassword(ctx context.Context, current, next string) bool {
 			return false
 		}
 	}
+	// A save button the page enables once it has checked what was typed
+	// (Nextcloud's, disabled until its password policy says yes).
+	_, _ = Evaluate[bool](t, `(() => { document.querySelectorAll('[data-yawast-pwc]').forEach(e => { e.dispatchEvent(new Event('change', {bubbles: true})); e.blur(); }); return true; })()`)
+	t.waitEnabled(ctx, "pwcsave", 5*time.Second)
 	if t.clickMarked(ctx, "pwcsave") {
 		return true
 	}
@@ -121,4 +138,16 @@ func (t *Tab) ChangePassword(ctx context.Context, current, next string) bool {
 func itoa(i int) string {
 	b, _ := json.Marshal(i)
 	return string(b)
+}
+
+// waitEnabled waits, up to max, for the element marked data-yawast=mark to
+// be enabled.
+func (t *Tab) waitEnabled(ctx context.Context, mark string, max time.Duration) {
+	for deadline := time.Now().Add(max); time.Now().Before(deadline) && ctx.Err() == nil; {
+		off, err := Evaluate[bool](t, `(() => { const b = document.querySelector('[data-yawast=`+mark+`]'); return !!b && (b.disabled || b.getAttribute('aria-disabled') === 'true'); })()`)
+		if err != nil || !off {
+			return
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
 }

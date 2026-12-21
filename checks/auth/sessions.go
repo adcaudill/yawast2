@@ -89,7 +89,7 @@ func (Sessions) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	defer tab.Close()
-	in, problem := signInTab(ctx, env, tab, acct)
+	in, problem := signInTabWaiting(ctx, env, tab, acct)
 	if problem != "" {
 		env.Note("signing in again failed (" + problem + "); session handling not tested")
 		return nil
@@ -170,16 +170,32 @@ func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
 		}
 	}
 	seen := map[string]bool{}
-	for _, c := range candidates {
+	for i := 0; i < len(candidates); i++ {
+		c := candidates[i]
 		if seen[c] || ctx.Err() != nil {
 			continue
 		}
 		seen[c] = true
 		o := &oracle{url: c, in: cfg.LoggedIn.Re(), out: cfg.LoggedOut.Re()}
 		a, err1 := o.get(ctx, env, in.session)
+		// A step signing in passes through (OpenProject's
+		// /two_factor_authentication/request, which sends a signed-in
+		// account on to /): the page it leads to is the one to judge, next.
+		if err1 == nil && a.Response.StatusCode >= 300 && a.Response.StatusCode < 400 && cfg.URL == "" {
+			if next, err := a.Request.URL.Parse(a.Response.Header.Get("Location")); err == nil && a.Response.Header.Get("Location") != "" &&
+				strings.EqualFold(next.Host, env.Target.Host) && !signInPath.MatchString(next.Path) {
+				candidates = slices.Insert(candidates, i+1, next.String())
+			}
+			continue
+		}
 		b, err2 := o.get(ctx, env, in.session)
 		n, err3 := o.get(ctx, env, nil)
 		if err1 != nil || err2 != nil || err3 != nil {
+			continue
+		}
+		// A server error isn't a signed-in page (a sign-in left half done,
+		// on a step that failed).
+		if a.Response.StatusCode >= 500 || b.Response.StatusCode >= 500 {
 			continue
 		}
 		o.cmp, o.signedIn = inject.NewComparer(a, b), a

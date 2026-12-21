@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -18,6 +19,23 @@ import (
 // alias does: the request's path after loc is appended to the alias
 // directory and resolved. With loc "/static" (no slash), /static../ reaches
 // /srv/app. fallback answers unknown paths with the index page.
+// slugRoute serves a discussion at /d/2-<any slug>/2, as Flarum does: the
+// slug with a dot after it is still the discussion, and no alias is involved.
+func slugRoute() http.Handler {
+	discussion := regexp.MustCompile(`^/d/2-[^/]*/2$`)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Server", "nginx")
+		switch {
+		case r.URL.Path == "/":
+			fmt.Fprint(w, `<html><body><a href="/d/2-release-notes/2">Release notes</a></body></html>`)
+		case discussion.MatchString(r.URL.Path):
+			fmt.Fprint(w, "<html><title>Release notes</title><body>the discussion</body></html>")
+		default:
+			http.NotFound(w, r)
+		}
+	})
+}
+
 func fakeAlias(loc, dir string, fallback bool) http.Handler {
 	files := map[string]string{
 		"/srv/app/" + dir + "/css/app.css": "body { color: #333; }",
@@ -58,6 +76,7 @@ func TestAliasTraversal(t *testing.T) {
 		{"off-by-slash, the directory's name unguessable", fakeAlias("/cdn", "zx-build-7", false), "[/cdn../ firm]"},
 		{"trailing slash", fakeAlias("/static/", "static", false), "[]"},
 		{"fallback to the index", fakeAlias("/static/", "static", true), "[]"},
+		{"a route that ignores its slug", slugRoute(), "[]"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

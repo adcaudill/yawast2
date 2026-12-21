@@ -104,6 +104,21 @@ var pathID = regexp.MustCompile(`^(?:\d+|[0-9a-fA-F-]{32,36}|[0-9a-fA-F]{16,}|[A
 // responseID is a JSON answer's first "id" (or "slug", "uuid").
 var responseID = regexp.MustCompile(`"(?:id|uuid|slug)"\s*:\s*"?([A-Za-z0-9_.:-]{1,80})`)
 
+// authPath is a sign-in, sign-up, or password form's path: sent back to
+// itself to try again, not a record made.
+var authPath = regexp.MustCompile(`(?i)log-?in|sign-?in|sign-?up|session|auth|register|password|forgot|reset|verify|otp|2fa|mfa`)
+
+// eachMakesOne reports whether a request redirected to a page with no ID
+// made a record each time: an injection payload (WithPoint), not an edit
+// form's (WithRestore), and not to a sign-in, sign-up or password form.
+func eachMakesOne(req *http.Request) bool {
+	ctx := req.Context()
+	return pointOf(ctx) != "" && ctx.Value(restoreKey{}) == nil && ctx.Value(restoringKey{}) == nil && !authPath.MatchString(req.URL.Path)
+}
+
+// fragmentID is a record's number at the end of a URL's fragment.
+var fragmentID = regexp.MustCompile(`\d+$`)
+
 // endpointKey is a request's method and path, its IDs generalized.
 func endpointKey(method, path string) string {
 	segs := strings.Split(path, "/")
@@ -186,8 +201,24 @@ func (b *creations) record(req *http.Request, ex *Exchange) {
 				id = s
 			}
 		}
+		// The record's ID in the fragment (WordPress's comment, at
+		// /?p=4#comment-123): the post's page each time, a new comment.
+		if m := fragmentID.FindString(loc.Fragment); m != "" {
+			id = loc.Path + "?" + loc.RawQuery + "#" + m
+		}
 		if id == "" {
 			to, from := strings.TrimSuffix(loc.Path, "/"), strings.TrimSuffix(ex.Request.URL.Path, "/")
+			// A payload sent to a create form that leads to a page with no
+			// ID (Redmine's news, back to the list it was sent to; its issue
+			// categories, to the project's settings: 853 and 255 made by one
+			// scan, each counted as the form again, or once): each made one.
+			// Not an edit form's (its requests carry how to put it back:
+			// WithRestore), nor a sign-in's sent back to try again.
+			// (A search posted and sent on to its results, ?q=..., made none.)
+			if eachMakesOne(ex.Request) && loc.RawQuery == "" {
+				b.count(k)
+				return
+			}
 			if to == from {
 				return // the form again (an error), not a record
 			}

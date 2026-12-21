@@ -52,6 +52,7 @@ var productCredentials = []struct {
 	{"pfSense", regexp.MustCompile(`(?i)pfsense`), []credential{{"admin", "pfsense"}}},
 	{"Cacti", regexp.MustCompile(`(?i)\bcacti\b`), []credential{{"admin", "admin"}}},
 	{"DVWA", regexp.MustCompile(`(?i)damn vulnerable web app`), []credential{{"admin", "password"}}},
+	{"BookStack", regexp.MustCompile(`(?i)bookstack`), []credential{{"admin@admin.com", "password"}}},
 }
 
 // maxDefaultCredForms bounds the sign-in forms tried.
@@ -134,7 +135,19 @@ func rankSignIns(ctx context.Context, env *engine.Env) []facts.Form {
 	}
 	var out []ranked
 	seen := map[string]bool{}
-	for _, f := range engine.Slice(env.KB, facts.Forms) {
+	forms := engine.Slice(env.KB, facts.Forms)
+	// The sign-in page the scan signed in on: a crawl that was signed in
+	// never saw its form (BookStack's /login sends a signed-in visitor
+	// home), so it's read again, signed out.
+	if info, ok := engine.Get(env.KB, facts.Session); ok && info.LoginURL != nil {
+		if ex, err := env.HTTP.Get(httpx.Unwatched(httpx.Anonymous(ctx)), info.LoginURL.String()); err == nil && ex.Response.StatusCode == 200 {
+			_, fs := htmlx.Parse(ex.Request.URL, ex.Body)
+			for _, f := range fs {
+				forms = append(forms, facts.Form{Page: ex.Request.URL, Form: f})
+			}
+		}
+	}
+	for _, f := range forms {
 		t, ok := classify(f)
 		if !ok || t.kind != "login" || t.point.Body == nil || f.Page == nil {
 			continue
@@ -167,11 +180,11 @@ func rankSignIns(ctx context.Context, env *engine.Env) []facts.Form {
 		}
 		return strings.Compare(pa, pb)
 	})
-	forms := make([]facts.Form, len(out))
+	result := make([]facts.Form, len(out))
 	for i, r := range out {
-		forms[i] = r.f
+		result[i] = r.f
 	}
-	return forms
+	return result
 }
 
 // productOf names the product a sign-in page is for, among those with
@@ -306,7 +319,24 @@ func signOutRequest(ctx context.Context, ex *httpx.Exchange) *http.Request {
 				return req
 			}
 		}
-		if req, err := http.NewRequestWithContext(ctx, f.Method, f.Action.String(), nil); err == nil {
+		// A form of hidden fields and a button (BookStack's: its _token, and
+		// "Logout"): sent with its own values, the token among them.
+		vals := url.Values{}
+		for _, fld := range f.Fields {
+			if fld.Name != "" && (fld.Type == "hidden" || fld.Type == "submit") {
+				vals.Set(fld.Name, fld.Value)
+			}
+		}
+		if f.Method == http.MethodGet {
+			u := *f.Action
+			u.RawQuery = vals.Encode()
+			if req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil); err == nil {
+				return req
+			}
+			continue
+		}
+		if req, err := http.NewRequestWithContext(ctx, f.Method, f.Action.String(), strings.NewReader(vals.Encode())); err == nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			return req
 		}
 	}

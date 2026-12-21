@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -294,5 +295,128 @@ func TestThrottleFloodLimit(t *testing.T) {
 	}
 	if answered == 0 || answered > 6 || throttled < 14 {
 		t.Errorf("answered %d, throttled %d", answered, throttled)
+	}
+}
+
+// TestThrottleOneRoute: a route each record has its own path under
+// (BookStack's /books/<slug>/export/<format>, limited per minute) refuses
+// on several paths: they wait, and the site's other pages, answered all
+// along, don't.
+func TestThrottleOneRoute(t *testing.T) {
+	// The package's settings, set before any request and put back after
+	// every one has returned.
+	defer func(p, w time.Duration) { defaultPause, maxRouteWait = p, w }(defaultPause, maxRouteWait)
+	defaultPause, maxRouteWait = 200*time.Millisecond, 500*time.Millisecond
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/export/") {
+			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, err := New(Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	var wg sync.WaitGroup
+	for i, book := range []string{"handbook", "guide", "notes"} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = c.Get(ctx, srv.URL+"/books/"+book+"/export/"+[]string{"pdf", "html", "plaintext"}[i])
+		}()
+		if _, err := c.Get(ctx, srv.URL+"/books/"+book); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// The site's pages, while the exports wait: no pause of the site's.
+	start := time.Now()
+	for range 20 {
+		if ex, err := c.Get(ctx, srv.URL+"/shelves"); err != nil || ex.Response.StatusCode != http.StatusOK {
+			t.Fatalf("shelves: %v", err)
+		}
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("the site's other pages waited %s for one route's limit", took)
+	}
+
+	// Paused for long (Retry-After: 60, here 4, with a bound of half a
+	// second), the route answers at once. The first refusal holds every
+	// request, until other pages answer after it.
+	srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/export/") {
+			w.Header().Set("Retry-After", "4")
+			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv2.Close()
+	c2, _ := New(Options{})
+	ctx2, cancel2 := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel2()
+	// The site's pages first, as a crawl's; then each book's export, the
+	// pages still answered between them.
+	for _, book := range []string{"handbook", "guide", "notes"} {
+		if _, err := c2.Get(ctx2, srv2.URL+"/books/"+book); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, book := range []string{"handbook", "guide"} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, _ = c2.Get(ctx2, srv2.URL+"/books/"+book+"/export/pdf")
+		}()
+		time.Sleep(100 * time.Millisecond)
+		for range 2 {
+			if _, err := c2.Get(ctx2, srv2.URL+"/shelves"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	time.Sleep(300 * time.Millisecond)
+	start = time.Now()
+	if _, err := c2.Get(ctx2, srv2.URL+"/books/notes/export/html"); !errors.Is(err, ErrThrottled) || time.Since(start) > time.Second {
+		t.Errorf("a route paused for a minute: %v after %s", err, time.Since(start))
+	}
+	cancel()
+	cancel2()
+	wg.Wait()
+}
+
+// TestThrottleRouteSerial: a crawl that meets a book's exports one after
+// another (each refused, Retry-After: 60), pages answering before and
+// after them: no request waits out the minute.
+func TestThrottleRouteSerial(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/export/") {
+			w.Header().Set("Retry-After", "60")
+			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, _ := New(Options{})
+	ctx, cancel := context.WithTimeout(context.Background(), 40*time.Second)
+	defer cancel()
+	start := time.Now()
+	for _, book := range []string{"handbook", "guide", "notes"} {
+		if _, err := c.Get(ctx, srv.URL+"/books/"+book); err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []string{"html", "pdf", "plaintext", "markdown", "zip"} {
+			_, _ = c.Get(ctx, srv.URL+"/books/"+book+"/export/"+f)
+		}
+	}
+	if took := time.Since(start); took > 15*time.Second {
+		t.Errorf("a crawl over three books' exports took %s", took)
+	}
+	if ex, err := c.Get(ctx, srv.URL+"/shelves"); err != nil || ex.Response.StatusCode != http.StatusOK {
+		t.Errorf("shelves after: %v", err)
 	}
 }

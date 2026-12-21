@@ -269,3 +269,33 @@ func TestComparerSanitizedReflections(t *testing.T) {
 		t.Error("a different result was the same")
 	}
 }
+
+// TestComparerTwiceEncoded: a value echoed in a return URL, encoded twice
+// with lower-case hex (Gitea's sign-in link), is stripped like its other
+// echoes: two values that find nothing give the same page.
+func TestComparerTwiceEncoded(t *testing.T) {
+	page := func(q string) *httpx.Exchange {
+		twice := strings.NewReplacer("%2A", "%252A", "%28", "%2528", "%29", "%2529", "%3D", "%253D", "%21", "%2521").
+			Replace(url.QueryEscape(q))
+		return ex(200, `<html><body><a href="/user/login?redirect_to=%2fu%3fq%3d`+twice+`">Sign in</a>`+
+			`<input name="q" value="`+q+`"><p>No repositories</p></body></html>`)
+	}
+	c := inject.NewComparer(page("ywabcdefgh"), page("ywabcdefgh"))
+	if !c.Same(page("e*"), page("ywqwertyui"), "e*", "ywqwertyui") || !c.Same(page("e*)(!(objectClass=*)"), page("e*"), "e*)(!(objectClass=*)", "e*") {
+		t.Error("values echoed twice encoded made the pages differ")
+	}
+}
+
+// TestComparerRailsEscaping: a value with both quotes, echoed as Rails's
+// ERB escapes it (&#39; and &quot;), is stripped like its other echoes.
+func TestComparerRailsEscaping(t *testing.T) {
+	page := func(v string) *httpx.Exchange {
+		e := strings.NewReplacer("'", "&#39;", `"`, "&quot;").Replace(v)
+		return ex(200, `<html><head><title>`+e+` - Redmine</title></head><body><h2>`+e+`</h2><input value="`+e+`"></body></html>`)
+	}
+	s, b := `yw'yw"yw`, `yw''yw""yw`
+	c := inject.NewComparer(page(b), page(b), s, b)
+	if !c.Same(page(s), page(b), s, b) {
+		t.Error("a value Rails escaped made the pages differ")
+	}
+}

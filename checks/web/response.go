@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"path"
 	"regexp"
 	"slices"
 	"sort"
@@ -107,14 +108,17 @@ func (Response) Run(_ context.Context, env *engine.Env) error {
 			emitHeader(env, ex, ruleCharsetMissing, "", "Content-Type: "+ct[0], nil)
 		}
 
-		if user != "" && status >= 200 && status < 300 && bytes.Contains(ex.Body, []byte(user)) {
+		// Scripts and stylesheets are the same for everyone: a name in one
+		// ("admin" in OpenProject's bundle) is a word of its code.
+		named := user != "" && !staticAsset(ex) && bytes.Contains(ex.Body, []byte(user))
+		if named && status >= 200 && status < 300 {
 			if cacheHit(h) && !seen[rulePersonalServed] {
 				seen[rulePersonalServed] = true
 				hit := cacheHeaders(h)
 				emitHeader(env, ex, rulePersonalServed, "", hit, map[string]string{"cache": hit, "account": user})
 			}
 		}
-		if user != "" && status >= 200 && status < 300 && len(personal) < maxPersonalListed && bytes.Contains(ex.Body, []byte(user)) &&
+		if named && status >= 200 && status < 300 && len(personal) < maxPersonalListed &&
 			!privateCache(h) {
 			personal = append(personal, ex.Request.URL.String())
 			if personalAt == nil {
@@ -187,4 +191,17 @@ func cacheHeaders(h http.Header) string {
 		}
 	}
 	return strings.Join(out, "; ")
+}
+
+// staticAsset reports a script, stylesheet, or other static file.
+func staticAsset(ex *httpx.Exchange) bool {
+	ct := strings.ToLower(ex.Response.Header.Get("Content-Type"))
+	if strings.Contains(ct, "javascript") || strings.Contains(ct, "css") || strings.HasPrefix(ct, "image/") || strings.HasPrefix(ct, "font/") {
+		return true
+	}
+	switch strings.ToLower(path.Ext(ex.Request.URL.Path)) {
+	case ".js", ".mjs", ".css", ".map", ".woff", ".woff2", ".ttf", ".svg", ".png", ".jpg", ".gif", ".ico", ".webp":
+		return true
+	}
+	return false
 }
