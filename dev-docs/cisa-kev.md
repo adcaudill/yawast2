@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 143 | 128 | 660 |
+| Web | 931 | 146 | 129 | 656 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 20 / 188 | 136 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 23 / 188 | 139 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -60,7 +60,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | F5 BIG-IP | 4 | 4 | appliance | commercial |
 | Fortinet FortiOS and FortiProxy | 4 | 4 | appliance | commercial |
 | Fortinet FortiWeb | 4 | 4 | appliance | commercial |
-| JFrog Artifactory | 4 | 4 | cross-platform | commercial |
 | Oracle E-Business Suite | 4 | 4 | cross-platform | commercial |
 | Oracle Fusion Middleware | 4 | 4 | cross-platform | commercial |
 | PaperCut NG/MF | 4 | 4 | cross-platform | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Cisco Catalyst SD-WAN Manager | 3 | 3 | appliance | commercial |
 | Cisco Identity Services Engine | 3 | 3 | linux | commercial |
 | CrushFTP CrushFTP | 3 | 3 | cross-platform | commercial |
+| D-Link Multiple Routers | 3 | 3 | appliance | commercial |
 
 ## Web entries
 
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 20 detected)
+#### Cross-platform, commercial (188; 23 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -566,10 +566,10 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2024-27199 | JetBrains TeamCity | JetBrains TeamCity Relative Path Traversal Vulnerability | 2026-04-20 | yes | ✅ Probe: `apps.teamcity` |
 | CVE-2026-136858 | JetBrains TeamCity | JetBrains TeamCity Authorization Bypass Through User-Controlled Key Vulnerability | 2026-12-10 |  | ✅ Version: `apps.teamcity` |
 | CVE-2026-63077 | JetBrains TeamCity | JetBrains TeamCity Deserialization of Untrusted Data Vulnerability | 2026-08-05 | yes | ✅ Version: `apps.teamcity` |
-| CVE-2026-42016 | JFrog Artifactory | JFrog Artifactory Incorrect Authorization Vulnerability | 2026-09-11 |  | — |
-| CVE-2026-42018 | JFrog Artifactory | JFrog Artifactory Improper Authentication Vulnerability | 2026-09-11 |  | — |
-| CVE-2026-66384 | JFrog Artifactory | JFrog Artifactory Improper Limitation of a Pathname to a Restricted Directory Vulnerability | 2026-08-27 |  | — |
-| CVE-2026-82329 | JFrog Artifactory | JFrog Artifactory Improper Authentication Vulnerability | 2026-09-02 |  | — |
+| CVE-2026-42016 | JFrog Artifactory | JFrog Artifactory Incorrect Authorization Vulnerability | 2026-09-11 |  | ✅ Version: `apps.artifactory` |
+| CVE-2026-42018 | JFrog Artifactory | JFrog Artifactory Improper Authentication Vulnerability | 2026-09-11 |  | ✅ Probe: `apps.artifactory` |
+| CVE-2026-66384 | JFrog Artifactory | JFrog Artifactory Improper Limitation of a Pathname to a Restricted Directory Vulnerability | 2026-08-27 |  | 🔍 investigated |
+| CVE-2026-82329 | JFrog Artifactory | JFrog Artifactory Improper Authentication Vulnerability | 2026-09-02 |  | ✅ Version: `apps.artifactory` |
 | CVE-2026-56290 | Joomlack Page Builder | Joomlack Page Builder Improper Access Control Vulnerability | 2026-07-07 |  | — |
 | CVE-2026-48908 | JoomShaper SP Page Builder | JoomShaper SP Page Builder Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-07-07 |  | — |
 | CVE-2024-25608 | Liferay Portal and DXP | Liferay Portal and DXP Open Redirect Vulnerability | 2026-12-16 |  | ✅ Probe: `apps.liferay` |

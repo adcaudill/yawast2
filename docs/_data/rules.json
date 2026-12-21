@@ -659,6 +659,131 @@
     }
   },
   {
+    "id": "app.artifactory.cve-2026-42016",
+    "name": "JFrog Artifactory Token Scope Not Checked (CVE-2026-42016)",
+    "severity": "high",
+    "description": "Self-hosted JFrog Artifactory before 7.133.11 checks an access token's signature and issuer but not its scope, so a low-privilege token, like the anonymous one CVE-2026-42018 hands out, mints a token with an administrator's authority (exploited in the wild). This server's version, read with that anonymous token, is affected; not tried, since that creates the token.",
+    "remediation": "Update Artifactory to 7.133.11 or later, then rotate access tokens.",
+    "cwe": [
+      269,
+      863
+    ],
+    "tags": [
+      "apps",
+      "artifactory",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-42016",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-42016"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-863"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.artifactory.cve-2026-42018",
+    "name": "JFrog Artifactory Anonymous Token Without Authentication (CVE-2026-42018)",
+    "severity": "high",
+    "description": "Self-hosted JFrog Artifactory (7.111 to 7.146, before each line's fix) refuses an unauthenticated POST to Access's AWS token exchange, /access/api/v1/aws/token, but issues a token for the internal anonymous user when the path ends in a slash, even with anonymous access off. Chained with CVE-2026-42016 it becomes an administrator's token (exploited in the wild, backdoors deployed).",
+    "remediation": "Update Artifactory to 7.111.20, 7.117.27, 7.125.19, 7.133.28, 7.146.8 or later on its line, then rotate access tokens and review users and plugins for ones nobody made.",
+    "cwe": [
+      287,
+      288
+    ],
+    "tags": [
+      "apps",
+      "artifactory",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-42018",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-42018"
+      },
+      {
+        "title": "JFrog security advisories",
+        "url": "https://docs.jfrog.com/releases/docs/jfrog-security-advisories"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.artifactory.cve-2026-82329",
+    "name": "JFrog Artifactory Registry Join Authentication Bypass (CVE-2026-82329)",
+    "severity": "critical",
+    "description": "Self-hosted JFrog Artifactory (7.111.4 to 7.161, before each line's fix) answers an unauthenticated POST to Access's registry join with an administrator's token (exploited in the wild days after its patch). This server's version, read with the anonymous token CVE-2026-42018 hands out, is affected; not tried, since joining registers a service and creates the token.",
+    "remediation": "Update Artifactory to 7.111.21, 7.117.28, 7.125.20, 7.133.29, 7.146.38, 7.161.20 or later on its line; until then, add a random join key in system.yaml. Rotate tokens and review administrators.",
+    "cwe": [
+      287
+    ],
+    "tags": [
+      "apps",
+      "artifactory",
+      "java",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-82329",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-82329"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.aspnet.debug",
     "name": "ASP.NET Debugging Enabled",
     "severity": "high",

@@ -107,7 +107,9 @@ Not listed:
     CVE-2021-38649 (local privilege escalation; 1.6.8-1 fixes them with
     CVE-2021-38647, which `apps.omi` checks), Zammad's CVE-2026-102490
     (local root).
-  - *Needs an account, or an administrator's*: LiteLLM's CVE-2026-40217
+  - *Needs an account, or an administrator's*: JFrog Artifactory's
+    CVE-2026-66384 (a Docker remote repository's cache path),
+    LiteLLM's CVE-2026-40217
     (an admin's guardrail test), Drupal's CVE-2018-7602 and CVE-2020-13671,
     Fuel CMS's CVE-2020-17463, Gitea's CVE-2026-60004 (repository write),
     GitLab's CVE-2021-22175, Gogs's CVE-2025-8110, Langflow's
@@ -538,6 +540,9 @@ adds its row.
 | Sonatype Nexus Repository | CVE-2024-4956 | Path traversal through encoded slashes (reads /etc/passwd) | `app.nexus.cve-2024-4956` | `apps.nexus-traversal`, safe | Probe, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2024-4956 | The same, encoded slashes first | `http.static-traversal` | `http.static-traversal`, safe | Generic, validated (3.68.0) |
 | Sonatype Nexus Repository | CVE-2019-7238 | The content selector preview runs JEXL without credentials (assets follow an expression reaching `java.lang.Thread`) | `app.nexus.cve-2019-7238` | `apps.nexus-jexl`, safe | Probe, validated (3.14.0) |
+| JFrog Artifactory | CVE-2026-42018 | Access's AWS token exchange, refused at its bare path, issues the anonymous user's token with a trailing slash | `app.artifactory.cve-2026-42018` | `apps.artifactory`, safe | Probe, validated (7.133.10, 7.133.27, 7.133.29) |
+| JFrog Artifactory | CVE-2026-42016 | Token scope not checked: the version, read with that anonymous token, before 7.133.11 (the proof mints an administrator's token) | `app.artifactory.cve-2026-42016` | `apps.artifactory`, safe | Version, validated (7.133.10, 7.133.27) |
+| JFrog Artifactory | CVE-2026-82329 | The registry join's administrator token: the version, read the same way, per line (joining registers a service); missed where CVE-2026-42018 is fixed | `app.artifactory.cve-2026-82329` | `apps.artifactory`, safe | Version, validated (7.133.10, 7.133.27, 7.133.29) |
 | JetBrains TeamCity | CVE-2026-63077 | XStream in agent polling: the version the login page shows, before 2025.11.7 and 2026.1.3 (the proof is the attack) | `app.teamcity.cve-2026-63077` | `apps.teamcity`, safe | Version, validated (2026.1.2, 2026.1.6, 2026.1.7) |
 | JetBrains TeamCity | CVE-2026-136858 | Agent registration without the token checked: the login page's version, before 2026.1.7, 2026.2.3 and 2026.3 (posing as an agent takes its builds) | `app.teamcity.cve-2026-136858` | `apps.teamcity`, safe | Version, validated (2026.1.2, 2026.1.6, 2026.1.7) |
 | JetBrains TeamCity | CVE-2024-27198 | The REST API reached through a missing page's `jsp` parameter (reads the server's version) | `app.teamcity.cve-2024-27198` | `apps.teamcity`, safe | Probe, validated (2023.11.3) |

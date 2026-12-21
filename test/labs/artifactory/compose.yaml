@@ -1,0 +1,35 @@
+# JFrog Artifactory OSS for apps.artifactory: CVE-2026-42018 (an
+# unauthenticated POST to /access/api/v1/aws/token/, trailing slash, answers
+# the internal anonymous user's token; through 7.133.27), with
+# CVE-2026-42016 (before 7.133.11) and CVE-2026-82329 (through 7.133.28)
+# from the version. JFrog's images, on one PostgreSQL (a database each).
+# See README.md.
+#   docker compose -f test/labs/artifactory/compose.yaml up -d
+x-artifactory: &artifactory
+  depends_on: [postgres]
+x-env: &env
+  JF_SHARED_DATABASE_TYPE: postgresql
+  JF_SHARED_DATABASE_DRIVER: org.postgresql.Driver
+  JF_SHARED_DATABASE_USERNAME: artifactory
+  JF_SHARED_DATABASE_PASSWORD: lab-only-password
+  EXTRA_JAVA_OPTIONS: "-Xms512m -Xmx1536m"
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: artifactory, POSTGRES_PASSWORD: lab-only-password}
+    volumes: ["./initdb.sql:/docker-entrypoint-initdb.d/initdb.sql:ro"]
+  artifactory-713310:
+    <<: *artifactory
+    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.133.10
+    environment: {<<: *env, JF_SHARED_DATABASE_URL: "jdbc:postgresql://postgres:5432/a713310"}
+    ports: ["127.0.0.1:10962:8082"]
+  artifactory-713327:
+    <<: *artifactory
+    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.133.27
+    environment: {<<: *env, JF_SHARED_DATABASE_URL: "jdbc:postgresql://postgres:5432/a713327"}
+    ports: ["127.0.0.1:10963:8082"]
+  artifactory-713329:
+    <<: *artifactory
+    image: releases-docker.jfrog.io/jfrog/artifactory-oss:7.133.29
+    environment: {<<: *env, JF_SHARED_DATABASE_URL: "jdbc:postgresql://postgres:5432/a713329"}
+    ports: ["127.0.0.1:10964:8082"]

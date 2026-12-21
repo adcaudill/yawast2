@@ -1891,6 +1891,24 @@
     ]
   },
   {
+    "id": "apps.artifactory",
+    "name": "JFrog Artifactory anonymous token and takeover chain (CVE-2026-42018, CVE-2026-42016, CVE-2026-82329)",
+    "description": "On Artifactory, posts Access's AWS token exchange with and without a trailing slash: a token for the anonymous user from the slash, where the bare path is refused, is CVE-2026-42018. With that token, reads the version, and reports CVE-2026-42016 and CVE-2026-82329 from it.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "artifactory",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.artifactory.cve-2026-42018",
+      "app.artifactory.cve-2026-42016",
+      "app.artifactory.cve-2026-82329"
+    ]
+  },
+  {
     "id": "apps.aspnet",
     "name": "ASP.NET configuration",
     "description": "On ASP.NET sites, checks whether debugging is enabled (DEBUG verb) and which handlers are mapped.",
