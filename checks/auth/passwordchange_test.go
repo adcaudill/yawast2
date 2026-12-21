@@ -35,6 +35,9 @@ func TestPasswordChangeFixtures(t *testing.T) {
 		// An administrator setting another account's password (with its
 		// roles): BookStack's user editor.
 		{"bookstack-admin-user-edit", "http://127.0.0.1:9006/settings/users/3", nil},
+		// An administrator editing another account, named in the query
+		// (WordPress's user editor, with its role).
+		{"wordpress-user-edit", "http://127.0.0.1:9018/wp-admin/user-edit.php?user_id=2&wp_http_referer=%2Fwp-admin%2Fusers.php", nil},
 		// An administrator adding an account: Django admin (Paperless-ngx).
 		{"django-admin-user-add", "http://127.0.0.1:9027/admin/auth/user/add/", nil},
 		// Asks for it.

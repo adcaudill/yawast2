@@ -214,6 +214,8 @@ var (
 	// identityField is a field for who the account is (not a person's
 	// name: a profile's empty first name says nothing).
 	identityField = regexp.MustCompile(`(?i)user|email|e-mail|login`)
+	// userIDParam names the account a page edits, in its query.
+	userIDParam = regexp.MustCompile(`(?i)^(?:user_?id|uid|account_?id|member_?id)$`)
 	// newAccount is a path that adds to a collection of accounts.
 	newAccount = regexp.MustCompile(`(?i)/(?:users?|accounts?|members?|people)/(?:add|new|create)/?$`)
 	// oneUser is a path to one account in a collection of them
@@ -295,6 +297,15 @@ func classifyPasswordForm(page *url.URL, form htmlx.Form) passwordClass {
 	if m := oneUser.FindStringSubmatch(page.Path); m != nil && !ownAccount.MatchString(m[1]) &&
 		slices.ContainsFunc(form.Fields, func(f htmlx.Field) bool { return f.Type != "password" && managementField.MatchString(f.Name) }) {
 		return passwordClass{}
+	}
+	// The account named in the query (WordPress's user-edit.php?user_id=2).
+	for _, u := range []*url.URL{page, form.Action} {
+		for k, vs := range u.Query() {
+			if userIDParam.MatchString(k) && len(vs) > 0 && vs[0] != "" &&
+				slices.ContainsFunc(form.Fields, func(f htmlx.Field) bool { return f.Type != "password" && managementField.MatchString(f.Name) }) {
+				return passwordClass{}
+			}
+		}
 	}
 
 	// Registration: text says so, or an empty field asks who the account

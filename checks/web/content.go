@@ -166,7 +166,9 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 				// A form that changes something, sent with GET: its request
 				// is a link, which any page, image, or prefetch can make.
 				if f.Method == http.MethodGet && f.Action != nil {
-					if h := inject.FormHazard(f); h.Found() && !h.SignOut && once(ruleGetStateChange+"|"+f.Action.Path) {
+					// One with an anti-forgery token (WordPress's bulk actions,
+					// their _wpnonce) can't be sent by another site.
+					if h := inject.FormHazard(f); h.Found() && !h.SignOut && !hasToken(f) && once(ruleGetStateChange+"|"+f.Action.Path) {
 						ev := ex.Evidence()
 						ev.Highlight = h.Word
 						ev.Data = map[string]string{"action": f.Action.String(), "looks_like": h.String()}
@@ -479,7 +481,10 @@ var notPasswordWords = map[string]bool{"hint": true, "reminder": true, "strength
 	// A policy's settings (OpenProject's password_days_valid,
 	// password_count_former_banned, password_min_adhered_rules).
 	"days": true, "valid": true, "count": true, "former": true, "banned": true, "min": true, "max": true, "rules": true,
-	"adhered": true, "history": true, "lifetime": true}
+	"adhered": true, "history": true, "lifetime": true,
+	// A post's or page's password, shown to its editors to share
+	// (WordPress's post_password).
+	"post": true}
 
 // passwordShown reports a field that takes a password but shows it: an
 // editable text input the page marks as a password (autocomplete
@@ -616,4 +621,14 @@ func defaultPage(body []byte) string {
 		}
 	}
 	return ""
+}
+
+// hasToken reports whether a form carries an anti-forgery token.
+func hasToken(f htmlx.Form) bool {
+	for _, fld := range f.Fields {
+		if fld.Type == "hidden" && fld.Value != "" && httpx.AntiForgeryField.MatchString(fld.Name) {
+			return true
+		}
+	}
+	return false
 }

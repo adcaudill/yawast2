@@ -72,6 +72,9 @@ func TestCreationBudget(t *testing.T) {
 		case r.URL.Path == "/alice/repo/wiki":
 			n++
 			http.Redirect(w, r, fmt.Sprintf("/alice/repo/wiki/page-%c", 'a'+rune(n%26)), http.StatusSeeOther)
+		case r.URL.Path == "/wp-comments-post.php":
+			n++
+			http.Redirect(w, r, fmt.Sprintf("/?p=4#comment-%d", n), http.StatusFound)
 		case r.URL.Path == "/projects/handbook/issue_categories":
 			http.Redirect(w, r, "/projects/handbook/settings/categories", http.StatusFound)
 		case r.URL.Path == "/login":
@@ -202,6 +205,15 @@ func TestCreationBudget(t *testing.T) {
 		if err := postPoint("/alice/repo/labels/search"); err != nil {
 			t.Fatalf("the search: %v", err)
 		}
+	}
+	// A comment, its ID in the fragment: each counted.
+	for range 3 {
+		if err := post("/wp-comments-post.php"); err != nil {
+			t.Fatalf("comments, within the budget: %v", err)
+		}
+	}
+	if err := post("/wp-comments-post.php"); !errors.Is(err, ErrCreationBudget) {
+		t.Errorf("comments past the budget: %v", err)
 	}
 	// A sign-in tried again, back to itself: never counted.
 	for range 5 {

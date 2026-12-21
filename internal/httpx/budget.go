@@ -116,6 +116,9 @@ func eachMakesOne(req *http.Request) bool {
 	return pointOf(ctx) != "" && ctx.Value(restoreKey{}) == nil && ctx.Value(restoringKey{}) == nil && !authPath.MatchString(req.URL.Path)
 }
 
+// fragmentID is a record's number at the end of a URL's fragment.
+var fragmentID = regexp.MustCompile(`\d+$`)
+
 // endpointKey is a request's method and path, its IDs generalized.
 func endpointKey(method, path string) string {
 	segs := strings.Split(path, "/")
@@ -197,6 +200,11 @@ func (b *creations) record(req *http.Request, ex *Exchange) {
 			if pathID.MatchString(s) {
 				id = s
 			}
+		}
+		// The record's ID in the fragment (WordPress's comment, at
+		// /?p=4#comment-123): the post's page each time, a new comment.
+		if m := fragmentID.FindString(loc.Fragment); m != "" {
+			id = loc.Path + "?" + loc.RawQuery + "#" + m
 		}
 		if id == "" {
 			to, from := strings.TrimSuffix(loc.Path, "/"), strings.TrimSuffix(ex.Request.URL.Path, "/")

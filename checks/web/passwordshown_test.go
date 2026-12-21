@@ -36,6 +36,8 @@ func TestPasswordShown(t *testing.T) {
 		{htmlx.Field{Name: "settings[password_days_valid]", Type: "text"}, false},
 		{htmlx.Field{Name: "settings[password_count_former_banned]", Type: "text"}, false},
 		{htmlx.Field{Name: "settings[password_min_adhered_rules]", Type: "text"}, false},
+		// A post's password, shown to its editors (WordPress's quick edit).
+		{htmlx.Field{Name: "post_password", Type: "text"}, false},
 		{htmlx.Field{Name: "username", Type: "text", Autocomplete: "username"}, false},
 	} {
 		if got := passwordShown(c.f); got != c.want {
@@ -90,6 +92,7 @@ func TestGetStateChange(t *testing.T) {
 <form method="get" action="/items/delete"><input name="id" value="7"><button>Delete item</button></form>
 <form method="get" action="/search"><input name="q"><button>Search</button></form>
 <form method="post" action="/items/remove"><input name="id" value="7"><button>Delete item</button></form>
+<form method="get" action="/wp-admin/edit-comments.php"><input type="hidden" name="_wpnonce" value="abc123"><select name="action"><option value="delete">Delete permanently</option></select><button>Apply</button></form>
 </body></html>`)
 	})
 	fs := rules(scan(t, h, false, Content{}))[ruleGetStateChange]
