@@ -92,6 +92,15 @@ func (c *Comparer) Learn(a, b *httpx.Exchange) *Comparer {
 	return c
 }
 
+// Clone returns a copy that learns apart from c.
+func (c *Comparer) Clone() *Comparer {
+	exact := make(map[string]bool, len(c.exact))
+	for k := range c.exact {
+		exact[k] = true
+	}
+	return &Comparer{exact: exact, templates: slices.Clone(c.templates), strip: slices.Clone(c.strip), regions: slices.Clone(c.regions)}
+}
+
 // makeTemplate extracts the common prefix and suffix of two segments, cut
 // back to a word boundary so the varying token is excluded entirely.
 func makeTemplate(a, b string) (template, bool) {

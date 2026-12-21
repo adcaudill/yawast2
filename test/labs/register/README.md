@@ -372,3 +372,71 @@ OpenProject didn't tell the old address of an email change
 (`email-change.no-notification`). Self-service deletion: OpenProject has
 it off by default; the others offer none.
 
+
+## Full authenticated scans
+
+Each app scanned at `--level intrusive` with `inject.dom.browser`, as its
+site administrator (`role: admin`), registering two accounts of its own
+(`register: {count: 2}`) through Mailpit's POP3. The scripts in `scans/`
+seed content (`seed`) and print the app's state (`snapshot`) to compare
+before and after a scan.
+
+```yaml
+target: http://127.0.0.1:9028/
+auth:
+  accounts:
+    - {name: admin, role: admin, form: {user: siteadmin, password: Siteadmin-pass-12345}}
+  inbox:
+    address: scan@lab.test
+    pop3: {host: 127.0.0.1, port: 1110, user: scan, password: Scan-mail-12345, tls: none}
+  register: {count: 2}
+```
+
+### Flarum 1.8
+
+About 6,100 requests in under 5 minutes. The scan crawled the
+discussions, user pages, settings and notifications, and exercised the
+forum's JSON:API (`/api/discussions`, `/api/posts`, `/api/notifications`,
+`/api/access-tokens`). The admin panel takes its data inline and calls
+the API only to save settings, which the scan holds back. It created no
+discussions or posts. Registration worked: two accounts plus the
+lifecycle check's own, each confirmed by its email link. The admin-session
+check's account was deleted by the administrator.
+
+Fixed:
+- **`http.alias-traversal` false positives on `/d/<id>-<slug>../`.**
+  Flarum's discussion route ignores the slug, so `/d/2-release-notes./2`
+  is the same discussion, not an alias's parent. The check now also
+  requests the prefix with random letters after it. An alias maps that
+  to a missing file; a route like Flarum's serves the page, and is
+  skipped.
+- **`auth.session.kept-after-disable`, wrongly reported** after the
+  administrator deleted the account. Flarum's page for the deleted
+  account's session is a visitor's page (`"userId":0`).
+  - The sessions oracle had learned the differences between two
+    sessions' pages as noise. On Flarum, those differences are the
+    session data that also separates a visitor from a signed-in user.
+  - So afterwards the oracle took the visitor's page for signed in.
+  - Learning now happens on a copy (`Comparer.Clone`), kept only if a
+    visitor's page still doesn't match.
+- **Email-change notification never tested.** Flarum's address is in a
+  dialog that its "Change Email" button opens. The settings search now
+  presses a "Change email" control (`Tab.OpenEmailChange`) when no field
+  holds the address. Flarum emails only the new address, so
+  `auth.email-change.no-notification` is reported, correctly.
+
+Real, as checked by hand:
+- Flarum keeps a session signed in after the account's password reset.
+- An older reset link still works after a newer one was sent, and a
+  link's submission races (3 of 5 accepted).
+- No lockout after 11 wrong passwords, and 10 reset emails in 26 seconds.
+- Unconfirmed accounts can sign in, and sign-up says when an address is
+  taken.
+- `.htaccess` and `web.config` are served as files (rewrite rules, no
+  secrets).
+- `/assets` redirects with the container's address (`172.23.0.4`).
+- A source map is served, and the usual missing headers.
+
+Not tested, and correctly reported as such: password change (Flarum's
+"Change Password" emails a reset link; there's no form) and account
+deletion (Flarum offers none).

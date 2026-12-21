@@ -533,7 +533,14 @@ func (l *lifecycle) baseline(ctx context.Context) bool {
 	if err == nil && l.other != nil {
 		if a, err := o.get(ctx, l.env, l.other.session); err == nil {
 			if o.in == nil {
-				o.cmp.Learn(a, b)
+				// What differs between two sessions' pages is learned as
+				// noise, unless that makes a visitor's page match too: on
+				// Flarum the only differences are the session's own, the
+				// same ones that tell a visitor apart.
+				learned := o.cmp.Clone().Learn(a, b)
+				if n, err := o.get(ctx, l.env, nil); err == nil && !learned.Same(n, o.signedIn) {
+					o.cmp = learned
+				}
 			}
 			if c, err := o.get(ctx, l.env, in.session); err == nil && o.isSignedIn(c) {
 				return true
@@ -654,7 +661,11 @@ func (l *lifecycle) testEmailChange(ctx context.Context) bool {
 	}
 	defer tab.Close()
 	old := l.acct.EmailOf()
-	page, _ := l.findSettingsPage(ctx, tab, func() bool { return tab.FindEmailField(old) })
+	// The field on the page, or in the form its "Change email" control
+	// opens (Flarum's dialog).
+	page, _ := l.findSettingsPage(ctx, tab, func() bool {
+		return tab.FindEmailField(old) || (tab.OpenEmailChange(ctx) && tab.FindEmailField(old))
+	})
 	if page == "" {
 		env.Note("notice of an email change not tested: no field holding the account's address found on its settings pages")
 		return false

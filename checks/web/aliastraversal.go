@@ -45,7 +45,9 @@ var staticFile = regexp.MustCompile(`(?i)\.(?:css|js|mjs|map|png|jpe?g|gif|svg|w
 // certain when the file comes back that way, firm when the name isn't
 // guessed. A control through a random directory must not serve the file,
 // so a server that answers every path the same (a single-page app's
-// fallback) isn't reported. Only files the site already serves are
+// fallback) isn't reported, nor may the prefix with letters after it (an
+// application route that ignores part of its segment, such as a slug).
+// Only files the site already serves are
 // requested. Validated on nginx (the off-by-slash, with the directory named
 // like the location, renamed, and unguessable; the fixed and slashless
 // aliases; root; and a single-page app's fallback) in test/labs/nginx-alias.
@@ -173,6 +175,13 @@ func (AliasTraversal) Run(ctx context.Context, env *engine.Env) error {
 		control := prefix + "../yw" + strings.ToLower(inject.Letters(10)) + rest
 		if same(get(control), orig.Body) {
 			continue // every path answers the same
+		}
+		// The prefix with letters after it: an alias's location still
+		// matches it, but maps it to a file that isn't there. An application
+		// route that ignores part of its segment (Flarum's /d/2-<slug>, any
+		// slug) serves the same page, and so the dot too.
+		if same(get(prefix+"yw"+strings.ToLower(inject.Letters(8))+rest), orig.Body) {
+			continue
 		}
 		// The parent: back into the alias's directory by its name, if one
 		// of the usual names (or the location's) is it.

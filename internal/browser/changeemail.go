@@ -28,6 +28,24 @@ func (t *Tab) FindEmailField(old string) bool {
 	return ok
 }
 
+// OpenEmailChange presses the page's "Change email" control, a button or
+// link that opens the form for it (Flarum's settings, a dialog), and
+// reports whether there was one. It isn't a save button: no input holds
+// the address yet.
+func (t *Tab) OpenEmailChange(ctx context.Context) bool {
+	ok, _ := Evaluate[bool](t, `(() => { const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+  const label = e => ((e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('aria-label') || '')).replace(/\s+/g, ' ').trim();
+  const b = Array.from(document.querySelectorAll('button, a, [role=button]')).filter(vis).find(e =>
+    /^(change|edit|update) (your )?(e-?mail|e-?mail address|address)$/i.test(label(e)));
+  if (!b) return false;
+  b.setAttribute('data-yawast', 'openemail'); return true; })()`)
+	if !ok || !t.clickMarked(ctx, "openemail") {
+		return false
+	}
+	t.Settle(ctx)
+	return true
+}
+
 // ChangeEmail replaces the account's address (old) with addr in the
 // input FindEmailField found, gives the current password if the form asks
 // for it (an empty password input in the same form), and saves. It
