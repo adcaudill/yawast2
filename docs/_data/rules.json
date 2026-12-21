@@ -7711,6 +7711,128 @@
     }
   },
   {
+    "id": "app.smartermail.cve-2025-52691",
+    "name": "SmarterTools SmarterMail Arbitrary File Upload (CVE-2025-52691)",
+    "severity": "critical",
+    "description": "SmarterTools SmarterMail before build 9413 lets anyone upload a file to any location on the server, and run it (exploited). This server's build, from /api/v1/licensing/about, is affected; not tried, since the proof writes a file.",
+    "remediation": "Update SmarterMail to build 9413 or later (current builds fix the later flaws too).",
+    "cwe": [
+      434
+    ],
+    "tags": [
+      "apps",
+      "smartermail",
+      "dotnet",
+      "upload",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2025-52691",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2025-52691"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-434"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.smartermail.cve-2026-23760",
+    "name": "SmarterTools SmarterMail Administrator Password Reset Bypass (CVE-2026-23760)",
+    "severity": "critical",
+    "description": "SmarterTools SmarterMail before build 9511 resets the system administrator's password without checking the old one, so anyone takes the administrator's account and runs commands through it (exploited, ransomware included). This server's build, from /api/v1/licensing/about, is affected; not tried, since the proof changes the password.",
+    "remediation": "Update SmarterMail to build 9511 or later, and check the system administrator accounts for changes nobody made.",
+    "cwe": [
+      288,
+      640
+    ],
+    "tags": [
+      "apps",
+      "smartermail",
+      "dotnet",
+      "auth"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-23760",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-23760"
+      }
+    ],
+    "compliance": {
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.smartermail.cve-2026-24423",
+    "name": "SmarterTools SmarterMail ConnectToHub Missing Authentication (CVE-2026-24423)",
+    "severity": "critical",
+    "description": "SmarterTools SmarterMail before build 9511 takes a hub address at its ConnectToHub API without authentication, then runs the commands that hub sends (exploited, ransomware included). This server's build, from /api/v1/licensing/about, is affected; not tried, since the proof runs commands.",
+    "remediation": "Update SmarterMail to build 9511 or later.",
+    "cwe": [
+      306
+    ],
+    "tags": [
+      "apps",
+      "smartermail",
+      "dotnet",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-24423",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-24423"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.solr.admin-unauthenticated",
     "name": "Solr Admin API Open",
     "severity": "high",

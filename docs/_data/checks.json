@@ -4019,6 +4019,23 @@
     ]
   },
   {
+    "id": "apps.smartermail",
+    "name": "SmarterTools SmarterMail upload, password reset and hub flaws (CVE-2025-52691, CVE-2026-23760, CVE-2026-24423)",
+    "description": "On SmarterMail, reports three exploited flaws from the build /api/v1/licensing/about answers.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "smartermail",
+      "dotnet"
+    ],
+    "rules": [
+      "app.smartermail.cve-2025-52691",
+      "app.smartermail.cve-2026-23760",
+      "app.smartermail.cve-2026-24423"
+    ]
+  },
+  {
     "id": "apps.solr-pki",
     "name": "Apache Solr PKI authentication bypass (CVE-2024-45216)",
     "description": "On Solr asking for credentials, lists collections through /solr/admin/collections:/admin/info/key with a PKI header: answered means authentication is skipped for anyone. GET requests only.",

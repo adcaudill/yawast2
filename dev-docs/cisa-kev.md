@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 160 | 140 | 631 |
+| Web | 931 | 163 | 140 | 628 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -20,7 +20,7 @@ Web entries by platform and license (detected / entries):
 | Platform | Open source | Commercial | All |
 |---|---|---|---|
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
-| [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
+| [Windows](#windows) | 1 / 8 | 5 / 123 | 6 / 131 |
 | macOS | — | — | — |
 | [Cross-platform](#cross-platform) | 116 / 183 | 35 / 188 | 151 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 2 / 358 | 2 / 359 |
@@ -169,7 +169,7 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 | CVE-2014-6287 | Rejetto HTTP File Server (HFS) | Rejetto HTTP File Server (HFS) Remote Code Execution Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2026-61500 | Rejetto HTTP File Server (HFS) | Rejetto HTTP File Server (HFS) Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG) Vulnerability | 2026-11-30 |  | ✅ Probe: `apps.hfs` |
 
-#### Windows, commercial (123; 2 detected)
+#### Windows, commercial (123; 5 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -276,9 +276,9 @@ Products that run on Windows only (Exchange, SharePoint, IIS-hosted applications
 | CVE-2019-9875 | Sitecore CMS and Experience Platform (XP) | Sitecore CMS and Experience Platform (XP) Deserialization Vulnerability | 2025-03-26 |  | — |
 | CVE-2025-53690 | Sitecore Multiple Products | Sitecore Multiple Products Deserialization of Untrusted Data Vulnerability | 2025-09-04 |  | — |
 | CVE-2021-42237 | Sitecore XP | Sitecore XP Remote Command Execution Vulnerability | 2022-03-25 | yes | — |
-| CVE-2025-52691 | SmarterTools SmarterMail | SmarterTools SmarterMail Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-01-26 | yes | — |
-| CVE-2026-23760 | SmarterTools SmarterMail | SmarterTools SmarterMail Authentication Bypass Using an Alternate Path or Channel Vulnerability | 2026-01-26 | yes | — |
-| CVE-2026-24423 | SmarterTools SmarterMail | SmarterTools SmarterMail Missing Authentication for Critical Function Vulnerability | 2026-02-05 | yes | — |
+| CVE-2025-52691 | SmarterTools SmarterMail | SmarterTools SmarterMail Unrestricted Upload of File with Dangerous Type Vulnerability | 2026-01-26 | yes | ✅ Version: `apps.smartermail` |
+| CVE-2026-23760 | SmarterTools SmarterMail | SmarterTools SmarterMail Authentication Bypass Using an Alternate Path or Channel Vulnerability | 2026-01-26 | yes | ✅ Version: `apps.smartermail` |
+| CVE-2026-24423 | SmarterTools SmarterMail | SmarterTools SmarterMail Missing Authentication for Critical Function Vulnerability | 2026-02-05 | yes | ✅ Version: `apps.smartermail` |
 | CVE-2020-10148 | SolarWinds Orion | SolarWinds Orion Authentication Bypass Vulnerability | 2021-11-03 |  | — |
 | CVE-2021-20021 | SonicWall SonicWall Email Security | SonicWall Email Security Improper Privilege Management Vulnerability | 2021-11-03 | yes | — |
 | CVE-2021-20022 | SonicWall SonicWall Email Security | SonicWall Email Security Unrestricted Upload of File Vulnerability | 2021-11-03 | yes | — |
