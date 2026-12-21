@@ -657,3 +657,39 @@ Real, as checked by hand:
 - The admin's user list has no control to end a user's sessions.
 - No lockout: the lab turns Nextcloud's brute-force protection off, so the
   scans' wrong passwords don't slow every later request.
+
+### Gitea 1.24
+
+About 119,600 requests in 31 minutes. The API's description is read: 452
+operations, 200 tested (the rest over the operations limit, or held back
+as destructive). Repositories, issues, labels, wikis and `app.ini` were
+unchanged; only the scan's accounts were added. The deletion test deleted
+the account it registered for it. Registration with email confirmation
+worked, with Gitea's rules of 14 characters of all four kinds.
+
+Fixed:
+- **An LDAP injection high on a user's repository search, false.** The
+  page echoes the query in its sign-in link's `redirect_to`, encoded twice
+  with lower-case hex (`%26q%3de%252A`). The comparer stripped only the
+  once-encoded forms, so `e*` and `e*)(objectClass=*` left text a random
+  value didn't, and the pages looked different. Twice-encoded and
+  lower-case-hex echoes are stripped now.
+- `10.2.2.5` read from an icon's SVG path data (`d="m10.2.2.5-.3..."`) as
+  an internal address: SVG elements and drawing attributes are skipped.
+- The LDAP source form's `placeholder="cn=Search,dc=mydomain,dc=com"` taken
+  for a detailed error: placeholders are skipped.
+
+Real, as checked by hand:
+- No lockout.
+- A common password that meets the complexity rules is accepted on
+  change.
+- Sessions are kept after a password change and a reset; an older reset
+  link works after a newer one; a link's submission races.
+- No email after a reset; sign-up says the address is taken.
+- `security.txt` lacks `Expires`.
+- The README view's CSP is only `frame-src 'self'`.
+- Three API operations the description marks as needing credentials
+  (gitignore and label templates, licenses) answer without any.
+- The OpenID configuration: no `iss` in responses, no PAR, no
+  sender-constrained tokens.
+- The admin sets users' passwords and can't end their sessions.

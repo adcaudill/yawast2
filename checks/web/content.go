@@ -226,7 +226,9 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 			}
 		}
 		// Examples in code (a page's <pre> and <code>) aren't the site's.
-		for _, ip := range privateIPs(codeBlocks.ReplaceAllString(text, " "), targetIP) {
+		// Nor are an icon's path data's numbers (Gitea's octicons:
+		// d="m10.2.2.5-.3c...").
+		for _, ip := range privateIPs(svgData.ReplaceAllString(codeBlocks.ReplaceAllString(text, " "), " "), targetIP) {
 			if own[ip.String()] {
 				continue
 			}
@@ -245,6 +247,10 @@ func (Content) Run(_ context.Context, env *engine.Env) error {
 }
 
 // codeBlocks are a page's <pre> and <code> elements.
+// svgData is an inline SVG, or the drawing attributes of one's elements:
+// numbers that read like dotted addresses.
+var svgData = regexp.MustCompile(`(?is)<svg[\s>].*?</svg>|\s(?:d|points|viewBox|transform)\s*=\s*"[^"]*"`)
+
 var codeBlocks = regexp.MustCompile(`(?is)<pre[\s>].*?</pre>|<code[\s>].*?</code>`)
 
 // responseText is a response's headers and body, for searching.

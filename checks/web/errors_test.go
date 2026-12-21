@@ -106,10 +106,11 @@ func TestErrorsPlaceholder(t *testing.T) {
 	}{
 		{`<span>The distinguished name of the system user. <br> Example: uid=openproject,ou=system,dc=example,dc=com </span>`, true},
 		{`<span>e.g. uid=admin,ou=people,dc=corp,dc=local</span>`, true},
+		{`<input id="bind_dn" name="bind_dn" value="" placeholder="uid=Search,ou=x,dc=mydomain,dc=com">`, true},
 		{`<p>LDAP bind failed for uid=admin,ou=people,dc=corp,dc=local</p>`, false},
 	} {
 		i := strings.Index(tt.body, "uid=")
-		end := strings.IndexAny(tt.body[i:], " <") + i
+		end := strings.IndexAny(tt.body[i:], " <\"") + i
 		if got := placeholder([]byte(tt.body), i, tt.body[i:end]); got != tt.want {
 			t.Errorf("%s: got %v", tt.body, got)
 		}

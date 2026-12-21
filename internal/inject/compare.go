@@ -196,8 +196,12 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 		if v == "" {
 			continue
 		}
+		// Encoded twice too: a page's return URL carrying the query
+		// (Gitea's /user/login?redirect_to=...%26q%3de%252A), in either
+		// case of hex digit.
+		twice := url.QueryEscape(url.QueryEscape(v))
 		for _, enc := range append(htmlEscapings(v), v, url.QueryEscape(v), url.PathEscape(v), quotesDropped.Replace(v),
-			quotesSlashed.Replace(v)) {
+			quotesSlashed.Replace(v), twice, lowerHex(url.QueryEscape(v)), lowerHex(twice)) {
 			body = strings.ReplaceAll(body, enc, "")
 		}
 	}
@@ -582,3 +586,9 @@ func tagName(seg string) string {
 func isClosing(seg string) bool {
 	return strings.HasPrefix(seg, "</") || (!strings.HasPrefix(seg, "<") && strings.Contains(seg, "</"))
 }
+
+// percentHex is a percent-encoded byte.
+var percentHex = regexp.MustCompile(`%[0-9A-F]{2}`)
+
+// lowerHex writes s's percent-encodings with lower-case hex digits.
+func lowerHex(s string) string { return percentHex.ReplaceAllStringFunc(s, strings.ToLower) }

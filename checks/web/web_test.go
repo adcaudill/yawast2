@@ -144,7 +144,7 @@ func TestInternalIPExamples(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/":
-			fmt.Fprint(w, `<a href="/howto">h</a><a href="/docs/">d</a><a href="/status">s</a><script src="/explorer.js"></script>`)
+			fmt.Fprint(w, `<a href="/howto">h</a><a href="/docs/">d</a><a href="/status">s</a><a href="/icons">i</a><script src="/explorer.js"></script>`)
 		case "/explorer.js":
 			// A JSON Schema sample generator's examples.
 			w.Header().Set("Content-Type", "application/javascript")
@@ -153,6 +153,8 @@ func TestInternalIPExamples(t *testing.T) {
 			fmt.Fprint(w, `<p>Point it at your server:</p><pre><code>upstream 192.168.48.112:8080</code></pre>`)
 		case "/docs/":
 			fmt.Fprint(w, `<html><head><meta name="generator" content="mkdocs-1.6.1"></head><body><p>For example 10.20.30.40.</p></body></html>`)
+		case "/icons":
+			fmt.Fprint(w, `<svg viewBox="0 0 16 16"><path d="m10.2.2.5-.3c.3 0 .5.2.7.4l.2.8"/></svg><i><path d="M192.168.1.7z"/></i>`)
 		case "/status":
 			fmt.Fprint(w, `<p>Backend: 172.16.5.9</p>`)
 		}

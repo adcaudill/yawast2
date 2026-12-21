@@ -196,8 +196,16 @@ func placeholder(body []byte, offset int, text string) bool {
 	if offset <= 0 || offset > len(body) {
 		return false
 	}
-	return exampleBefore.Match(body[max(0, offset-40):offset])
+	if exampleBefore.Match(body[max(0, offset-40):offset]) {
+		return true
+	}
+	// An input's placeholder (Gitea's LDAP form: placeholder="cn=Search,
+	// dc=mydomain,dc=com").
+	return inPlaceholder.Match(body[max(0, offset-200):offset])
 }
+
+// inPlaceholder ends inside a placeholder attribute's value.
+var inPlaceholder = regexp.MustCompile(`(?i)\bplaceholder\s*=\s*(?:"[^"<>]*|'[^'<>]*)$`)
 
 // jsonData reports whether a match is data in a successful JSON answer, not
 // an error: a field whose name isn't an error's (Keycloak's

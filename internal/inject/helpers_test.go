@@ -269,3 +269,19 @@ func TestComparerSanitizedReflections(t *testing.T) {
 		t.Error("a different result was the same")
 	}
 }
+
+// TestComparerTwiceEncoded: a value echoed in a return URL, encoded twice
+// with lower-case hex (Gitea's sign-in link), is stripped like its other
+// echoes: two values that find nothing give the same page.
+func TestComparerTwiceEncoded(t *testing.T) {
+	page := func(q string) *httpx.Exchange {
+		twice := strings.NewReplacer("%2A", "%252A", "%28", "%2528", "%29", "%2529", "%3D", "%253D", "%21", "%2521").
+			Replace(url.QueryEscape(q))
+		return ex(200, `<html><body><a href="/user/login?redirect_to=%2fu%3fq%3d`+twice+`">Sign in</a>`+
+			`<input name="q" value="`+q+`"><p>No repositories</p></body></html>`)
+	}
+	c := inject.NewComparer(page("ywabcdefgh"), page("ywabcdefgh"))
+	if !c.Same(page("e*"), page("ywqwertyui"), "e*", "ywqwertyui") || !c.Same(page("e*)(!(objectClass=*)"), page("e*"), "e*)(!(objectClass=*)", "e*") {
+		t.Error("values echoed twice encoded made the pages differ")
+	}
+}
