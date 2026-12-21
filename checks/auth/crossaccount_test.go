@@ -230,3 +230,61 @@ func TestCrossAccountReaderShown(t *testing.T) {
 		t.Errorf("a book the second account's library shows: %+v", f)
 	}
 }
+
+// TestCrossAccountProfile: each account's menu links its own profile; a
+// profile the other members may see (a name, what they wrote) isn't kept
+// from them, one showing the owner's email address is.
+func TestCrossAccountProfile(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		name      string
+		withEmail bool
+		want      int
+	}{{"public profile", false, 0}, {"profile with the email", true, 1}} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			user := map[string]string{"A": "alice", "B": "bob"}[sidCookie(r)]
+			if user == "" {
+				http.Redirect(w, r, "/login", http.StatusFound)
+				return
+			}
+			page := func(body string) {
+				fmt.Fprint(w, "<html><body><nav>Signed in as "+user+"@lab.test</nav>"+body+"</body></html>")
+			}
+			switch r.URL.Path {
+			case "/home":
+				page(`<a href="/user/` + user + `">My profile</a>`)
+			case "/user/alice":
+				extra := ""
+				if tt.withEmail {
+					extra = "<p>alice@lab.test</p>"
+				}
+				page("<h1>Alice</h1><p>Wrote 3 pages</p>" + extra)
+			}
+		}))
+		alice := auth.FormLogin("alice@lab.test", "", "")
+		run := crossRunAs{owner: alice, session: &httpx.Session{Cookie: "sid=B", Secrets: []string{"B"}}}
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, signedInAs{&httpx.Session{Cookie: "sid=A", Secrets: []string{"A"}}},
+			fetchPages{[]string{"/home"}}, run)
+		if got := len(enginetest.Find(rep, ruleIDOR)); got != tt.want {
+			t.Errorf("%s: %d findings, want %d", tt.name, got, tt.want)
+		}
+		srv.Close()
+	}
+}
+
+// crossRunAs is crossRun with the owner's account given.
+type crossRunAs struct {
+	owner   *auth.Account
+	session *httpx.Session
+}
+
+func (crossRunAs) Meta() engine.Meta { return CrossAccount{}.Meta() }
+
+func (c crossRunAs) Run(ctx context.Context, env *engine.Env) error {
+	owner := &crossSide{acct: c.owner, pages: facts.SortedPages(env.KB)}
+	reader := &crossSide{acct: auth.FormLogin("bob@lab.test", "", ""), session: c.session}
+	hits := &crossHits{}
+	crossCheck(ctx, env, owner, reader, nil, hits)
+	hits.emit(env)
+	return nil
+}

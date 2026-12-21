@@ -199,6 +199,9 @@ func viewKey(u *url.URL) string {
 	return "view " + storing.WithoutTokens(&c)
 }
 
+// profilePath is a member's profile page.
+var profilePath = regexp.MustCompile(`(?i)/(?:user|users|u|profile|profiles|people|members?|author)/[^/?#]+/?(?:[?#]|$)`)
+
 // crossCheck compares what the owner (A) and the reader (B) are shown and
 // served.
 func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, loginURL *url.URL, hits *crossHits) {
@@ -297,6 +300,18 @@ func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, 
 		cmp := inject.NewComparer(a1c, a2c, names...)
 		if !cmp.Same(a1c, a2c) || !cmp.Same(a1c, bc) {
 			continue
+		}
+		// A member's profile, shown to the site's other members (BookStack's
+		// /user/<name>: a name, an avatar, what they wrote): not private,
+		// unless it shows what is (the owner's email address).
+		if profilePath.MatchString(u) {
+			email := owner.acct.EmailOf()
+			if email == "" && strings.Contains(owner.acct.User(), "@") {
+				email = owner.acct.User() // signs in with its address
+			}
+			if email == "" || !bytes.Contains(bytes.ToLower(bex.Body), []byte(strings.ToLower(email))) {
+				continue
+			}
 		}
 		// Public, or open to anyone without a session: not this rule's.
 		req, err := http.NewRequestWithContext(httpx.Anonymous(ctx), http.MethodGet, u, nil)
