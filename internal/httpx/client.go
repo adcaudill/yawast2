@@ -960,7 +960,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		// this request gets no answer, and its caller (a crawl) goes on.
 		// The path is tried again after the pause.
 		if c.throttle.pausedLong(pathKey(req)) {
-			c.throttle.gaveUp.Add(1)
+			c.throttle.deferred.Add(1)
 			return nil, ErrThrottled
 		}
 		if werr := c.throttle.waitPath(ctx, pathKey(req)); werr != nil {

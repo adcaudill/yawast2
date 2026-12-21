@@ -469,6 +469,12 @@
         "throttled_rate": {
           "type": "number"
         },
+        "throttled_routes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "suppressed": {
           "type": "integer"
         },
@@ -694,7 +700,7 @@
   "$id": "https://yawast.com/schema/report.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "yawast report",
-  "description": "The JSON report of a yawast scan (yawast scan --format json), schema version 1.7.0. Versions only add fields; see https://yawast.com/output/.",
+  "description": "The JSON report of a yawast scan (yawast scan --format json), schema version 1.8.0. Versions only add fields; see https://yawast.com/output/.",
   "required": [
     "schema_version",
     "tool",

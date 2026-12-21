@@ -16,7 +16,7 @@ import (
 
 // SchemaVersion is the version of the JSON report schema. Bump the major
 // component on any breaking change to field names or semantics.
-const SchemaVersion = "1.7.0"
+const SchemaVersion = "1.8.0"
 
 // Severity ranks the impact of a finding.
 type Severity int

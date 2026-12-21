@@ -390,6 +390,8 @@ func Run(ctx context.Context, cfg Config) (*finding.Report, error) {
 		active: map[string]time.Time{}}
 	stopProgress := r.progress(ctx)
 	defer stopProgress()
+	stopThrottle := r.throttleWatch(ctx)
+	defer stopThrottle()
 	return r.run(ctx)
 }
 
@@ -813,6 +815,9 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 		if t, ok := r.cfg.HTTP.Throttled(); ok {
 			rep.Stats.Throttled = t.Refused
 			rep.Stats.ThrottledRate = math.Round(t.Slowest*100) / 100
+			for _, rt := range t.Routes[:min(len(t.Routes), maxThrottledRoutes)] {
+				rep.Stats.ThrottledRoutes = append(rep.Stats.ThrottledRoutes, fmt.Sprintf("%s (%d)", rt.Route, rt.Refused))
+			}
 		}
 	}
 	if st := r.oobStats; st != nil {
@@ -936,6 +941,54 @@ func (r *runner) running(id string, on bool) {
 		r.active[id] = time.Now()
 	} else {
 		delete(r.active, id)
+	}
+}
+
+// maxThrottledRoutes bounds the routes a report lists as refusing.
+const maxThrottledRoutes = 10
+
+// throttleEvery is how often the target's limit on requests is looked at.
+var throttleEvery = 15 * time.Second
+
+// throttleWatch logs, at the usual level, when the target starts refusing
+// requests as too many: the rate the scan is held to, when it changes by a
+// quarter or more, and each route paused on its own (BookStack's exports),
+// once. A scan slowed to a crawl by a limit says so while it runs, not
+// only in its report. It returns a function that stops it.
+func (r *runner) throttleWatch(ctx context.Context) func() {
+	if r.cfg.HTTP == nil {
+		return func() {}
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		t := time.NewTicker(throttleEvery)
+		defer t.Stop()
+		var lastRate float64
+		told := map[string]bool{}
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+			rate, paused := r.cfg.HTTP.ThrottleNow()
+			if rate > 0 && (lastRate == 0 || rate < lastRate*0.75 || rate > lastRate*1.25) {
+				r.cfg.Log.Info(fmt.Sprintf("the target refuses requests as too many: the scan is held to %.2f requests a second", rate))
+				lastRate = rate
+			}
+			for _, route := range paused {
+				if !told[route] {
+					told[route] = true
+					r.cfg.Log.Info("the target refuses requests to " + route + " as too many: they're put off until it answers them again")
+				}
+			}
+		}
+	}()
+	return func() {
+		cancel()
+		<-done
 	}
 }
 
