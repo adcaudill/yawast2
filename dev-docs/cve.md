@@ -107,7 +107,8 @@ Not listed:
     CVE-2021-38649 (local privilege escalation; 1.6.8-1 fixes them with
     CVE-2021-38647, which `apps.omi` checks), Zammad's CVE-2026-102490
     (local root).
-  - *Needs an account, or an administrator's*: Plex's CVE-2020-5741
+  - *Needs an account, or an administrator's*: PaperCut's CVE-2023-2533
+    (CSRF against a signed-in administrator), Plex's CVE-2020-5741
     (the owner's camera upload), JFrog Artifactory's
     CVE-2026-66384 (a Docker remote repository's cache path),
     LiteLLM's CVE-2026-40217
@@ -289,6 +290,10 @@ adds its row.
 | GeoServer | CVE-2025-58360 | A WMS GetMap request whose SLD body resolves external entities (the product catalog gives the request) | `inject.xxe` | `inject.xxe`, intrusive | Generic, validated (2.25.2) |
 | GeoServer (JAI-EXT) | CVE-2022-24816 | A Jiffle script closes its comment into Java (a class throwing a computed product) | `app.geoserver.cve-2022-24816` | `apps.geoserver-jiffle`, safe | Probe, validated (2.17.2) |
 | GeoServer | CVE-2026-129243 | A service name with a prefix (`x/WFS`) escapes the service rules (DropStoredQuery of a query that doesn't exist answered, refused as `WFS`) | `app.geoserver.cve-2026-129243` | `apps.geoserver-service`, safe | Probe, validated (2.28.5) |
+| PaperCut NG/MF | CVE-2023-27350 | The setup wizard's Setup Complete page (its Login signs in as the administrator) served without a session on a set-up server | `app.papercut.cve-2023-27350` | `apps.papercut`, safe | Probe, validated (22.0.8, 22.1.1) |
+| PaperCut NG/MF | CVE-2023-27351 | Fixed in the same releases as CVE-2023-27350: reported with it | `app.papercut.cve-2023-27351` | `apps.papercut`, safe | Version, validated (22.0.8, 22.1.1) |
+| PaperCut NG/MF | CVE-2026-81578 | A build number (on the login page's stylesheets) older than 24.0, so before 24.1.10, 25.0.13 and 26.0.5; newer builds missed | `app.papercut.cve-2026-81578` | `apps.papercut`, safe | Version, validated (22.0.8, 22.1.1; no fixed image) |
+| PaperCut NG/MF | CVE-2026-82078 | The same build number | `app.papercut.cve-2026-82078` | `apps.papercut`, safe | Version, validated (22.0.8, 22.1.1; no fixed image) |
 | Plex Media Server | CVE-2026-96652 | The timeline takes a URL as its protocol from a client with any token (firm: the fix refuses it); with `--oob`, the server's request to it | `app.plex.cve-2026-96652` | `apps.plex`, safe | Probe, validated (1.43.2, 1.43.3.10861) |
 | Plex Media Server | CVE-2026-96654 | The rest of Plex2Shell, from `/identity`'s version, before 1.43.3.10861 (the proof sends the owner's token away) | `app.plex.cve-2026-96654` | `apps.plex`, safe | Version, validated (1.43.2, 1.43.3.10861) |
 | Plex Media Server | CVE-2026-96655 | The transcoder's SSRF, from the version | `app.plex.cve-2026-96655` | `apps.plex`, safe | Version, validated (1.43.2, 1.43.3.10861) |

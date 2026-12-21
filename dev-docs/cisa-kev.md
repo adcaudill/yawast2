@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 150 | 138 | 643 |
+| Web | 931 | 154 | 139 | 638 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -22,7 +22,7 @@ Web entries by platform and license (detected / entries):
 | [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
 | [Windows](#windows) | 1 / 8 | 2 / 123 | 3 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 27 / 188 | 143 / 371 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 31 / 188 | 147 / 371 |
 | [Appliances](#appliances) | 0 / 1 | 0 / 358 | 0 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
@@ -61,7 +61,6 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Fortinet FortiWeb | 4 | 4 | appliance | commercial |
 | Oracle E-Business Suite | 4 | 4 | cross-platform | commercial |
 | Oracle Fusion Middleware | 4 | 4 | cross-platform | commercial |
-| PaperCut NG/MF | 4 | 4 | cross-platform | commercial |
 | QNAP Network Attached Storage (NAS) | 4 | 4 | appliance | commercial |
 | QNAP Photo Station | 4 | 4 | appliance | commercial |
 | VMware vCenter Server | 4 | 4 | appliance | commercial |
@@ -72,6 +71,7 @@ None of the catalog's 32 macOS entries is web: all are client-side or local.
 | Danfoss AK-SM 800A Series | 3 | 3 | appliance | commercial |
 | Dassault Systèmes DELMIA Apriso | 3 | 3 | windows | commercial |
 | Fortinet FortiClient EMS | 3 | 3 | windows | commercial |
+| IBM Data Risk Manager | 3 | 3 | linux | commercial |
 
 ## Web entries
 
@@ -489,7 +489,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 27 detected)
+#### Cross-platform, commercial (188; 31 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -607,11 +607,11 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2020-14750 | Oracle WebLogic Server | Oracle WebLogic Server Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.weblogic` |
 | CVE-2020-14882 | Oracle WebLogic Server | Oracle WebLogic Server Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.weblogic` |
 | CVE-2020-14883 | Oracle WebLogic Server | Oracle WebLogic Server Unspecified Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.weblogic` |
-| CVE-2023-27350 | PaperCut MF/NG | PaperCut MF/NG Improper Access Control Vulnerability | 2023-04-21 | yes | — |
-| CVE-2023-2533 | PaperCut NG/MF | PaperCut NG/MF Cross-Site Request Forgery (CSRF) Vulnerability | 2025-07-28 |  | — |
-| CVE-2023-27351 | PaperCut NG/MF | PaperCut NG/MF Improper Authentication Vulnerability | 2026-04-20 | yes | — |
-| CVE-2026-81578 | PaperCut NG/MF | PaperCut NG/MF Missing Authentication for Critical Function Vulnerability | 2026-08-31 |  | — |
-| CVE-2026-82078 | PaperCut NG/MF | PaperCut NG/MF Unsafe Reflection Vulnerability | 2026-08-31 |  | — |
+| CVE-2023-27350 | PaperCut MF/NG | PaperCut MF/NG Improper Access Control Vulnerability | 2023-04-21 | yes | ✅ Probe: `apps.papercut` |
+| CVE-2023-2533 | PaperCut NG/MF | PaperCut NG/MF Cross-Site Request Forgery (CSRF) Vulnerability | 2025-07-28 |  | 🔍 investigated |
+| CVE-2023-27351 | PaperCut NG/MF | PaperCut NG/MF Improper Authentication Vulnerability | 2026-04-20 | yes | ✅ Version: `apps.papercut` |
+| CVE-2026-81578 | PaperCut NG/MF | PaperCut NG/MF Missing Authentication for Critical Function Vulnerability | 2026-08-31 |  | ✅ Version: `apps.papercut` |
+| CVE-2026-82078 | PaperCut NG/MF | PaperCut NG/MF Unsafe Reflection Vulnerability | 2026-08-31 |  | ✅ Version: `apps.papercut` |
 | CVE-2026-115731 | Perforce Puppet Enterprise | Perforce Puppet Enterprise Deserialization of Untrusted Data Vulnerability | 2026-11-17 |  | — |
 | CVE-2026-133146 | Ping Identity PingAM | Ping Identity PingAM Incomplete List of Disallowed Inputs Vulnerability | 2026-12-17 |  | — |
 | CVE-2020-5741 | Plex Media Server | Plex Media Server Remote Code Execution Vulnerability | 2023-03-10 |  | 🔍 investigated |

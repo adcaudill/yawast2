@@ -3600,6 +3600,25 @@
     ]
   },
   {
+    "id": "apps.papercut",
+    "name": "PaperCut NG/MF authentication bypasses (CVE-2023-27350, CVE-2023-27351, CVE-2026-81578, CVE-2026-82078)",
+    "description": "On a set-up PaperCut, asks for the configuration wizard's last page without a session: served, with its Login button, is CVE-2023-27350 (and CVE-2023-27351, fixed with it). Reports the 2026 pair from a build number older than 24.0. GET requests only; it never presses Login.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "papercut",
+      "java",
+      "auth"
+    ],
+    "rules": [
+      "app.papercut.cve-2023-27350",
+      "app.papercut.cve-2023-27351",
+      "app.papercut.cve-2026-81578",
+      "app.papercut.cve-2026-82078"
+    ]
+  },
+  {
     "id": "apps.php-backdoor",
     "name": "PHP 8.1.0-dev backdoor (zerodium)",
     "description": "On a page served by PHP 8.1.0-dev, sends the backdoor's User-Agentt header with code echoing a marker and a product: both in the page mean the backdoor ran it.",

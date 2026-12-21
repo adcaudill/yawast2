@@ -1,0 +1,16 @@
+# PaperCut MF for apps.papercut: 22.0.8 (CVE-2023-27350: the setup
+# wizard's last page is still served once set up) and 22.1.1 (fixed).
+# Community images of PaperCut's installer (tomcat2111/papercut-mf), on
+# its trial. See README.md.
+#   docker compose -f test/labs/papercut/compose.yaml up -d
+x-papercut: &papercut
+  platform: linux/amd64
+services:
+  papercut-22008:
+    <<: *papercut
+    image: tomcat2111/papercut-mf:22.0.8.65190
+    ports: ["127.0.0.1:10970:9191"]
+  papercut-22101:
+    <<: *papercut
+    image: tomcat2111/papercut-mf:22.1.1.66714
+    ports: ["127.0.0.1:10971:9191"]

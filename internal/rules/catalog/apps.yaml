@@ -60,6 +60,81 @@ rules:
       - title: NVD - CVE-2026-82329
         url: https://nvd.nist.gov/vuln/detail/CVE-2026-82329
 
+  - id: app.papercut.cve-2023-27350
+    name: PaperCut NG/MF Setup Wizard Authentication Bypass (CVE-2023-27350)
+    severity: critical
+    description: >-
+      PaperCut NG and MF before 20.1.7, 21.2.11 and 22.0.9 still serve the
+      configuration wizard's last page once the server is set up, and its
+      Login button signs whoever presses it in as the administrator, who
+      can run scripts on the server (exploited widely, ransomware
+      included). yawast was served the page without a session and didn't
+      press the button.
+    remediation: >-
+      Update PaperCut to 20.1.7, 21.2.11, 22.0.9 or later (current releases
+      have later fixes too), and keep its admin interface off the
+      internet.
+    cwe: [284, 288]
+    tags: [apps, papercut, java, auth, rce]
+    references:
+      - title: NVD - CVE-2023-27350
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-27350
+      - title: PaperCut - URGENT security advisory
+        url: https://www.papercut.com/kb/Main/PO-1216-and-PO-1219
+
+  - id: app.papercut.cve-2023-27351
+    name: PaperCut NG/MF SecurityRequestFilter Authentication Bypass (CVE-2023-27351)
+    severity: high
+    description: >-
+      PaperCut NG and MF before 20.1.7, 21.2.11 and 22.0.9 let requests
+      past authentication in SecurityRequestFilter, exposing users' names,
+      email addresses and other details (exploited). This server's release
+      predates those fixes: its setup wizard bypass, fixed in the same
+      releases, is open.
+    remediation: >-
+      Update PaperCut to 20.1.7, 21.2.11, 22.0.9 or later.
+    cwe: [287]
+    tags: [apps, papercut, java, auth]
+    references:
+      - title: NVD - CVE-2023-27351
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-27351
+
+  - id: app.papercut.cve-2026-81578
+    name: PaperCut NG/MF Missing Authentication (CVE-2026-81578)
+    severity: critical
+    description: >-
+      PaperCut NG and MF before 24.1.10, 25.0.13 and 26.0.5 leave a
+      critical function without authentication, the first step of a chain
+      exploited in the wild (with CVE-2026-82078) to run code. This
+      server's build number, on its login page, is older than 24.0; not
+      tried, and an emergency patch fixes a server without changing it.
+    remediation: >-
+      Update PaperCut to 24.1.10, 25.0.13, 26.0.5 or later, or apply the
+      third emergency patch (the first two don't fully fix it).
+    cwe: [306]
+    tags: [apps, papercut, java, auth]
+    references:
+      - title: NVD - CVE-2026-81578
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-81578
+
+  - id: app.papercut.cve-2026-82078
+    name: PaperCut NG/MF Unsafe Reflection (CVE-2026-82078)
+    severity: critical
+    description: >-
+      PaperCut NG and MF before the third emergency patch (August and
+      September 2026) let a request choose the class the server builds,
+      which runs code, chained with CVE-2026-81578 (exploited). This
+      server's build number, on its login page, is older than 24.0; not
+      tried.
+    remediation: >-
+      Update PaperCut to 24.1.10, 25.0.13, 26.0.5 or later, or apply the
+      third emergency patch.
+    cwe: [470]
+    tags: [apps, papercut, java, rce]
+    references:
+      - title: NVD - CVE-2026-82078
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-82078
+
   - id: app.plex.cve-2026-96652
     name: Plex Media Server Timeline SSRF (CVE-2026-96652)
     severity: high
