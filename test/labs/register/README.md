@@ -521,3 +521,64 @@ Real, as checked by hand:
   were checked before the lock (allauth's counter isn't atomic). In the
   next run, the lock held.
 - The Django admin sets users' passwords and can't end their sessions.
+
+### OpenProject 15
+
+About 106,000 requests in an hour, most of it the injection checks on
+OpenProject's many signed-in forms. The first run took 28 minutes, but only
+because the scan lost its session in the injection phase and went on
+signed out. The admin account's language and preferences, projects, work
+packages and settings were unchanged after the final run; only the scan's
+own accounts were added. Registration and activation worked.
+
+Fixed:
+- **Signing in again didn't keep the session.** OpenProject, like Redmine,
+  signs a session out when a form arrives with a wrong `authenticity_token`.
+  Forms collected earlier carried the old session's token, so after the
+  scan signed in again, the next form signed it out, and so did the retry.
+  The scan gave up after 10 sign-ins in a minute and tested the rest of the
+  site signed out. The session guard now remembers which session served
+  each anti-forgery token, and sends the current session's in place of an
+  earlier one's, retries included (`internal/httpx/formtokens.go`).
+- **A payload broke the admin account.** Once signed in throughout, the
+  injection checks posted to `/my/settings`, and OpenProject stored
+  `user[language] = en')`. OpenProject builds a regex from the language on
+  every request, so every page then failed with a 500 for the admin. That
+  includes the sign-in step `/two_factor_authentication/request`, which
+  produced a false session fixation and "no sign-out" in the same run. Two
+  changes:
+  - Choice fields (select, radio, checkbox) in edit forms aren't injected
+    into.
+  - An edit form (PUT/PATCH, or a pre-filled form on a settings, profile
+    or edit path) is sent again with its own values after each payload
+    the site accepts (`Point.Restore`, `httpx.WithRestore`).
+- **Seven IDOR highs, all false.** Both scan accounts can read both demo
+  projects. One account's links carried its remembered paging and sorting
+  (`/boards?page=1&per_page=20`), and the other's didn't. Links that differ
+  only in view parameters are now the same page.
+- **A pass-through page as the signed-in page.** A candidate page that
+  redirects a signed-in visitor is followed to where it leads, and a server
+  error isn't taken as signed in.
+- **False content findings:**
+  - Password policy settings (`settings[password_days_valid]`) taken for
+    passwords shown in a text box.
+  - `192.168.0.1` in a JSON-schema sample generator taken for an internal
+    address; it sits next to `www.example.com`.
+  - The LDAP form's "Example: uid=openproject,...,dc=example" taken for a
+    detailed error.
+  - Hashed script bundles reported as personal pages cached publicly,
+    because they contain the word "admin". Scripts and stylesheets are no
+    longer searched for the account's name.
+
+Real, as checked by hand:
+- No email to the old address when an account's email changes (Mailpit
+  has only the activation mail).
+- A common password (`Password1234567!`) is accepted: the lab's rules
+  require none of the four character classes.
+- Registration says "Email has already been taken"; another session can be
+  ended from `/my/sessions` without the password.
+- The administration sets users' passwords and has no control to end a
+  user's sessions.
+- Chargebee's script on `/admin/enterprise` has no integrity hash; source
+  maps for the frontend are served.
+- The reset email limit held: the reset links weren't tested (noted).
