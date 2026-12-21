@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 150 | 130 | 651 |
+| Web | 931 | 150 | 131 | 650 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -654,7 +654,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2025-40551 | SolarWinds Web Help Desk | SolarWinds Web Help Desk Deserialization of Untrusted Data Vulnerability | 2026-02-03 |  | — |
 | CVE-2020-10199 | Sonatype Nexus Repository | Sonatype Nexus Repository Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2019-7238 | Sonatype Nexus Repository Manager | Sonatype Nexus Repository Manager Incorrect Access Control Vulnerability | 2021-12-10 |  | ✅ Probe: `apps.nexus-jexl` |
-| CVE-2026-20253 | Splunk Enterprise | Splunk Enterprise Missing Authentication for Critical Function Vulnerability | 2026-06-18 |  | — |
+| CVE-2026-20253 | Splunk Enterprise | Splunk Enterprise Missing Authentication for Critical Function Vulnerability | 2026-06-18 |  | 🔍 investigated |
 | CVE-2025-27920 | Srimax Output Messenger | Srimax Output Messenger Directory Traversal Vulnerability | 2025-05-19 |  | — |
 | CVE-2023-22952 | SugarCRM Multiple Products | Multiple SugarCRM Products Remote Code Execution Vulnerability | 2023-02-02 |  | — |
 | CVE-2025-2775 | SysAid SysAid On-Prem | SysAid On-Prem Improper Restriction of XML External Entity Reference Vulnerability | 2025-07-22 |  | — |

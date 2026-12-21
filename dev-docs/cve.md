@@ -174,7 +174,10 @@ Not listed:
     of an administrator lockdown the images don't configure), CVE-2023-26359
     and CVE-2023-38203 (WDDX deserialization, which like CVE-2023-29300
     showed nothing to tell releases apart without a gadget).
-  - *Not told apart yet*: Craft CMS's CVE-2025-23209 (code from a
+  - *Not told apart yet*: Splunk Enterprise's CVE-2026-20253 (the
+    PostgreSQL sidecar's file endpoint isn't published, its HTTP services
+    listen on loopback in Splunk's image, and Splunk 10's login page shows
+    a build hash, not a version), Craft CMS's CVE-2025-23209 (code from a
     security key the attacker already has) and CVE-2025-35939 (a return
     URL written to the PHP session file, which the server never shows),
     MLflow's CVE-2026-64849 (a redirect's target is
