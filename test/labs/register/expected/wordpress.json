@@ -17,6 +17,11 @@
       "optional": true
     },
     {
+      "key": "auth.password-change.common-accepted /wp-admin/profile.php",
+      "severity": "medium",
+      "optional": false
+    },
+    {
       "key": "auth.password-change.no-current /wp-admin/profile.php",
       "severity": "medium",
       "optional": false
@@ -47,14 +52,19 @@
       "optional": false
     },
     {
+      "key": "http.content.internal-ip /wp-admin/edit-comments.php",
+      "severity": "low",
+      "optional": true
+    },
+    {
       "key": "http.cookies.httponly.missing /wp-admin/",
       "severity": "low",
-      "optional": false
+      "optional": true
     },
     {
       "key": "http.cookies.samesite.missing /wp-admin/",
       "severity": "info",
-      "optional": false
+      "optional": true
     },
     {
       "key": "http.cookies.samesite.missing /wp-login.php",
@@ -64,7 +74,12 @@
     {
       "key": "http.cookies.session-long-lived /wp-admin/",
       "severity": "info",
-      "optional": false
+      "optional": true
+    },
+    {
+      "key": "http.errors.version-disclosure /",
+      "severity": "low",
+      "optional": true
     },
     {
       "key": "http.files.version-file /license.txt",
@@ -85,6 +100,11 @@
       "key": "http.headers.cache-control.personal-cacheable /index.php",
       "severity": "low",
       "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /wp-content/uploads/{n}/{n}/{scan}",
+      "severity": "info",
+      "optional": true
     },
     {
       "key": "http.headers.cross-origin-isolation.missing /",

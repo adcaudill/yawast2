@@ -17,8 +17,18 @@
       "optional": false
     },
     {
+      "key": "auth.password-change.common-accepted /p/profile",
+      "severity": "medium",
+      "optional": false
+    },
+    {
       "key": "auth.password-change.missing /",
       "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.sessions-kept /p/profile",
+      "severity": "low",
       "optional": false
     },
     {

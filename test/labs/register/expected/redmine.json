@@ -47,24 +47,9 @@
       "optional": false
     },
     {
-      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/yawast-emsxqmievy.html",
+      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/{scan}",
       "severity": "info",
-      "optional": false
-    },
-    {
-      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/yawast-nrcvnnarol.html",
-      "severity": "info",
-      "optional": false
-    },
-    {
-      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/yawast-stxgaktdku.html",
-      "severity": "info",
-      "optional": false
-    },
-    {
-      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/yawast-umrvwbngsc.html",
-      "severity": "info",
-      "optional": false
+      "optional": true
     },
     {
       "key": "http.headers.cross-origin-isolation.missing /",

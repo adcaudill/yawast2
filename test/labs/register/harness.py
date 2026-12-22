@@ -53,7 +53,7 @@ APPS = {
 # Paths: numbers and the scan's own names (its markers, yw + letters, and
 # its accounts, scan+...) generalized; the query dropped.
 _number = re.compile(r"(?<=/)\d+(?=/|$)")
-_scan = re.compile(r"(?<=/)[^/]*(?:yw[a-z0-9]{6,}|scan\+)[^/]*")
+_scan = re.compile(r"(?<=/)[^/]*(?:yw[a-z0-9]{6,}|scan\+|yawast-[a-z0-9]{6,})[^/]*")
 # A reset key's user part (django-allauth's /reset/key/UID-set-password/).
 _key = re.compile(r"(?<=/)[0-9a-z]+(?=-set-password(?:/|$))")
 # A link's token in a path (Nextcloud's /lostpassword/set/TOKEN/user).
