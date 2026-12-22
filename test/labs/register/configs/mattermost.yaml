@@ -1,0 +1,10 @@
+target: http://127.0.0.1:9023/
+auth:
+  accounts:
+    - name: admin
+      role: admin
+      form: {user: siteadmin, password: Siteadmin-pass-12345}
+  inbox:
+    address: scan@lab.test
+    pop3: {host: 127.0.0.1, port: 1110, user: scan, password: Scan-mail-12345, tls: none}
+  register: {count: 2}

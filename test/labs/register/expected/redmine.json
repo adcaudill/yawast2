@@ -1,0 +1,125 @@
+{
+  "app": "redmine",
+  "findings": [
+    {
+      "key": "auth.admin.no-session-revoke /users/{n}/edit",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.admin.sets-user-password /users/{n}/edit",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.lockout.missing /login",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.password-change.common-accepted /my/password",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-policy.common /account/register",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-policy.composition /account/register",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-rate-limit /account/lost_password",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-race /account/lost_password",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.user-enum.registration /account/register",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/yawast-emsxqmievy.html",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/yawast-nrcvnnarol.html",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/yawast-stxgaktdku.html",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /attachments/download/{n}/yawast-umrvwbngsc.html",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.csp.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.frame-ancestors.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-runtime.disclosure /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-xss-protection.deprecated /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.host-header.reflected /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.upload.metadata-kept /news/{n}",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "inject.redirect.open /login",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "js.source-map /assets/tribute.min-e98831eb.js.map",
+      "severity": "low",
+      "optional": false
+    }
+  ]
+}

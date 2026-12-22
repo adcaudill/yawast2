@@ -55,6 +55,16 @@ The generic checks now find many more real-world flaws on their own, without a p
 **Reports**
 
 * `--format pdf`: the HTML report as a PDF, with page numbers and a bookmark per finding, printed with headless Chrome or Chromium. `yawast report` renders one from a saved JSON report.
+* Findings that compare answers (boolean and second-order SQL injection, LDAP conditions, code injection by syntax) list the lines that differed, taken from the whole answers (`evidence.diff`), in the JSON, text, and HTML reports.
+* Requests the target refused as too many are counted by route (`stats.throttled_routes`), and the text summary says how many. Schema 1.8.0.
+
+**Signed-in scans**
+
+* `form.admin_url`: an administration with its own sign-in page (Joomla's `/administrator/`) is signed in to as well, with the same credentials, and crawled and tested.
+* The search for an account's settings opens menus and dialogs (an avatar's menu, a settings dialog's Security tab, "Edit" beside a password, WordPress's "Set New Password"), tries a product's own settings page (Joomla's profile editor), and tries the account's own tabs first: the password change, email change, and session tests reach Nextcloud, WordPress, and Joomla.
+* After signing in again, forms carry the new session's anti-forgery token: a site that signs out on a wrong token (OpenProject, Redmine) no longer drops the scan's session for good.
+* Password reset links are used before the requests that spend a site's limit on reset emails, and a reset check that couldn't compare links says so.
+* Default credentials: BookStack's default administrator; the sign-in page the scan signed in on is tried, signed out, even when the crawl never saw its form.
 
 **Mutual TLS**
 
@@ -67,6 +77,20 @@ The generic checks now find many more real-world flaws on their own, without a p
 * A stalled headless browser no longer hangs a scan: each command times out after 30 seconds.
 * SSRF testing stops sending cloud metadata addresses through an input once one times out, so a slow page doesn't hold up the rest of the scan.
 * `auth.password-returned` no longer reports the word "password" in prose.
+* A form that edits a record (a profile, the account's settings) is put back after each payload, and the choices in it (language, time zone) aren't injected: a payload stored there could break every page the account sees.
+* The limit of 25 records per endpoint counts creates that lead back to a list, to a page with no ID, or to a record named in the URL's fragment (Redmine's news and categories, WordPress's comments).
+* A limit on one route (BookStack's exports, each book's own URL) pauses that route, not the scan; the crawl and the injection checks put off its URLs and come back to them when it answers again, and a scan held back by a limit says so as it runs.
+* A site's records (fifty books, each with the same forms) are injected through a few of each kind, not every one.
+* Injection checks test the inputs that only read before those that write, and stored XSS and the upload checks run after them, so content a scan adds doesn't change a page another check is comparing.
+* Single-page apps drawn from in-page Vue templates (Wiki.js) or behind a loading screen (Paperless-ngx) are rendered; drf-spectacular's `/api/schema/` is read.
+
+**Fewer false positives**
+
+* Access control: links that differ only in paging or sorting, links the reader's own pages show, and members' public profiles.
+* Injection: a redirect to the URL given (SSRF); values echoed twice encoded, or escaped as Rails escapes them; page lists of the scan's own records, relative times, and counts (second-order SQL injection, which also confirms a third time).
+* Sessions and cookies: a pass-through page after signing in; CSRF cookies taken for sessions; short marker cookies.
+* Content: password policy settings and post passwords taken for passwords shown; example values and SVG path data taken for internal addresses; placeholders taken for detailed errors; Laravel's long redirect URLs taken for pages; scripts taken for personal pages; GET forms with an anti-forgery token taken for forgeable state changes.
+* Password changes: an administrator's add-user and edit-user forms.
 
 ## 0.16.0 - 2026-12-16
 

@@ -1,0 +1,75 @@
+{
+  "app": "mattermost",
+  "findings": [
+    {
+      "key": "auth.password-change.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-rate-limit /api/v4/users/password/reset/send",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-race /api/v4/users/password/reset",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.user-enum.registration /signup_user_complete",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.csp.no-reporting /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.csp.object-src /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.csrf.header-not-validated /api/v4/channels/members/me/view",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.csrf.header-not-validated /api/v4/files",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.csrf.header-not-validated /api/v4/users/h9nzo9obcbb4ud8n7xcjgpskfw/preferences",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.csrf.header-not-validated /api/v4/users/status/ids",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "js.source-map /static/main.5046af4700de9f50013e.js.map",
+      "severity": "low",
+      "optional": false
+    }
+  ]
+}

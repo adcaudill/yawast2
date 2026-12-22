@@ -1,0 +1,115 @@
+{
+  "app": "bookstack",
+  "findings": [
+    {
+      "key": "auth.admin.no-session-revoke /settings/users/{n}",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.admin.sets-user-password /settings/users/{n}",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.email-change.no-reauth /my-account/profile",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.lockout.missing /login",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.password-change.common-accepted /my-account/auth",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.no-current /my-account/auth",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-notification /password/email",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-race /password/reset",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.session.no-session-list /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.user-enum.registration /register",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.content.internal-ip /api/audit-log",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.csp.no-reporting /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.files.config /web.config",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.referrer-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-content-type-options.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-powered-by.disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "inject.redirect.open.form /preferences/toggle-dark-mode",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "js.vulnerable.high /libs/tinymce/tinymce.min.js",
+      "severity": "high",
+      "optional": true
+    },
+    {
+      "key": "software.outdated /",
+      "severity": "medium",
+      "optional": true
+    }
+  ]
+}

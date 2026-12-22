@@ -1,0 +1,110 @@
+{
+  "app": "openproject",
+  "findings": [
+    {
+      "key": "auth.admin.no-session-revoke /users/{n}/edit",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.admin.sets-user-password /users/{n}/edit",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.email-change.no-notification /my/account",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.common-accepted /my/password",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.session.end-without-reauth /my/sessions",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.user-enum.registration /account/register",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.content.sri-missing /admin/enterprise",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /assets/frontend/main.00e67a1c2a81211b.js",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /assets/frontend/polyfills.1e8d098ac1cd252f.js",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /assets/frontend/runtime.663c0c46219287d9.js",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /assets/frontend/vendor.3dba280f69ff6bdd.js",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /assets/openapi-explorer.min-6b51206c7bac368742dd0f721c5a05c7cc7ce8a4a51b9d6d5f2f4f51c9a7f670.js",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.csp.no-reporting /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.server.version-disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-runtime.disclosure /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-xss-protection.deprecated /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "js.source-map /assets/frontend/polyfills.1e8d098ac1cd252f.js.map",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "software.outdated /",
+      "severity": "medium",
+      "optional": true
+    }
+  ]
+}

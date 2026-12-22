@@ -1,0 +1,170 @@
+{
+  "app": "joomla",
+  "findings": [
+    {
+      "key": "auth.lockout.missing /",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.mfa.not-offered /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-notification /index.php/component/users/reset",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.poisoned /index.php/component/users/reset",
+      "severity": "high",
+      "optional": false
+    },
+    {
+      "key": "auth.session.no-session-list /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.user-enum.registration /index.php/component/users/registration",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.cookies.samesite.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cookies.samesite.missing /administrator/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /cache/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /cli/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /components/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /includes/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /language/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /layouts/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /modules/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /plugins/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /tmp/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.csp.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.frame-ancestors.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.server.version-disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-content-type-options.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-powered-by.disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.host-header.reflected /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.internal-ip.no-host /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.methods.arbitrary /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "inject.hpp.client /index.php",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "inject.type-confusion /index.php",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "js.source-map /media/vendor/awesomplete/js/awesomplete.min.js.map",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "software.outdated /",
+      "severity": "medium",
+      "optional": true
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "app": "paperless",
+  "findings": [
+    {
+      "key": "auth.admin.no-session-revoke /admin/auth/user/{n}/change/",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.admin.sets-user-password /admin/auth/user/{n}/change/",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.no-notification /accounts/password/reset/",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-race /accounts/password/reset/key/b-set-password/",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.registration.unverified-sign-in /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /static/frontend/en-US/main.js",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /static/frontend/en-US/manifest.webmanifest",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /static/frontend/en-US/polyfills.js",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cors.wildcard /static/frontend/en-US/runtime.js",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.files.api-description /api/schema/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cache-control.cookie-cacheable /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.csp.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.frame-ancestors.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "js.vulnerable.high /static/frontend/en-US/main.js",
+      "severity": "high",
+      "optional": true
+    }
+  ]
+}
