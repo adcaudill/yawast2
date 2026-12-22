@@ -84,6 +84,47 @@ func TestNetgearBoard(t *testing.T) {
 	}
 }
 
+var netgearTestDiag = regexp.MustCompile(`;sleep (\d+);$`)
+
+// TestNetgearDiagnostics: signed in, a DGN2200 that runs the address and
+// the name is reported for each; one that doesn't isn't, and signed out it
+// isn't asked.
+func TestNetgearDiagnostics(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name               string
+		vulnerable, signed bool
+	}{{"vulnerable", true, true}, {"fixed", false, true}, {"signed out", true, false}} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			posted := false
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if !c.signed {
+					w.Header().Set("WWW-Authenticate", `Basic realm="NETGEAR DGN2200"`)
+					w.WriteHeader(http.StatusUnauthorized)
+				}
+				param := map[string]string{"/ping.cgi": "ping_IPAddr", "/dnslookup.cgi": "host_name"}[r.URL.Path]
+				if param != "" && r.Method == http.MethodPost {
+					posted = true
+					if c.vulnerable {
+						testSleep(netgearTestDiag, r.PostFormValue(param))
+					}
+				}
+				fmt.Fprint(w, `<html><head><META name="description" content="`+map[bool]string{true: "DGN2200"}[c.signed]+`"></head></html>`)
+			}))
+			rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{TimeDelay: time.Second}, recon.Root{}, Netgear{})
+			srv.Close()
+			want := map[bool]int{true: 1}[c.vulnerable && c.signed]
+			if p, d := len(enginetest.Find(rep, ruleNetgearPing)), len(enginetest.Find(rep, ruleNetgearDNS)); p != want || d != want {
+				t.Errorf("ping %d, lookup %d, want %d", p, d, want)
+			}
+			if posted != c.signed {
+				t.Errorf("posted %v", posted)
+			}
+		})
+	}
+}
+
 // TestNetgearPassword: a recovery page that shows the password for the
 // number of the last refusal is reported, without the password; one that
 // asks the questions isn't.

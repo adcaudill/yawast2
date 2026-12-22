@@ -29,7 +29,7 @@ RUN set -e; case $(dpkg --print-architecture) in \
       arm64) s=28e57a4ff545da32a65c3e061ff8a51e5ebaa5d170985c49f0b3eef08923476e;; \
     esac; curl -fsSLo /s.deb "https://github.com/onekey-sec/sasquatch/releases/download/sasquatch-v4.5.1-6/sasquatch_1.0_$(dpkg --print-architecture).deb"; \
     echo "$s  /s.deb" | sha256sum -c && apt-get install -y /s.deb && rm /s.deb
-COPY extract.py nvram.c msg.c pow.c ifname.c files.c insmod.c tplink.c /lab/
+COPY extract.py nvram.c msg.c pow.c ifname.c files.c insmod.c tplink.c dgn2200.c /lab/
 # The stand-ins, for ARM and big-endian MIPS: NVRAM, message queues, and ip.
 RUN set -e; mkdir -p /lab/arm /lab/mips; o="-Os -fPIC -shared -nostdlib -ffreestanding -fno-stack-protector -Wl,--hash-style=sysv"; \
     for f in nvram msg ifname; do \
@@ -38,6 +38,7 @@ RUN set -e; mkdir -p /lab/arm /lab/mips; o="-Os -fPIC -shared -nostdlib -ffreest
     mips-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mips/libm.so /lab/pow.c; \
     mips-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mips/files.so /lab/files.c; \
     mips-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mips/tplink.so /lab/tplink.c; \
+    mips-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mips/dgn2200.so /lab/dgn2200.c; \
     mkdir /lab/mipsel; mipsel-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mipsel/files.so /lab/files.c; \
     for a in mips mipsel; do \
       $a-linux-gnu-gcc -Os -static -nostdlib -ffreestanding -fno-stack-protector -mno-abicalls -fno-pic \

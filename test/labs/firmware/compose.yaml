@@ -268,3 +268,14 @@ services:
         SHA256: bf24362509a54941b32d9fb70ff7c147ac1d18881a65a83e2f4dc920c44e99ae
     environment: { CPU: max }
     ports: ["127.0.0.1:11085:8080"]
+  dgn2200: # CVE-2017-6077, CVE-2017-6334
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: dgn2200
+        ARCH: mips
+        GUEST: 192.168.0.1
+        FIRMWARE: https://www.downloads.netgear.com/files/GDC/DGN2200/DGN2200-V1.0.0.50_7.0.50.zip
+        SHA256: a07a85e1714d09b29dc8392c42872de491e38f077fc1a3e28a337a58173d2356
+    ports: ["127.0.0.1:11086:8080"]
