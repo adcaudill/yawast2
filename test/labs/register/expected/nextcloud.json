@@ -1,0 +1,95 @@
+{
+  "app": "nextcloud",
+  "findings": [
+    {
+      "key": "auth.admin.no-session-revoke /settings/users",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.lockout.missing /login",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.mfa.not-offered /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.token-race /lostpassword/set/{token}/{scan}",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.user-enum.registration /apps/registration/",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.cookies.duplicate /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.csp.no-reporting /apps/dashboard/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cache-control.cookie-cacheable /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /apps/dashboard/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.server.version-disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-powered-by.disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-xss-protection.deprecated /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.expired /.well-known/security.txt",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "js.source-map /apps/firstrunwizard/js/firstrunwizard-about.mjs.map",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "js.vulnerable.medium /apps/photos/js/photos-dashboard.js",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "js.vulnerable.medium /apps/recommendations/js/recommendations-dashboard.js",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "software.outdated /",
+      "severity": "medium",
+      "optional": true
+    }
+  ]
+}

@@ -100,6 +100,13 @@ func (t *textWriter) Finish(r *finding.Report) error {
 		if f.Evidence.Highlight != "" {
 			fmt.Fprintf(&b, "    %s%s\n", t.paint(styleDim, "evidence:  "), f.Evidence.Highlight)
 		}
+		for i, l := range f.Evidence.Diff {
+			label := "           "
+			if i == 0 {
+				label = "differs:   "
+			}
+			fmt.Fprintf(&b, "    %s%s\n", t.paint(styleDim, label), l)
+		}
 		if len(f.Evidence.Data) > 0 {
 			keys := make([]string, 0, len(f.Evidence.Data))
 			for k := range f.Evidence.Data {
@@ -179,6 +186,12 @@ func (t *textWriter) Finish(r *finding.Report) error {
 	}
 	if r.Stats.Failed > 0 {
 		summary += fmt.Sprintf(", %d requests failed (no response, after retries)", r.Stats.Failed)
+	}
+	if r.Stats.Throttled > 0 {
+		summary += fmt.Sprintf(", %d refused as too many", r.Stats.Throttled)
+		if len(r.Stats.ThrottledRoutes) > 0 {
+			summary += " (most by " + r.Stats.ThrottledRoutes[0] + ")"
+		}
 	}
 	b.WriteString("\n" + t.paint(styleBold, fmt.Sprintf("%s, %d requests, %s",
 		summary, r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e6))) + "\n")

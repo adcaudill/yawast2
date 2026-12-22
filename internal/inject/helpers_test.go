@@ -299,3 +299,15 @@ func TestComparerRailsEscaping(t *testing.T) {
 		t.Error("a value Rails escaped made the pages differ")
 	}
 }
+
+// TestDiffLines: the lines a comparison saw differ, from the whole
+// answers, with the payloads and their echoes out of them.
+func TestDiffLines(t *testing.T) {
+	long := strings.Repeat("<p>Shared content.</p>\n", 400) // past an evidence body's limit
+	a := ex(200, long+"<h1>Results</h1><p>3 books found</p><p>yw'1</p>")
+	b := ex(200, long+"<h1>Results</h1><p>No books found</p><p>yw'2</p>")
+	got := inject.DiffLines(a, b, "yw'1", "yw'2")
+	if strings.Join(got, "|") != "- 3 books found</p|+ No books found</p" {
+		t.Errorf("diff: %q", got)
+	}
+}

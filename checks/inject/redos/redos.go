@@ -456,7 +456,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			"so no input can backtrack; --stack off sends them")
 	}
 	posts, skipped := map[string]bool{}, 0
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}

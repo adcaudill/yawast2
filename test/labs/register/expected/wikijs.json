@@ -1,0 +1,125 @@
+{
+  "app": "wikijs",
+  "findings": [
+    {
+      "key": "auth.admin.no-session-revoke /a/users/{n}",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.lockout.missing /login",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.mfa.not-offered /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.common-accepted /p/profile",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.sessions-kept /p/profile",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-notification /graphql",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.sessions-kept /graphql",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-not-revoked /graphql",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-race /graphql",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.session.logout /logout",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.session.no-session-list /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.content.sri-missing /graphql",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.graphql.batching /graphql",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.graphql.ide /graphql",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.graphql.introspection /graphql",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.graphql.no-depth-limit /graphql",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.csp.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.frame-ancestors.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-xss-protection.deprecated /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "js.vulnerable.low /_assets/js/app.js",
+      "severity": "low",
+      "optional": true
+    }
+  ]
+}

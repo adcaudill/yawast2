@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -88,9 +89,16 @@ type throttle struct {
 	// (BookStack's "export": /books/<slug>/export/pdf, each book's own
 	// path, one route), while paths without it were answered: the route
 	// waits as one path does, under the key "~"+family.
-	family       string
-	lastAnswered string    // the last path answered, and when
-	answeredAt   time.Time //
+	family string
+	byPath map[string]int64 // refusals, by path key
+	// global is the path whose refusal last paused every path, and what
+	// that pause replaced (to put back when a probe is answered);
+	// probedAt, when the last probe was sent.
+	global       globalPause
+	probedAt     time.Time
+	deferred     atomic.Int64 // requests answered at once, their route paused for long
+	lastAnswered string       // the last path answered, and when
+	answeredAt   time.Time    //
 }
 
 // recentAnswer is how lately another page must have answered for refusals
@@ -99,6 +107,73 @@ const recentAnswer = 10 * time.Second
 
 // maxRouteWait is the longest a request to a paused route waits.
 var maxRouteWait = 3 * time.Second
+
+// globalPause is a pause of every path one path's refusal began.
+type globalPause struct {
+	key        string
+	d          time.Duration
+	asked      bool          // d is the target's Retry-After
+	prevPause  time.Duration // the backoff before
+	prevUntil  time.Time
+	prevRate   rate.Limit
+	hadLimiter bool
+}
+
+// probeEvery is how often at most a refusal that would pause every path is
+// checked with a probe.
+const probeEvery = 30 * time.Second
+
+// probeFor returns the page to probe with when key's refusal paused every
+// path: the site's root, on req's host. "" when key's pause wasn't every
+// path's, the root is key, or a probe was sent lately.
+func (t *throttle) probeFor(key string, req *http.Request) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.global.key != key || time.Since(t.probedAt) < probeEvery || key == "GET /" || req.URL == nil {
+		return ""
+	}
+	t.probedAt = time.Now()
+	return (&url.URL{Scheme: req.URL.Scheme, Host: req.URL.Host, Path: "/"}).String()
+}
+
+// localize takes back the pause of every path key's refusal began, another
+// path having answered (a probe): the limit is key's own, and only key
+// waits. A server that limits one endpoint (Nextcloud's
+// settings/api/apps/media) paused the whole scan, again and again: with
+// every request held, no other path answered to tell them apart.
+func (t *throttle) localize(key string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	g := t.global
+	if g.key != key {
+		return
+	}
+	t.global = globalPause{}
+	t.until = g.prevUntil
+	switch {
+	case !g.hadLimiter:
+		t.limiter = nil
+	case t.limiter != nil:
+		t.limiter.SetLimit(g.prevRate)
+	}
+	t.pause = g.prevPause
+	t.lastAnswered, t.answeredAt = "probe", time.Now()
+	p := t.paths[key]
+	if p == nil {
+		p = &pathLimit{}
+		t.paths[key] = p
+	}
+	p.othersAnswered = true
+	// The target's Retry-After stands; a backoff of the scan's own starts
+	// again from the path's.
+	d := g.d
+	if !g.asked {
+		p.pause = max(defaultPause, min(2*p.pause, maxPause))
+		d = p.pause
+	}
+	p.pause = d
+	p.until = time.Now().Add(d)
+}
 
 // familyKey is the key a family of refused paths waits under.
 func familyKey(seg string) string { return "~" + seg }
@@ -132,8 +207,26 @@ func commonSegment(keys map[string]bool) string {
 		}
 		common = slices.DeleteFunc(common, func(s string) bool { return !slices.Contains(segs, s) })
 	}
+	word := func(c string) bool {
+		return len(c) >= 3 && strings.IndexFunc(c, func(r rune) bool { return r >= '0' && r <= '9' }) < 0
+	}
+	// A segment before the last, where there is one: the last is often a
+	// format (export/pdf, export/html), shared by chance.
+	last := func(c string) bool {
+		for k := range keys {
+			if segs := pathSegments(k); len(segs) > 0 && segs[len(segs)-1] == c {
+				return true
+			}
+		}
+		return false
+	}
 	for i := len(common) - 1; i >= 0; i-- {
-		if c := common[i]; len(c) >= 3 && strings.IndexFunc(c, func(r rune) bool { return r >= '0' && r <= '9' }) < 0 {
+		if c := common[i]; word(c) && !last(c) {
+			return c
+		}
+	}
+	for i := len(common) - 1; i >= 0; i-- {
+		if c := common[i]; word(c) {
 			return c
 		}
 	}
@@ -183,7 +276,7 @@ func (t *throttle) waitPath(ctx context.Context, key string) error {
 	// Retry-After: 60) isn't waited on: its many paths would hold a crawl
 	// that meets them one after another for a minute each.
 	if family && d > maxRouteWait {
-		t.gaveUp.Add(1)
+		t.deferred.Add(1)
 		return ErrThrottled
 	}
 	if gaveUp {
@@ -237,8 +330,15 @@ func (t *throttle) giveUpPath(key string) {
 
 // Throttling says how the target's limit on requests slowed the scan.
 type Throttling struct {
-	Refused int64     // answers refused as too many (each retried)
-	GaveUp  int64     // requests that got no other answer
+	Refused int64 // answers refused as too many (each retried)
+	GaveUp  int64 // requests that got no other answer
+	// Deferred counts requests answered at once because their route was
+	// paused for long: their callers came back to them later (EachPoint,
+	// the crawl), or noted them.
+	Deferred int64
+	// Routes are the paths that refused, by route (each record's export,
+	// one route), with how many refusals each: the most first.
+	Routes  []RouteRefusals
 	Since   time.Time // the first refusal
 	Slowest float64   // the lowest rate, in requests a second
 	Rate    float64   // the rate at the end
@@ -253,11 +353,63 @@ func (c *Client) Throttled() (Throttling, bool) {
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	out := Throttling{Refused: t.refused.Load(), GaveUp: t.gaveUp.Load(), Since: t.firstHit, Slowest: float64(t.slowest)}
+	out := Throttling{Refused: t.refused.Load(), GaveUp: t.gaveUp.Load(), Since: t.firstHit, Slowest: float64(t.slowest),
+		Deferred: t.deferred.Load(), Routes: t.routes()}
 	if t.limiter != nil {
 		out.Rate = float64(t.limiter.Limit())
 	}
 	return out, true
+}
+
+// RouteRefusals is a route that refused requests as too many.
+type RouteRefusals struct {
+	Route   string // a method and path, or a route's: paths with /export/
+	Refused int64
+}
+
+// routes groups the refused paths: those in the route paused as one (the
+// family) under its segment. Called with t.mu held.
+func (t *throttle) routes() []RouteRefusals {
+	by := map[string]int64{}
+	for k, n := range t.byPath {
+		if t.family != "" && inFamily(k, t.family) {
+			k = "paths with /" + t.family + "/" // any method: the route waits as one
+		}
+		by[k] += n
+	}
+	out := make([]RouteRefusals, 0, len(by))
+	for k, n := range by {
+		out = append(out, RouteRefusals{Route: k, Refused: n})
+	}
+	slices.SortFunc(out, func(a, b RouteRefusals) int {
+		if a.Refused != b.Refused {
+			return int(b.Refused - a.Refused)
+		}
+		return strings.Compare(a.Route, b.Route)
+	})
+	return out
+}
+
+// ThrottleNow says how the target's limit holds the scan now: the rate
+// it's held to (0: none), and the routes paused on their own.
+func (c *Client) ThrottleNow() (rate float64, paused []string) {
+	t := &c.throttle
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.limiter != nil {
+		rate = float64(t.limiter.Limit())
+	}
+	now := time.Now()
+	for k, p := range t.paths {
+		if p.gaveUp || now.Before(p.until) {
+			if strings.HasPrefix(k, "~") {
+				k = "paths with /" + strings.TrimPrefix(k, "~") + "/"
+			}
+			paused = append(paused, k)
+		}
+	}
+	slices.Sort(paused)
+	return rate, paused
 }
 
 // wait holds a request until the pause is over and the rate allows it.
@@ -349,6 +501,10 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 		t.runStart, t.slowRuns = map[string]time.Time{}, map[string]int{}
 	}
 	t.refusedPaths[key] = true
+	if t.byPath == nil {
+		t.byPath = map[string]int64{}
+	}
+	t.byPath[key]++
 	if t.runStart[key].IsZero() {
 		t.runStart[key] = now
 	}
@@ -410,6 +566,10 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 			}
 		}
 	}
+	g := globalPause{key: key, prevUntil: t.until, hadLimiter: t.limiter != nil, asked: ok, prevPause: t.pause}
+	if t.limiter != nil {
+		g.prevRate = t.limiter.Limit()
+	}
 	if !ok {
 		if t.pause == 0 {
 			t.pause = defaultPause
@@ -419,6 +579,8 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 		d = t.pause
 	}
 	d = min(max(d, 500*time.Millisecond), maxPause)
+	g.d = d
+	t.global = g
 	if until := now.Add(d); until.After(t.until) {
 		t.until = until
 	}

@@ -41,7 +41,7 @@ func javaParams(ctx context.Context, env *engine.Env, done map[string]bool) []fi
 		return nil
 	}
 	var out []finding.Finding
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if ctx.Err() != nil {
 			break
 		}

@@ -1,0 +1,205 @@
+{
+  "app": "wordpress",
+  "findings": [
+    {
+      "key": "app.wordpress.user-enum /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.admin.sets-user-password /wp-admin/user-edit.php",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.lockout.missing /wp-login.php",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.password-change.common-accepted /wp-admin/profile.php",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.no-current /wp-admin/profile.php",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-notification /wp-login.php",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.no-rate-limit /wp-login.php",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-race /wp-login.php",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.user-enum.registration /wp-login.php",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.content.internal-ip /wp-admin/",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.content.internal-ip /wp-admin/edit-comments.php",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "http.cookies.httponly.missing /wp-admin/",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "http.cookies.samesite.missing /wp-admin/",
+      "severity": "info",
+      "optional": true
+    },
+    {
+      "key": "http.cookies.samesite.missing /wp-login.php",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cookies.session-long-lived /wp-admin/",
+      "severity": "info",
+      "optional": true
+    },
+    {
+      "key": "http.errors.version-disclosure /",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "http.files.version-file /license.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.files.version-file /readme.html",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.forbidden.bypass /server-status",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cache-control.personal-cacheable /index.php",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.content-type.charset-missing /wp-content/uploads/{n}/{n}/{scan}",
+      "severity": "info",
+      "optional": true
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.csp.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.referrer-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.server.version-disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-content-type-options.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-frame-options.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-pingback.disclosure /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-powered-by.disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.host-header.reflected /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.internal-ip.no-host /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.methods.arbitrary /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.upload.active-content /wp-admin/media-new.php",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.upload.metadata-kept /wp-admin/media-new.php",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "inject.hpp.client /wp-admin/plugins.php",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "js.vulnerable.high /wp-includes/js/tinymce/tinymce.min.js",
+      "severity": "high",
+      "optional": true
+    },
+    {
+      "key": "js.vulnerable.medium /wp-includes/js/dist/vendor/moment.min.js",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "software.outdated /",
+      "severity": "medium",
+      "optional": true
+    }
+  ]
+}

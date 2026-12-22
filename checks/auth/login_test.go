@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/auth"
@@ -485,5 +486,69 @@ func TestCheckURLFromLanding(t *testing.T) {
 	defer mu.Unlock()
 	if anonAccount == 0 || logouts != 0 {
 		t.Errorf("account page asked without the session %d times, sign-outs %d", anonAccount, logouts)
+	}
+}
+
+// TestLoginAdminURL: the administration has its own sign-in and cookie
+// (Joomla's /administrator/); with admin_url, the scan signs in there too
+// and crawls it.
+func TestLoginAdminURL(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	site, admin := &sessions{ids: map[string]bool{}}, &sessions{ids: map[string]bool{}}
+	in := func(s *sessions, name string, r *http.Request) bool {
+		c, err := r.Cookie(name)
+		return err == nil && s.valid(c.Value)
+	}
+	form := func(action string) string {
+		return `<html><body><form method="post" action="` + action + `"><input name="username"><input name="passwd" type="password"><button>Log in</button></form></body></html>`
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		if !in(site, "site", r) {
+			fmt.Fprint(w, form("/"))
+			return
+		}
+		fmt.Fprint(w, `<html><body><h1>Welcome, alice</h1><a href="/logout">Log out</a></body></html>`)
+	})
+	mux.HandleFunc("POST /{$}", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("username") != "alice" || r.FormValue("passwd") != "correct horse" {
+			fmt.Fprint(w, form("/"))
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "site", Value: site.issue(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+	})
+	mux.HandleFunc("GET /administrator/{$}", func(w http.ResponseWriter, r *http.Request) {
+		if !in(admin, "admin", r) {
+			fmt.Fprint(w, form("/administrator/"))
+			return
+		}
+		fmt.Fprint(w, `<html><body><h1>Control panel</h1><a href="/administrator/reports?id=1">Reports</a></body></html>`)
+	})
+	mux.HandleFunc("POST /administrator/{$}", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("username") != "alice" || r.FormValue("passwd") != "correct horse" {
+			fmt.Fprint(w, form("/administrator/"))
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "admin", Value: admin.issue(), Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		http.Redirect(w, r, "/administrator/", http.StatusSeeOther)
+	})
+	var reached atomic.Bool
+	mux.HandleFunc("GET /administrator/reports", func(w http.ResponseWriter, r *http.Request) {
+		if in(admin, "admin", r) {
+			reached.Store(true)
+		}
+		fmt.Fprint(w, `<html><body><h1>Reports</h1></body></html>`)
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	acct := authcfg.FormLogin("alice", "correct horse", "")
+	acct.Form.AdminURL = "/administrator/"
+	rep := scanSignedIn(t, srv.URL+"/", acct)
+	if len(enginetest.Observations(rep, "auth.session")) != 1 || !reached.Load() {
+		t.Errorf("the administration wasn't reached signed in; notes: %s", notes(rep))
 	}
 }

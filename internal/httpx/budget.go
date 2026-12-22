@@ -12,14 +12,13 @@ import (
 	"sort"
 	"strings"
 	"sync"
+
+	"github.com/adcaudill/yawast2/internal/formintent"
 )
 
 // ErrCreationBudget is returned, without sending, for a request to an
 // endpoint that has already made CreationBudget records.
 var ErrCreationBudget = errors.New("held: the endpoint has made as many records as a scan may (--destructive sends it)")
-
-// createSegment is a path's last segment that says its form creates.
-var createSegment = map[string]bool{"new": true, "create": true, "add": true}
 
 // creations limits how many records a scan makes through one endpoint.
 // Every injection request to a form or API that creates something makes a
@@ -104,16 +103,35 @@ var pathID = regexp.MustCompile(`^(?:\d+|[0-9a-fA-F-]{32,36}|[0-9a-fA-F]{16,}|[A
 // responseID is a JSON answer's first "id" (or "slug", "uuid").
 var responseID = regexp.MustCompile(`"(?:id|uuid|slug)"\s*:\s*"?([A-Za-z0-9_.:-]{1,80})`)
 
-// authPath is a sign-in, sign-up, or password form's path: sent back to
-// itself to try again, not a record made.
-var authPath = regexp.MustCompile(`(?i)log-?in|sign-?in|sign-?up|session|auth|register|password|forgot|reset|verify|otp|2fa|mfa`)
+type formIntentKey struct{}
+
+// WithFormIntent returns ctx carrying what the form a request sends is for
+// (formintent.Classify).
+func WithFormIntent(ctx context.Context, intent string) context.Context {
+	return context.WithValue(ctx, formIntentKey{}, formintent.Intent(intent))
+}
+
+func formIntentOf(ctx context.Context) formintent.Intent {
+	i, _ := ctx.Value(formIntentKey{}).(formintent.Intent)
+	return i
+}
 
 // eachMakesOne reports whether a request redirected to a page with no ID
-// made a record each time: an injection payload (WithPoint), not an edit
-// form's (WithRestore), and not to a sign-in, sign-up or password form.
+// made a record each time: an injection payload (WithPoint) to a form that
+// creates. A form known for something else (an edit, a sign-in, a search)
+// made none; one not known is judged by its path, and its restore.
 func eachMakesOne(req *http.Request) bool {
 	ctx := req.Context()
-	return pointOf(ctx) != "" && ctx.Value(restoreKey{}) == nil && ctx.Value(restoringKey{}) == nil && !authPath.MatchString(req.URL.Path)
+	if pointOf(ctx) == "" || ctx.Value(restoringKey{}) != nil {
+		return false
+	}
+	switch formIntentOf(ctx) {
+	case formintent.Create:
+		return true
+	case formintent.Unknown:
+		return ctx.Value(restoreKey{}) == nil && !formintent.AuthPath.MatchString(req.URL.Path)
+	}
+	return false
 }
 
 // fragmentID is a record's number at the end of a URL's fragment.
@@ -222,8 +240,7 @@ func (b *creations) record(req *http.Request, ex *Exchange) {
 			if to == from {
 				return // the form again (an error), not a record
 			}
-			segs := strings.Split(from, "/")
-			if createSegment[strings.ToLower(segs[len(segs)-1])] {
+			if formintent.CreatesPath(from) {
 				// A form whose path says it creates (.../labels/new, .../add),
 				// sent on to another page (Gitea's new label, back to the
 				// list): a record made, with no ID to tell it from the last,

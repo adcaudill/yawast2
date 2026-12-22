@@ -9,6 +9,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/formintent"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -203,7 +204,7 @@ var (
 	// confirmField names or labels the field confirming a new password.
 	confirmField = regexp.MustCompile(`(?i)conf(?:irm)?(?:[^a-z]|$)|confirm|repeat|retype|again|verif|(?:pass|password|pw|pwd)[-_ ]?2\b|2\]?$`)
 	// registration is text that says a form makes an account.
-	registration = regexp.MustCompile(`(?i)sign[\s_-]?up|register|registration|create (?:an |your |new )?account|join|enrol`)
+	registration = formintent.SignUpWords
 	// oneTimeFlow is a path or query a reset, invitation, activation, or
 	// forced-update flow is at.
 	oneTimeFlow = regexp.MustCompile(`(?i)reset|forgot|recover|lost[-_]?pass|activat|invit|onboard|welcome|first[-_]?login|set[-_]?password|password[-_/]?set|login-actions|required[-_]?action|expired`)

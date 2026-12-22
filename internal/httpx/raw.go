@@ -206,6 +206,7 @@ func (c *Client) exchangeOn(ctx context.Context, conn net.Conn, br *bufio.Reader
 		did, _ := c.throttle.hit(resp, start)
 		c.recordRefusal(req, resp, start, did)
 		c.throttle.gaveUp.Add(1)
+		countThrottled(ctx)
 		return nil, ErrThrottled
 	}
 	c.recordServerError(ex)

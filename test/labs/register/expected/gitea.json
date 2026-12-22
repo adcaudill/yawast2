@@ -1,0 +1,130 @@
+{
+  "app": "gitea",
+  "findings": [
+    {
+      "key": "auth.admin.no-session-revoke /-/admin/users/{n}",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.admin.sets-user-password /-/admin/users/{n}",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.lockout.missing /user/login",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.oauth.no-iss-parameter /.well-known/openid-configuration",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.oauth.no-sender-constrained-tokens /.well-known/openid-configuration",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.oauth.par-not-required /.well-known/openid-configuration",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.common-accepted /user/settings/account",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.sessions-kept /user/settings/account",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-notification /user/forgot_password",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.sessions-kept /user/forgot_password",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-not-revoked /user/forgot_password",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-race /user/recover_account",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.session.no-session-list /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.user-enum.registration /user/sign_up",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.api.spec-security-mismatch /api/v1/gitignore/templates",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.api.spec-security-mismatch /api/v1/label/templates",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.api.spec-security-mismatch /api/v1/licenses",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.csp.no-script-restriction /siteadmin/handbook/src/branch/main/README.md",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.csp.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.frame-ancestors.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.referrer-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-content-type-options.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.invalid /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    }
+  ]
+}

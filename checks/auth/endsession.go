@@ -24,6 +24,7 @@ const maxEndSessions = 8
 func (l *lifecycle) testEndSession(ctx context.Context) bool {
 	env := l.env
 	if l.oracle == nil || l.distrustOracle || l.other == nil {
+		env.Log.Debug("ending a session not tested: no page tells a session signed in", "oracle", l.oracle != nil, "distrust", l.distrustOracle)
 		return false
 	}
 	alive := func() bool {
@@ -31,6 +32,7 @@ func (l *lifecycle) testEndSession(ctx context.Context) bool {
 		return err == nil && l.oracle.isSignedIn(ex)
 	}
 	if !alive() {
+		env.Log.Debug("ending a session not tested: the other session doesn't look signed in", "oracle", l.oracle.url)
 		return false
 	}
 	tab, problem := l.signedInTab(ctx)
@@ -48,7 +50,7 @@ func (l *lifecycle) testEndSession(ctx context.Context) bool {
 	rows := tab.FindSessionRows().Rows
 	for ended < maxEndSessions && ctx.Err() == nil {
 		if ended > 0 {
-			if tab.Navigate(ctx, page) != nil {
+			if l.openSettings(ctx, tab, page) != nil {
 				break
 			}
 			now := tab.FindSessionRows()

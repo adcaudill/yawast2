@@ -24,6 +24,29 @@ func init() { engine.Register(CrossAccount{}) }
 
 const ruleIDOR = "auth.access.idor"
 
+// keyParam names a query parameter that signs a request in by itself: a
+// feed's key (Redmine's /issues.atom?key=...), an API or access token.
+var keyParam = regexp.MustCompile(`(?i)^(key|token|api_?key|access_?token|private_?token|feed_?token|auth_?token|rss_?token|secret)$`)
+
+// keyValue is a value long and random enough to be a credential.
+var keyValue = regexp.MustCompile(`^[A-Za-z0-9_\-.~+/=]{16,}$`)
+
+// carriesKey reports whether a link carries a credential in its query: the
+// page signs whoever follows it in as its owner, whatever the session
+// (Redmine's feeds), so another account served it is no access flaw.
+func carriesKey(u *url.URL) bool {
+	for name, vals := range u.Query() {
+		if keyParam.MatchString(name) {
+			for _, v := range vals {
+				if keyValue.MatchString(v) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
 // Bounds: the pages compared between the accounts, the pages only the
 // first account is shown that are fetched as the second, the pages crawled
 // as each account besides the scan's, and the pairs of accounts compared.
@@ -259,7 +282,7 @@ func crossCheck(ctx context.Context, env *engine.Env, owner, reader *crossSide, 
 			// /boards?page=1&per_page=20, from A's remembered settings) is
 			// one the site shows B too.
 			if shownB[k] || shownB[viewKey(l)] || shownReader[k] || shownReader[viewKey(l)] || seen[k] || staticFile.MatchString(l.Path) ||
-				signInPath.MatchString(l.Path) {
+				signInPath.MatchString(l.Path) || carriesKey(l) {
 				continue
 			}
 			seen[k] = true

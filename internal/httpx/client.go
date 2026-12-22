@@ -767,6 +767,9 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 		return nil, ErrCreationBudget
 	}
 	ex, err := c.send(req, limit)
+	if errors.Is(err, ErrThrottled) {
+		countThrottled(req.Context())
+	}
 	c.budget.record(req, ex)
 	c.record(req, ex, err, start)
 	return ex, err
@@ -943,6 +946,20 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	for tries, strikes := 1, 0; err == nil && refusedAsTooMany(resp); tries++ {
 		did, cut := c.throttle.hit(resp, start)
 		c.recordRefusal(req, resp, start, did)
+		// Every path paused for this one's refusal, none other answering
+		// lately: the site's root tells whether the limit is the site's, or
+		// this path's alone.
+		if u := c.throttle.probeFor(pathKey(req), req); u != "" {
+			if preq, err := http.NewRequestWithContext(context.WithValue(ctx, guardCtxKey{}, true), http.MethodGet, u, nil); err == nil {
+				if presp, err := hc.Do(preq); err == nil {
+					_, _ = io.Copy(io.Discard, io.LimitReader(presp.Body, 64<<10))
+					_ = presp.Body.Close()
+					if !refusedAsTooMany(presp) {
+						c.throttle.localize(pathKey(req))
+					}
+				}
+			}
+		}
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 		_ = resp.Body.Close()
 		if !cut {
@@ -957,7 +974,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		// this request gets no answer, and its caller (a crawl) goes on.
 		// The path is tried again after the pause.
 		if c.throttle.pausedLong(pathKey(req)) {
-			c.throttle.gaveUp.Add(1)
+			c.throttle.deferred.Add(1)
 			return nil, ErrThrottled
 		}
 		if werr := c.throttle.waitPath(ctx, pathKey(req)); werr != nil {

@@ -78,6 +78,11 @@ type Stats struct {
 	// requests a second. Added in schema 1.6.0.
 	Throttled     int64   `json:"throttled_requests,omitempty"`
 	ThrottledRate float64 `json:"throttled_rate,omitempty"`
+	// ThrottledRoutes are the routes that refused requests as too many,
+	// each with its refusals ("paths with /export/ (12)"), the most
+	// first: a route the target limits on its own is put off, not waited
+	// on. Added in schema 1.8.0.
+	ThrottledRoutes []string `json:"throttled_routes,omitempty"`
 	// Suppressed counts findings an ignore rule matched; Unchanged, those
 	// in the baseline report. Added in schema 1.5.0.
 	Suppressed int `json:"suppressed,omitempty"`

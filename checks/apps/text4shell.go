@@ -44,7 +44,7 @@ func (Text4Shell) Run(ctx context.Context, env *engine.Env) error {
 	if env.Settings.OOB == nil {
 		return nil
 	}
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}

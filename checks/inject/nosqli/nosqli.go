@@ -55,7 +55,7 @@ func (Check) Meta() engine.Meta {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}

@@ -102,6 +102,9 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 		}
 		info.Landing = u
 	}
+	if u, err := url.Parse(in.adminLanding); err == nil && in.adminLanding != "" && strings.EqualFold(u.Host, env.Target.Host) {
+		info.AdminLanding = u
+	}
 	engine.Set(env.KB, facts.Session, info)
 	if guard := sessionGuard(ctx, env, acct, in); guard != nil {
 		env.HTTP.SetSessionGuard(guard)
@@ -403,10 +406,13 @@ func checkCandidate(ctx context.Context, env *engine.Env, in *signedIn, raw stri
 
 // signedIn is a session from signing in.
 type signedIn struct {
-	session  *httpx.Session
-	page     *url.URL // the sign-in page
-	cookies  []string // the session's cookie names
-	scripted bool
+	// adminLanding is the page signing in to the administration led to
+	// (Form.AdminURL), if it did.
+	adminLanding string
+	session      *httpx.Session
+	page         *url.URL // the sign-in page
+	cookies      []string // the session's cookie names
+	scripted     bool
 	// before is the browser's cookies on the sign-in page, before signing
 	// in (name to value), and landing the page signing in led to.
 	before  map[string]string
@@ -742,6 +748,12 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 
 	env.Log.Debug("signed in", "page", page.String(), "location", attempt.Location, "password_gone", attempt.PasswordGone,
 		"sign_in_shown", attempt.SignInShown, "form_again", attempt.FormAgain, "filled", strings.Join(attempt.Filled, " "))
+	// The administration's own sign-in (Joomla's /administrator/): the same
+	// credentials, its session's cookies beside the site's.
+	adminLanding := ""
+	if a := acct.Form; a != nil && a.AdminURL != "" {
+		adminLanding = signInAdmin(ctx, env, tab, a.AdminURL, user, password)
+	}
 	// The session: the browser's cookies for the target, and the bearer
 	// token the app's own requests carry (single-page apps keep it in
 	// storage, not cookies).
@@ -808,7 +820,8 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 	session := &httpx.Session{Cookie: cookie, Headers: headers, Secrets: secrets, SendsTo: sendsTo(env, acct, authHosts), BrowserHeld: true}
 	in := &signedIn{session: session, page: page, cookies: names,
 		scripted: fields.Scripted, before: cookieMap(beforeHeader), landing: attempt.Location, gets: gets, sameSite: sameSite,
-		codeSent: attempt.CodeSent, codeSource: codeFrom, emailedCode: emailed}
+		adminLanding: adminLanding,
+		codeSent:     attempt.CodeSent, codeSource: codeFrom, emailedCode: emailed}
 	for i, r := range attempt.Requests {
 		if r.Method != "GET" && cfg.Password != "" && (strings.Contains(r.Body, cfg.Password) ||
 			strings.Contains(r.Body, url.QueryEscape(cfg.Password))) {
@@ -1134,4 +1147,27 @@ func magicLinkSignIn(ctx context.Context, env *engine.Env, tab *browser.Tab, acc
 		return nil, "following the link emailed to " + email + " didn't start a session (an expired link, or not a sign-in link)"
 	}
 	return attempt, ""
+}
+
+// signInAdmin signs in on the administration's own sign-in page, after the
+// site's, and returns the page it led to, or "" when it didn't sign in.
+func signInAdmin(ctx context.Context, env *engine.Env, tab *browser.Tab, adminURL, user, password string) string {
+	u, err := env.Target.Parse(adminURL)
+	if err != nil || tab.Navigate(ctx, u.String()) != nil {
+		return ""
+	}
+	f, err := tab.FindLogin()
+	if err != nil || !f.Found || !f.Password {
+		// Already in: the site's session counts there too.
+		loc, _ := browser.Evaluate[string](tab, "location.href")
+		return loc
+	}
+	at, err := tab.SubmitLogin(ctx, user, password)
+	if err != nil || at == nil || !at.SignedIn() || rejected(at.Final()) {
+		env.Note("signing in to the administration at " + u.String() + " as " + user + " did not succeed; it was tested as the " +
+			"site's session sees it")
+		return ""
+	}
+	env.Log.Debug("signed in to the administration", "page", u.String(), "location", at.Location)
+	return at.Location
 }

@@ -1,0 +1,125 @@
+{
+  "app": "flarum",
+  "findings": [
+    {
+      "key": "auth.admin.no-session-revoke /u/{scan}",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.email-change.no-notification /settings",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.lockout.missing /",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.mfa.not-offered /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-notification /api/forgot",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.no-rate-limit /api/forgot",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.sessions-kept /api/forgot",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-not-revoked /api/forgot",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-race /reset",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.registration.unverified-sign-in /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.user-enum.registration /",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.files.config /.htaccess",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.files.config /web.config",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cache-control.cookie-cacheable /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cache-control.personal-cacheable /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.csp.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-frame-options.missing /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.x-powered-by.disclosure /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.internal-ip.no-host /",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "js.source-map /assets/forum.js.map",
+      "severity": "low",
+      "optional": false
+    }
+  ]
+}

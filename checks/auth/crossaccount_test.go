@@ -288,3 +288,21 @@ func (c crossRunAs) Run(ctx context.Context, env *engine.Env) error {
 	hits.emit(env)
 	return nil
 }
+
+// TestCarriesKey: a feed's link with its owner's key signs anyone in as
+// the owner; a link with a page number or a short value doesn't.
+func TestCarriesKey(t *testing.T) {
+	t.Parallel()
+	for link, want := range map[string]bool{
+		"/issues/2.atom?key=08234417888d6c748eb11c8839c5580239b00aba": true,
+		"/api/feed?access_token=eyJhbGciOiJIUzI1NiJ9.e30.abc":         true,
+		"/issues?page=2&per_page=25":                                  false,
+		"/search?key=abc":                                             false,
+		"/issues/2":                                                   false,
+	} {
+		u, _ := url.Parse("http://x" + link)
+		if got := carriesKey(u); got != want {
+			t.Errorf("%s: %v, want %v", link, got, want)
+		}
+	}
+}

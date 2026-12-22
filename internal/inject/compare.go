@@ -1,6 +1,7 @@
 package inject
 
 import (
+	"bytes"
 	"html"
 	"net/http"
 	"net/url"
@@ -593,3 +594,73 @@ var percentHex = regexp.MustCompile(`%[0-9A-F]{2}`)
 
 // lowerHex writes s's percent-encodings with lower-case hex digits.
 func lowerHex(s string) string { return percentHex.ReplaceAllStringFunc(s, strings.ToLower) }
+
+// Bounds on DiffLines.
+const (
+	maxDiffLines   = 20
+	maxDiffLineLen = 160
+)
+
+// DiffLines lists the lines that differ between a and b as a comparison
+// sees them (strip's values and their encodings removed, durations and
+// tokens masked): "- " a line only a has, "+ " one only b has. For a
+// finding's evidence (Evidence.Diff): what the comparison found, from the
+// whole answers.
+func DiffLines(a, b *httpx.Exchange, strip ...string) []string {
+	if a == nil || b == nil {
+		return nil
+	}
+	c := &Comparer{}
+	la, lb := c.ordered(a, strip), c.ordered(b, strip)
+	inA, inB := map[string]bool{}, map[string]bool{}
+	for _, l := range la {
+		inA[l] = true
+	}
+	for _, l := range lb {
+		inB[l] = true
+	}
+	var out []string
+	seen := map[string]bool{}
+	add := func(prefix, l string) {
+		if len(out) >= maxDiffLines || seen[prefix+l] {
+			return
+		}
+		seen[prefix+l] = true
+		if len(l) > maxDiffLineLen {
+			l = l[:maxDiffLineLen] + "…"
+		}
+		out = append(out, prefix+l)
+	}
+	for _, l := range la {
+		if !inB[l] {
+			add("- ", l)
+		}
+	}
+	for _, l := range lb {
+		if !inA[l] {
+			add("+ ", l)
+		}
+	}
+	return out
+}
+
+// LineSimilarity is the share of lines two bodies have in common (2·common /
+// total, as difflib's quick_ratio): 1 for the same lines in any order.
+func LineSimilarity(a, b []byte) float64 {
+	la, lb := bytes.Split(a, []byte("\n")), bytes.Split(b, []byte("\n"))
+	if len(la)+len(lb) == 0 {
+		return 1
+	}
+	count := map[string]int{}
+	for _, l := range lb {
+		count[string(bytes.TrimSpace(l))]++
+	}
+	common := 0
+	for _, l := range la {
+		if k := string(bytes.TrimSpace(l)); count[k] > 0 {
+			count[k]--
+			common++
+		}
+	}
+	return 2 * float64(common) / float64(len(la)+len(lb))
+}

@@ -625,6 +625,7 @@ func (r *soRun) finding(sd *soSeed, technique string, conf finding.Confidence, e
 		data["doubled_value"] = sd.balanced
 		data["doubled_status"] = strconv.Itoa(bal.Response.StatusCode)
 		ev.Related = append(ev.Related, bal.Exchange("The same page with the quotes doubled ("+sd.balanced+")"))
+		ev.Diff = inject.DiffLines(bal, ex, r.stripAll()...)
 	}
 	if first := r.firstOf(sd); first != nil {
 		ev.Related = append(ev.Related, first.Exchange("The submission that stored it"))

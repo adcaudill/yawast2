@@ -6019,66 +6019,6 @@
     ]
   },
   {
-    "id": "http.upload",
-    "name": "Unrestricted file upload",
-    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the processed copy (ImageMagick's CVE-2022-44268); and images whose processing runs sleep (ImageTragick, Ghostscript's sandbox escapes), timed.",
-    "phase": "active",
-    "intrusiveness": "intrusive",
-    "tags": [
-      "upload",
-      "forms"
-    ],
-    "rules": [
-      "http.upload.executed",
-      "http.upload.active-content",
-      "http.upload.anonymous",
-      "http.upload.metadata-kept",
-      "http.upload.image-file-read",
-      "http.upload.image-command",
-      "http.upload.image-fetch"
-    ]
-  },
-  {
-    "id": "http.upload-abuse",
-    "name": "Hostile uploads (zip slip, symlinks, bombs, floods, size)",
-    "description": "At --level dangerous, for test systems: uploads a ZIP with ../ entries (zip slip), one with a symlink to /etc/passwd, a decompression bomb, a 30,000x30,000-pixel PNG, and a 64 MiB file through each upload form, and reports what the site extracts, follows, or stores.",
-    "phase": "active",
-    "intrusiveness": "dangerous",
-    "tags": [
-      "upload",
-      "forms"
-    ],
-    "rules": [
-      "http.upload.zip-slip",
-      "http.upload.archive-symlink",
-      "http.upload.decompression-bomb",
-      "http.upload.pixel-flood",
-      "http.upload.size-unlimited"
-    ],
-    "after": [
-      "http.upload",
-      "http.upload-scan"
-    ]
-  },
-  {
-    "id": "http.upload-scan",
-    "name": "Uploads scanned for malware",
-    "description": "Uploads the EICAR anti-malware test file through each upload form, and reports one that serves it back unchanged (opt-in: anti-malware on the scanning machine or network may flag it).",
-    "phase": "active",
-    "intrusiveness": "intrusive",
-    "tags": [
-      "upload",
-      "forms"
-    ],
-    "rules": [
-      "http.upload.no-malware-scan"
-    ],
-    "opt_in": true,
-    "after": [
-      "http.upload"
-    ]
-  },
-  {
     "id": "http.websocket",
     "name": "Cross-site WebSocket hijacking",
     "description": "Finds the site's WebSockets (opened by pages in the browser, in scripts, and at usual paths) and opens each from other origins (random, null, look-alikes, subdomains, http://), with and without the browser's cookies, to find sockets another site's page can use as its visitor; and, on HTTPS sites, sockets that also open, or that the site's code opens, over unencrypted ws://. Sockets the site's pages open with a credential of their own (a token in the URL, the subprotocol, or the first message) are opened again without it and with a made-up one; credentials in socket URLs, and secret fields in what socket servers send, are reported.",
@@ -6613,22 +6553,6 @@
     ]
   },
   {
-    "id": "inject.xss.stored",
-    "name": "Stored cross-site scripting",
-    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
-    "phase": "active",
-    "intrusiveness": "intrusive",
-    "tags": [
-      "injection",
-      "xss",
-      "stored"
-    ],
-    "rules": [
-      "inject.xss.stored",
-      "inject.csv"
-    ]
-  },
-  {
     "id": "inject.xxe",
     "name": "XML external entities",
     "description": "Sends XML bodies (JSON bodies converted to XML, and parameters that hold XML documents) with an external entity that reads a system file, and XML bodies as MTOM with an XOP include of it, and reports requests whose responses contain the file (or, with --oob, whose parser fetches the entity).",
@@ -6758,6 +6682,82 @@
     ],
     "after": [
       "ssh.hostkeys"
+    ]
+  },
+  {
+    "id": "http.upload",
+    "name": "Unrestricted file upload",
+    "description": "Uploads an image holding a random marker through each upload form, finds where the site serves it, then HTML, SVG, and server pages (PHP, JSP, ASP.NET, SSI) under the extensions and content types filters miss, whose only server-side content is a comment: one that is stripped proves the server ran the file; and a PNG whose profile text names /etc/passwd, looked for in the processed copy (ImageMagick's CVE-2022-44268); and images whose processing runs sleep (ImageTragick, Ghostscript's sandbox escapes), timed.",
+    "phase": "write",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "upload",
+      "forms"
+    ],
+    "rules": [
+      "http.upload.executed",
+      "http.upload.active-content",
+      "http.upload.anonymous",
+      "http.upload.metadata-kept",
+      "http.upload.image-file-read",
+      "http.upload.image-command",
+      "http.upload.image-fetch"
+    ]
+  },
+  {
+    "id": "http.upload-abuse",
+    "name": "Hostile uploads (zip slip, symlinks, bombs, floods, size)",
+    "description": "At --level dangerous, for test systems: uploads a ZIP with ../ entries (zip slip), one with a symlink to /etc/passwd, a decompression bomb, a 30,000x30,000-pixel PNG, and a 64 MiB file through each upload form, and reports what the site extracts, follows, or stores.",
+    "phase": "write",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "upload",
+      "forms"
+    ],
+    "rules": [
+      "http.upload.zip-slip",
+      "http.upload.archive-symlink",
+      "http.upload.decompression-bomb",
+      "http.upload.pixel-flood",
+      "http.upload.size-unlimited"
+    ],
+    "after": [
+      "http.upload",
+      "http.upload-scan"
+    ]
+  },
+  {
+    "id": "http.upload-scan",
+    "name": "Uploads scanned for malware",
+    "description": "Uploads the EICAR anti-malware test file through each upload form, and reports one that serves it back unchanged (opt-in: anti-malware on the scanning machine or network may flag it).",
+    "phase": "write",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "upload",
+      "forms"
+    ],
+    "rules": [
+      "http.upload.no-malware-scan"
+    ],
+    "opt_in": true,
+    "after": [
+      "http.upload"
+    ]
+  },
+  {
+    "id": "inject.xss.stored",
+    "name": "Stored cross-site scripting",
+    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
+    "phase": "write",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "injection",
+      "xss",
+      "stored"
+    ],
+    "rules": [
+      "inject.xss.stored",
+      "inject.csv"
     ]
   },
   {

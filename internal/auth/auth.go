@@ -108,6 +108,12 @@ type Form struct {
 	// URL is the sign-in page (default: the target page, or a usual
 	// sign-in path).
 	URL string `yaml:"url,omitempty" json:"url,omitempty"`
+	// AdminURL is the administration's own sign-in page, where it has one
+	// apart from the site's (Joomla's /administrator/): after the site's,
+	// the scan signs in there too, with the same credentials, and both
+	// sessions' cookies go with its requests, so the administration is
+	// crawled and tested.
+	AdminURL string `yaml:"admin_url,omitempty" json:"admin_url,omitempty"`
 	// TOTP is the secret of the account's authenticator (base32, as the
 	// site shows it when setting one up, or the otpauth:// URI its QR code
 	// holds): when the site asks for a one-time code after the password,

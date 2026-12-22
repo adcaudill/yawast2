@@ -108,7 +108,7 @@ account and an API key, and keeps the results there. yawast is a program.
 
 | Capability | yawast | Burp DAST | Invicti | StackHawk | Bright | Escape | Snyk A&W | Next |
 |---|---|---|---|---|---|---|---|---|
-| Login form | ✅ found automatically; one page or two steps | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| Login form | ✅ found automatically; one page or two steps; a separate administration sign-in | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Recorded or scripted login (SSO) | ✅ Chrome Recorder recordings or YAML steps | ✅ also AI-recorded | ✅ | 🟡 scripts you write | ✅ | ✅ Playwright or AI | ✅ also AI | – |
 | TOTP | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | ✅ | – |
 | Passkeys | ✅ Chrome's virtual authenticator | ✅ | ❔ | ❔ | ❔ | ❔ | ❔ | – |

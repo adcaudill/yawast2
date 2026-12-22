@@ -37,7 +37,10 @@ const markPasswordChangeJS = `(() => { const vis = e => !!(e.offsetWidth || e.of
   // box) nor one drawn out of sight.
   const decoy = e => e.tabIndex < 0 || e.closest('[aria-hidden=true]') || /dummy|autofill|honeypot/i.test((e.name || '') + ' ' + (e.className || '')) ||
     e.getBoundingClientRect().width < 4 || e.getBoundingClientRect().height < 4;
-  const pws = Array.from(document.querySelectorAll('input[type=password]')).filter(e => vis(e) && !e.readOnly && !e.disabled && !decoy(e));
+  // A new password shown in the clear (WordPress's generated one, its
+  // "Hide" toggle on) is a password input all the same.
+  const pws = Array.from(document.querySelectorAll('input[type=password], input[type=text][autocomplete~=new-password]'))
+    .filter(e => vis(e) && !e.readOnly && !e.disabled && !decoy(e));
   const groups = new Map();
   for (const p of pws) {
     const scope = p.form || p.closest('section, fieldset, [role=dialog]') || document.body;
@@ -49,7 +52,9 @@ const markPasswordChangeJS = `(() => { const vis = e => !!(e.offsetWidth || e.of
   // sections, a device list to revoke, aren't this form's).
   const common = ps => { let a = ps[0].parentElement; while (a && !ps.every(p => a.contains(p))) a = a.parentElement; return a || document.body; };
   for (let [scope, ps] of groups) {
-    if (ps.length < 2 || ps.length > 3) continue;
+    // One input alone, when marked a new password (WordPress's profile,
+    // its field shown by "Set New Password"): a sign-in's is the current.
+    if ((ps.length < 2 && !(ps.length === 1 && /new-password/.test(ps[0].getAttribute('autocomplete') || ''))) || ps.length > 3) continue;
     if (scope === document.body) scope = common(ps);
     const text = (scope.innerText || '').toLowerCase();
     if (/sign ?up|register|create (an |your )?account/.test(text) && !/change|update|new password/.test(text)) continue;
@@ -66,8 +71,12 @@ const markPasswordChangeJS = `(() => { const vis = e => !!(e.offsetWidth || e.of
     if (cur) cur.setAttribute('data-yawast-pwc', 'current');
     news.forEach(e => e.setAttribute('data-yawast-pwc', 'new'));
     const label = b => ((b.textContent || '') + ' ' + (b.value || '')).replace(/\s+/g, ' ').trim();
-    const b = Array.from(scope.querySelectorAll('button, input[type=submit]')).filter(vis).find(b =>
-      /save|update|change|submit|set|apply|confirm/i.test(label(b)) && !/cancel|delet|remov|deactivat|close|sign ?out|log ?out/i.test(label(b)));
+    // Not the control that showed the form (WordPress's "Set New
+    // Password", a disclosure, already pressed); a submit button first.
+    const saves = Array.from(scope.querySelectorAll('button, input[type=submit]')).filter(vis).filter(b =>
+      /save|update|change|submit|set|apply|confirm/i.test(label(b)) && !/cancel|delet|remov|deactivat|close|sign ?out|log ?out/i.test(label(b)) &&
+      !b.hasAttribute('data-yawast-pressed') && b.getAttribute('aria-expanded') === null);
+    const b = saves.find(b => (b.type || '').toLowerCase() === 'submit') || saves[0];
     if (b) b.setAttribute('data-yawast', 'pwcsave');
     const others = ` + otherSessionsWords + `.test(scope.innerText || '');
     return JSON.stringify({found: true, current: !!cur, endsOthers: others});

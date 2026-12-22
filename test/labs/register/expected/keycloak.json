@@ -1,0 +1,95 @@
+{
+  "app": "keycloak",
+  "findings": [
+    {
+      "key": "auth.email-change.no-notification /realms/lab/account/",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "auth.lockout.missing /realms/lab/protocol/openid-connect/auth",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.oauth.par-not-required /realms/lab/.well-known/openid-configuration",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-change.missing /realms/lab/account/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "auth.password-reset.no-notification /realms/lab/login-actions/reset-credentials",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.no-rate-limit /realms/lab/login-actions/reset-credentials",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.sessions-kept /realms/lab/login-actions/reset-credentials",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.password-reset.token-not-revoked /realms/lab/login-actions/reset-credentials",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.user-enum.registration /realms/lab/login-actions/registration",
+      "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "http.cookies.httponly.missing /realms/lab/account/",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.cookies.samesite.none /realms/lab/account/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.cookies.secure.over-http /realms/lab/account/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.csp.no-reporting /realms/lab/account/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.csp.no-script-restriction /realms/lab/account/",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "http.headers.cross-origin-isolation.missing /realms/lab/account/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.headers.permissions-policy.missing /realms/lab/account/",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "http.security-txt.missing /.well-known/security.txt",
+      "severity": "info",
+      "optional": false
+    },
+    {
+      "key": "inject.dom.storage /realms/lab/account/",
+      "severity": "info",
+      "optional": false
+    }
+  ]
+}

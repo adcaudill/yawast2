@@ -66,8 +66,14 @@ const (
 	// they do there (second-order SQL injection), before PhaseActive's
 	// payloads, which forms store too, change those pages.
 	PhaseStore
-	// PhaseActive sends attack payloads to discovered injection points.
+	// PhaseActive sends attack payloads to discovered injection points:
+	// those that only read first, then those that write (EachPoint).
 	PhaseActive
+	// PhaseWrite stores content the site shows its visitors (stored XSS's
+	// markup, uploaded files), after PhaseActive's comparisons: content
+	// stored while another check compares a page that lists it (a new
+	// book in a sidebar) changes the page under the comparison.
+	PhaseWrite
 	// PhaseLoad sends probes meant to slow the server (regular expression
 	// denial of service), after every other active check: on a server that
 	// handles one request at a time, a slow response would delay the other
@@ -79,7 +85,7 @@ const (
 	PhaseFinal
 )
 
-var phaseNames = [...]string{"recon", "discovery", "analysis", "store", "active", "load", "final"}
+var phaseNames = [...]string{"recon", "discovery", "analysis", "store", "active", "write", "load", "final"}
 
 func (p Phase) String() string {
 	if p < 0 || int(p) >= len(phaseNames) {

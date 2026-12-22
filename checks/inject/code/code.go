@@ -200,7 +200,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			}
 		}
 	}
-	for _, p := range facts.InjectionPoints(env) {
+	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -553,8 +553,12 @@ func (t *tester) syntax(ctx context.Context, base *httpx.Exchange) *finding.Find
 			if err1 != nil || err2 != nil || err3 != nil || cmp.Same(bex, base, bad) || !cmp.Same(vex, base, valid) || !cmp.Same(b3, base) {
 				continue
 			}
-			return t.finding(l, c.name, "syntax", payloads[0], finding.ConfidenceFirm, last, "",
+			f := t.finding(l, c.name, "syntax", payloads[0], finding.ConfidenceFirm, last, "",
 				map[string]string{"payloads": strings.Join(payloads, " | ")})
+			if f != nil {
+				f.Evidence.Diff = inject.DiffLines(vex, bex, valid, bad)
+			}
+			return f
 		}
 	}
 	return nil

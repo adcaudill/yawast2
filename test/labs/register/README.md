@@ -381,6 +381,21 @@ site administrator (`role: admin`), registering two accounts of its own
 seed content (`seed`) and print the app's state (`snapshot`) to compare
 before and after a scan.
 
+### The regression harness
+
+`harness.py` runs these scans again and compares them with what was
+verified: `./harness.py run APP` (or `all`) starts the app, snapshots its
+data, scans it with `configs/APP.yaml`, snapshots again, and compares the
+report with `expected/APP.json`. It prints the expected findings that are
+missing (a regression), the findings not expected (to verify; a new high
+or critical fails the run), what the scan changed in the app's data, the
+requests and time, and the routes that refused requests. Findings are
+matched by rule and path, with IDs and the scan's own names generalized;
+those that come and go between runs (races, email limits) are marked
+optional. `./harness.py accept APP REPORT` records a verified report as the
+app's expected findings. Run `setup.sh` once first, and build yawast
+(`go build -o yawast ./cmd/yawast`, or `--yawast PATH`).
+
 ```yaml
 target: http://127.0.0.1:9028/
 auth:
