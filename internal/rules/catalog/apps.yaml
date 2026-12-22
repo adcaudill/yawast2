@@ -557,6 +557,26 @@ rules:
       - title: NVD - CVE-2018-6530
         url: https://nvd.nist.gov/vuln/detail/CVE-2018-6530
 
+  - id: app.dlink.cve-2019-16920
+    name: D-Link Router Ping Test Command Injection (CVE-2019-16920)
+    severity: critical
+    description: >-
+      apply_sec.cgi on D-Link's DIR-652, DIR-655, DIR-866L, DHP-1565 and
+      other routers needs no sign-in, and its ping test puts the address
+      it's given into a shell command: anyone who can reach the web
+      interface, or a page a user on its network opens, runs commands as
+      root (exploited). yawast had it compare the sum of two random
+      numbers with a right and a wrong answer.
+    remediation: >-
+      These models get no more updates, and D-Link has no fix: replace the
+      router. Until then, turn remote management off, and treat an exposed
+      device as compromised.
+    cwe: [78]
+    tags: [apps, dlink, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2019-16920
+        url: https://nvd.nist.gov/vuln/detail/CVE-2019-16920
+
   - id: app.dlink.cve-2019-17621
     name: D-Link Router UPnP Subscription Command Injection (CVE-2019-17621)
     severity: critical

@@ -167,3 +167,45 @@ func TestDLinkRouterSettings(t *testing.T) {
 		}
 	}
 }
+
+var dlinkTestPing = regexp.MustCompile(`^127\.0\.0\.1 >/dev/null\n\[ \$\(\((\d+)\+(\d+)\)\) = (\d+) \]&&ping -c 1 127\.0\.0\.1$`)
+
+// TestDLinkRouterPing: a ping test whose address a shell reads is reported;
+// one that always answers the same isn't.
+func TestDLinkRouterPing(t *testing.T) {
+	t.Parallel()
+	for name, answer := range map[string]func(m []string) bool{
+		"vulnerable": func(m []string) bool {
+			x, _ := strconv.Atoi(m[1])
+			y, _ := strconv.Atoi(m[2])
+			return m[3] == strconv.Itoa(x+y)
+		},
+		"alive":  func([]string) bool { return true },
+		"silent": func([]string) bool { return false },
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/":
+				fmt.Fprint(w, "<html><title>D-LINK CORPORATION, INC | WIRELESS ROUTER | LOGIN</title></html>")
+			case "/apply_sec.cgi":
+				m := dlinkTestPing.FindStringSubmatch(r.PostFormValue("ping_ipaddr"))
+				if m == nil || r.PostFormValue("action") != "ping_test" {
+					t.Errorf("address %q", r.PostFormValue("ping_ipaddr"))
+					return
+				}
+				if answer(m) {
+					fmt.Fprint(w, "ping: 127.0.0.1 is alive")
+				} else {
+					fmt.Fprint(w, "ping: 127.0.0.1 No response from host")
+				}
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, DLinkRouter{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleDLinkPing)) == 1; got != (name == "vulnerable") {
+			t.Errorf("%s: reported %v", name, got)
+		}
+	}
+}
