@@ -122,7 +122,7 @@ func (n *notFound) matches(ctx context.Context, ex *httpx.Exchange, dir, name, k
 	// mean...", a search for the word) differs in more than the name; one
 	// that is still nearly the same page is the not-found page, as
 	// yawast-ng judged (a similarity of 0.9).
-	return ex.Response.StatusCode == l.ex.Response.StatusCode && similarity(withoutName(ex.Body, name), l.ex.Body) >= softSimilarity
+	return ex.Response.StatusCode == l.ex.Response.StatusCode && inject.LineSimilarity(withoutName(ex.Body, name), l.ex.Body) >= softSimilarity
 }
 
 // softSimilarity is how alike a response and the not-found page must be
@@ -135,25 +135,4 @@ func withoutName(body []byte, name string) []byte {
 		return body
 	}
 	return bytes.ReplaceAll(body, []byte(name), nil)
-}
-
-// similarity is the share of lines two bodies have in common (2·common /
-// total, as difflib's quick_ratio): 1 for the same lines in any order.
-func similarity(a, b []byte) float64 {
-	la, lb := bytes.Split(a, []byte("\n")), bytes.Split(b, []byte("\n"))
-	if len(la)+len(lb) == 0 {
-		return 1
-	}
-	count := map[string]int{}
-	for _, l := range lb {
-		count[string(bytes.TrimSpace(l))]++
-	}
-	common := 0
-	for _, l := range la {
-		if k := string(bytes.TrimSpace(l)); count[k] > 0 {
-			count[k]--
-			common++
-		}
-	}
-	return 2 * float64(common) / float64(len(la)+len(lb))
 }

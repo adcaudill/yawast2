@@ -172,6 +172,10 @@ func withLast(p string, f func(string) string) string {
 
 // plainPath is a path the scan asked for as is: letters, digits, and the
 // usual punctuation; nothing a payload carries.
+// rootSimilarity is the share of lines an answer from the site's root
+// shares with the root's page, past which it is that page.
+const rootSimilarity = 0.9
+
 var plainPath = regexp.MustCompile(`^/[\w\-./~]*$`)
 
 func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
@@ -214,6 +218,13 @@ func (Forbidden) Run(ctx context.Context, env *engine.Env) error {
 				continue
 			}
 			if string(ex.Body) == string(t.Body) || (homeCmp != nil && homeCmp.Same(ex, home)) {
+				continue
+			}
+			// A header naming the path, sent to the site's root: the root's
+			// own page, changed meanwhile (BookStack's lists the latest
+			// activity, which the scan's other checks add to), isn't the
+			// refused one.
+			if b.path != nil && b.path(p) == "/" && home != nil && inject.LineSimilarity(ex.Body, home.Body) >= rootSimilarity {
 				continue
 			}
 			if b.replaces {

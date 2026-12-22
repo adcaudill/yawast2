@@ -1,6 +1,7 @@
 package inject
 
 import (
+	"bytes"
 	"html"
 	"net/http"
 	"net/url"
@@ -641,4 +642,25 @@ func DiffLines(a, b *httpx.Exchange, strip ...string) []string {
 		}
 	}
 	return out
+}
+
+// LineSimilarity is the share of lines two bodies have in common (2·common /
+// total, as difflib's quick_ratio): 1 for the same lines in any order.
+func LineSimilarity(a, b []byte) float64 {
+	la, lb := bytes.Split(a, []byte("\n")), bytes.Split(b, []byte("\n"))
+	if len(la)+len(lb) == 0 {
+		return 1
+	}
+	count := map[string]int{}
+	for _, l := range lb {
+		count[string(bytes.TrimSpace(l))]++
+	}
+	common := 0
+	for _, l := range la {
+		if k := string(bytes.TrimSpace(l)); count[k] > 0 {
+			count[k]--
+			common++
+		}
+	}
+	return 2 * float64(common) / float64(len(la)+len(lb))
 }

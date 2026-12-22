@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -345,5 +346,46 @@ func TestForbiddenHEAD(t *testing.T) {
 		if vulnerable && fs[0].Evidence.Data["technique"] != "HEAD method" {
 			t.Errorf("technique %q", fs[0].Evidence.Data["technique"])
 		}
+	}
+}
+
+// TestForbiddenRootChanging: a site whose home page lists the latest
+// activity, changed as the scan goes (BookStack's, while the scan's other
+// checks write), and that ignores X-Original-URL: the root's page, a few
+// lines different, is no bypass of a refused /.htaccess.
+func TestForbiddenRootChanging(t *testing.T) {
+	t.Parallel()
+	var n atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, ".htaccess") {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		if r.URL.Path != "/" {
+			http.NotFound(w, r)
+			return
+		}
+		// The first two alike (the check's own fetches of the root), then
+		// a new entry with each.
+		i := max(0, n.Add(1)-2)
+		var b strings.Builder
+		b.WriteString("<html><body><h1>Shelves</h1>\n")
+		for j := range 40 {
+			fmt.Fprintf(&b, "<p>A book about topic %d, with its description.</p>\n", j)
+		}
+		b.WriteString("<h2>Recent activity</h2>\n")
+		for j := range i + 1 {
+			fmt.Fprintf(&b, "<li>scan created <a href=\"/books/yw%d\">page yw%d</a></li>\n", i-j, i-j)
+			if j == 4 {
+				break
+			}
+		}
+		b.WriteString("</body></html>")
+		_, _ = w.Write([]byte(b.String()))
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, fetchPages{[]string{"/.htaccess"}}, Forbidden{})
+	for _, f := range enginetest.Find(rep, ruleForbiddenBypass) {
+		t.Errorf("the root's changing page reported as a bypass: %s %v", f.Location.URL, f.Evidence.Data)
 	}
 }
