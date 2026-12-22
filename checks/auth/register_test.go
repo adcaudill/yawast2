@@ -37,6 +37,10 @@ type signupApp struct {
 	orders  map[int]*appUser
 	nextID  int
 	signups int
+	// failFirst: the sign-ups the site fails, first, with an error of its
+	// own (Nextcloud's on SQLite under load), showing the form again.
+	failFirst int
+	failed    int
 }
 
 type appUser struct {
@@ -88,6 +92,14 @@ func newSignupApp(t *testing.T, box *imapmemserver.User, captcha bool) (*httptes
 			return
 		}
 		a.mu.Lock()
+		if a.failed < a.failFirst {
+			a.failed++
+			a.mu.Unlock()
+			// As Nextcloud's form, no word on it reads as a next step.
+			page(w, "<p>Unable to set user email: An exception occurred while executing a query: SQLSTATE[HY000]: General error: 5 database is locked</p>"+
+				strings.ReplaceAll(strings.ReplaceAll(signupForm, "Confirm password", "Repeat password"), "Create your account", "Sign up"))
+			return
+		}
 		a.nextID++
 		u := &appUser{name: f.Get("username"), email: f.Get("email"), password: f.Get("password"), order: a.nextID}
 		a.users[u.email], a.byName[u.name], a.orders[u.order] = u, u, u
@@ -217,6 +229,23 @@ func TestRegister(t *testing.T) {
 		if strings.Contains(fmt.Sprint(rep), a.Password()) {
 			t.Error("a registered account's password is in the report")
 		}
+	}
+}
+
+// A sign-up the site fails twice for a trouble of its own (a database
+// locked under the scan's load) is tried again, after a wait, and the
+// account is made.
+func TestRegisterServerTrouble(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	box, port := mailLab(t)
+	srv, app := newSignupApp(t, box, false)
+	app.failFirst = 2
+	accounts, rep := registerScan(t, srv.URL+"/", port, 1)
+	if len(accounts.Accounts) != 1 || app.signups != 1 || app.failed != 2 {
+		t.Fatalf("accounts %d, sign-ups %d, failed %d\nnotes: %s", len(accounts.Accounts), app.signups, app.failed, notes(rep))
 	}
 }
 

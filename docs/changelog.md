@@ -65,6 +65,7 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 **Signed-in scans**
 
+* A sign-up the site fails for a trouble of its own (a database locked under the scan's load) is tried again, later, as someone new: one such failure no longer leaves the account lifecycle untested.
 * `form.admin_url`: an administration with its own sign-in page (Joomla's `/administrator/`) is signed in to as well, with the same credentials, and crawled and tested.
 * The search for an account's settings opens menus and dialogs (an avatar's menu, a settings dialog's Security tab, "Edit" beside a password, WordPress's "Set New Password"), tries a product's own settings page (Joomla's profile editor), and tries the account's own tabs first: the password change, email change, and session tests reach Nextcloud, WordPress, and Joomla.
 * After signing in again, forms carry the new session's anti-forgery token: a site that signs out on a wrong token (OpenProject, Redmine) no longer drops the scan's session for good.

@@ -34,7 +34,7 @@
     {
       "key": "auth.user-enum.registration /apps/registration/",
       "severity": "medium",
-      "optional": true
+      "optional": false
     },
     {
       "key": "http.cookies.duplicate /",
@@ -75,6 +75,11 @@
       "key": "http.security-txt.expired /.well-known/security.txt",
       "severity": "low",
       "optional": false
+    },
+    {
+      "key": "inject.cookie.reflected /apps/files",
+      "severity": "low",
+      "optional": true
     },
     {
       "key": "js.source-map /apps/firstrunwizard/js/firstrunwizard-about.mjs.map",
