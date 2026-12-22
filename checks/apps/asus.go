@@ -16,7 +16,7 @@ import (
 func init() { engine.Register(ASUS{}) }
 
 const (
-	ruleASUSToken = "app.asus.cve-2021-32030"
+	ruleASUSSignIn = "app.asus.cve-2021-32030"
 	asusPage      = "/appGet.cgi"
 	asusQuery     = "hook=nvram_get(productid)"
 )
@@ -43,7 +43,7 @@ func (ASUS) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "asus", "device", "auth-bypass"},
-		Rules:         []string{ruleASUSToken},
+		Rules:         []string{ruleASUSSignIn},
 	}
 }
 
@@ -72,7 +72,7 @@ func (ASUS) Run(ctx context.Context, env *engine.Env) error {
 	ev.Data = map[string]string{"model": string(m[1]),
 		"shown": "with a session token that starts with a zero byte, the router answered as if signed in, with its model (" +
 			string(m[1]) + "); the same token without the zero byte was refused"}
-	env.Emit(finding.Finding{RuleID: ruleASUSToken, Confidence: finding.ConfidenceCertain,
+	env.Emit(finding.Finding{RuleID: ruleASUSSignIn, Confidence: finding.ConfidenceCertain,
 		Location: finding.Location{URL: env.Target.ResolveReference(&url.URL{Path: asusPage}).String(), Method: http.MethodGet,
 			Parameter: "asus_token", ParameterIn: "cookie"}, Evidence: ev})
 	return nil

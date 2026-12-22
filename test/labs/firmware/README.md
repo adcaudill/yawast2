@@ -21,10 +21,17 @@ each device is a virtual machine inside an ordinary container.
 | 11066 | `r8500` | NETGEAR R8500 1.0.2.26 | ARM | CVE-2016-6277, CVE-2017-5521: `apps.netgear` |
 | 11067 | `r8500-fixed` | NETGEAR R8500 1.0.2.100 | ARM | both fixed |
 | 11064 | `tew731br` | TRENDnet TEW-731BR (version 2) 2.01b01 | MIPS, big-endian | CVE-2015-1187: `apps.trendnet` |
-| 11065 | `tew731br-202` | TRENDnet TEW-731BR (version 2) 2.02b01 | MIPS, big-endian | fixed |
+| 11065 | `tew731br-202` | TRENDnet TEW-731BR (version 2) 2.02b01 | MIPS, big-endian | CVE-2015-1187 still, after a newline: the published payloads are refused |
 | 11059 | `vigor2960-144` | DrayTek Vigor2960 1.4.4 | ARM | CVE-2020-8515; CVE-2020-15415 at intrusive: `apps.draytek` |
 | 11060 | `vigor2960-151` | DrayTek Vigor2960 1.5.1 | ARM | CVE-2020-8515 fixed; CVE-2020-15415 isn't, though NVD says so |
 | 11061 | `ac15` | Tenda AC15 15.03.05.19 | ARM | CVE-2020-10987: `apps.tenda` |
+| 11080 | `ax21` | TP-Link Archer AX21 (V1.20) 200518 | ARM | CVE-2023-1389: `apps.tplink` at intrusive |
+| 11083 | `ax21-fixed` | TP-Link Archer AX21 (V1.20) 230426 | ARM | fixed |
+| 11081 | `wr841n-150104` | TP-Link TL-WR841N (V9) 150104 | MIPS, big-endian | CVE-2015-3035: `http.static-traversal` |
+| 11082 | `wr841n-150310` | TP-Link TL-WR841N (V9) 150310 | MIPS, big-endian | fixed |
+| 11084 | `gt-ac2900` | ASUS GT-AC2900 386.41793 | ARM | CVE-2021-32030: `apps.asus` |
+| 11085 | `gt-ac2900-fixed` | ASUS GT-AC2900 386.45956 | ARM | fixed |
+| 11086 | `dgn2200` | NETGEAR DGN2200 (V1) 1.0.0.50 | MIPS, big-endian | CVE-2017-6077, CVE-2017-6334: `apps.netgear`, signed in (`admin`, `password`) |
 
 ```sh
 python3 test/labs/firmware/validate.py        # or: validate.py dns320
@@ -38,14 +45,16 @@ memory (each device gets 256 MB, and QEMU takes its own). To keep one up:
 docker compose -f test/labs/firmware/compose.yaml up -d --build r7000
 ```
 
-The routers are up in seconds, a NAS within a minute. Built and run on an
+The routers are up in seconds, a NAS within a minute, the TL-WR841N in a
+minute and a half. Built and run on an
 arm64 host; the images are meant to build on amd64 too, untried. A device's
 console is its container's log. Nothing it writes is kept: restarting the
 container is a factory reset.
 
 The general checks were tried on each first, from the front page and from
-the vulnerable page itself. Only CVE-2019-16057 is in a form they reach; the
-others are in headers, paths, other ports, or pages nothing links to before
+the vulnerable page itself. CVE-2019-16057 is in a form they reach,
+CVE-2015-3035 is a traversal they try, and `inject.cmdi` finds CVE-2017-6077
+when started at the DGN2200's `/DIAG_diag.htm`; the others are in headers, paths, other ports, or pages nothing links to before
 signing in, and have checks of their own.
 
 ## How it works
@@ -85,6 +94,15 @@ What it took to get each of these running:
   seconds: `msg.c` takes the messages.
 * The Vigor2960's firmware is a UBIFS image, which `extract.py` reads, and
   its web interface is in a zip that its boot unpacks.
+* The TL-WR841N's web server waits on the flash and on a TFTP server: `tplink.c`
+  answers for the first and leaves the second out. It answers only requests
+  with its own address as `Referer`.
+* ASUS's programs need newer instructions than the other ARM devices' CPU has
+  (`CPU: max` in `compose.yaml`), and five refused tokens lock the sign-in for
+  five minutes.
+* The DGN2200 keeps its settings in memory that a driver shares: `dgn2200.c`
+  makes it. Its web server can crash under a scan; the device's script starts
+  it again.
 * Two files in the DIR-866L's image can't be unpacked. One is `libm`:
   `pow.c` has the functions its programs use.
 
@@ -115,6 +133,11 @@ What it took to get each of these running:
   driver's state. TRENDnet's TEW-731BR, on another chip, doesn't.
 * Broadcom's DSL routers: everything in the DSL-2750B (CVE-2016-20017)
   waits for a program that stops without `/dev/brcmboard`.
+* TRENDnet's devices with Realtek's SDK (CVE-2021-35395). Their web servers do
+  start, with the settings and pages from the firmware written to a file in
+  the flash's place, but neither gives access to the vulnerable forms: the
+  TEW-736RE only takes a form that a page of its own holds, and none holds
+  these, and the TEW-820AP (1.00B16) refused each one, signed in too.
 * Vulnerabilities in what isn't here: Wi-Fi, the switch, the flash, the
   vendor's kernel modules.
 * Firmware with no public download, or sold as a licensed virtual machine.

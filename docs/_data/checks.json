@@ -1949,6 +1949,22 @@
     ]
   },
   {
+    "id": "apps.asus",
+    "name": "ASUS router sign-in bypass (CVE-2021-32030)",
+    "description": "On ASUS routers, asks for the model's name with a session token that starts with a zero byte, as the ASUS app: the name in the answer, when another token is refused, means anyone is signed in as the administrator.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "asus",
+      "device",
+      "auth-bypass"
+    ],
+    "rules": [
+      "app.asus.cve-2021-32030"
+    ]
+  },
+  {
     "id": "apps.bitbucket",
     "name": "Atlassian Bitbucket archive argument injection (CVE-2022-36804)",
     "description": "On Bitbucket, asks a public repository's archive with a prefix that adds --exec=sleep n to git archive, timed: the answer delayed as asked is the finding.",
@@ -3490,8 +3506,8 @@
   },
   {
     "id": "apps.netgear",
-    "name": "NETGEAR router and access point command injection and password disclosure (CVE-2016-6277, CVE-2016-1555, CVE-2017-5521)",
-    "description": "On NETGEAR routers, has a command after /cgi-bin/; print the sum of two random numbers. On its access points, puts a sleep in the factory page's macAddress, timed, in a value that writes nothing to the device. Asks routers for the last page of the password recovery, with the number a refused sign-in gives.",
+    "name": "NETGEAR router and access point command injection and password disclosure (CVE-2016-6277, CVE-2016-1555, CVE-2017-5521, CVE-2017-6077, CVE-2017-6334)",
+    "description": "On NETGEAR routers, has a command after /cgi-bin/; print the sum of two random numbers. On its access points, puts a sleep in the factory page's macAddress, timed, in a value that writes nothing to the device. Asks routers for the last page of the password recovery, with the number a refused sign-in gives. Signed in to a DGN2200, puts a sleep in the diagnostics page's ping and DNS lookup, timed.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3504,7 +3520,9 @@
     "rules": [
       "app.netgear.cve-2016-6277",
       "app.netgear.cve-2016-1555",
-      "app.netgear.cve-2017-5521"
+      "app.netgear.cve-2017-5521",
+      "app.netgear.cve-2017-6077",
+      "app.netgear.cve-2017-6334"
     ]
   },
   {
@@ -4916,6 +4934,23 @@
           "11.0.0 - 11.0.10"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.tplink",
+    "name": "TP-Link Archer AX21 command injection (CVE-2023-1389)",
+    "description": "On TP-Link routers, sets the router's country, with no sign-in, to one with a sleep in it, timed: the answer delayed as asked is the finding. Nothing but sleep runs, and the country is set back after.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "apps",
+      "tplink",
+      "device",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.tplink.cve-2023-1389"
     ]
   },
   {
