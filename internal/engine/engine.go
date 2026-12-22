@@ -315,10 +315,18 @@ func (e *Env) BeginReads() (end func()) {
 	return func() { once.Do(e.reads.end) }
 }
 
+// maxReadWait is the longest AwaitReads waits: a check slow over its reads
+// (its route limited, its requests paused) doesn't hold every other
+// check's writes.
+var maxReadWait = time.Minute
+
 // AwaitReads waits until no check is sending requests that only read
-// (BeginReads), so the requests that write come after them.
+// (BeginReads), so the requests that write come after them; maxReadWait
+// at most.
 func (e *Env) AwaitReads(ctx context.Context) {
 	if e.reads != nil {
+		ctx, cancel := context.WithTimeout(ctx, maxReadWait)
+		defer cancel()
 		e.reads.wait(ctx)
 	}
 }

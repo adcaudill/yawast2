@@ -420,3 +420,34 @@ func TestThrottleRouteSerial(t *testing.T) {
 		t.Errorf("shelves after: %v", err)
 	}
 }
+
+// TestThrottleProbeLocalizes: the first refusal, from one endpoint, before
+// any other page answered (Nextcloud's settings/api/apps/media, with
+// Retry-After: 120), would pause every path; the site's root answers a
+// probe, so only that endpoint waits.
+func TestThrottleProbeLocalizes(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/settings/api/apps/media" {
+			w.Header().Set("Retry-After", "120")
+			http.Error(w, "Too Many Requests", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, _ := New(Options{})
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if _, err := c.Get(ctx, srv.URL+"/settings/api/apps/media"); !errors.Is(err, ErrThrottled) {
+		t.Fatalf("the limited endpoint: %v", err)
+	}
+	start := time.Now()
+	for range 5 {
+		if ex, err := c.Get(ctx, srv.URL+"/apps/files/"); err != nil || ex.Response.StatusCode != http.StatusOK {
+			t.Fatalf("another page: %v", err)
+		}
+	}
+	if took := time.Since(start); took > 2*time.Second {
+		t.Errorf("other pages waited %s for one endpoint's limit", took)
+	}
+}
