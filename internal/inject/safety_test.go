@@ -226,6 +226,15 @@ func TestPasswordChangeByAnyMethod(t *testing.T) {
 	if h := HazardOf("POST", mustParse(t, "https://example.com/account"), Signals{Names: []string{"user[password]", "user[password_confirmation]"}}); !h.Found() {
 		t.Error("a new password and its confirmation weren't held")
 	}
+	// A sign-in that sends the password twice (D-Link's DNS-320).
+	twice := Signals{Names: []string{"cmd", "username", "pwd", "pre_pwd"}, Values: map[string]string{"cmd": "login"}}
+	if h := HazardOf("POST", mustParse(t, "https://example.com/cgi-bin/login_mgr.cgi"), twice); h.Found() {
+		t.Errorf("a sign-in was held: %s", h)
+	}
+	twice.Values["cmd"] = "set_login"
+	if h := HazardOf("POST", mustParse(t, "https://example.com/cgi-bin/login_mgr.cgi"), twice); !h.Found() {
+		t.Error("two passwords with another action weren't held")
+	}
 }
 
 // TestFillSafeButton: Fill presses the first button that doesn't destroy

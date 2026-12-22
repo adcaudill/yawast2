@@ -333,48 +333,42 @@ Not listed:
     CVE-2023-33010, CVE-2024-11667; Zyxel Multiple Products's
     CVE-2020-29583.
   - *Routers, NAS, cameras, phones and other device firmware, reviewed
-    without a lab*: AMI MegaRAC SPx's CVE-2024-54085; ASUS RT-AX55 Routers's
-    CVE-2023-39780; ASUS Routers's CVE-2021-32030; Alcatel OmniPCX
-    Enterprise's CVE-2007-3010; Arcadyan Buffalo Firmware's CVE-2021-20090;
-    Crestron Multiple Products's CVE-2019-3929; D-Link DCS-2530L and
-    DCS-2670L Devices's CVE-2020-25078, CVE-2020-25079; D-Link DCS-930L
-    Devices's CVE-2016-11021; D-Link DIR-300 Router's CVE-2011-4723; D-Link
-    DIR-600 Router's CVE-2014-100005; D-Link DIR-605 Router's
-    CVE-2021-40655; D-Link DIR-610 Devices's CVE-2020-9377; D-Link DIR-645
-    Router's CVE-2015-2051; D-Link DIR-820 Router's CVE-2023-25280; D-Link
+    without a lab*: AMI MegaRAC SPx's CVE-2024-54085; ASUS RT-AX55
+    Routers's CVE-2023-39780; ASUS Routers's CVE-2021-32030; Alcatel
+    OmniPCX Enterprise's CVE-2007-3010; Arcadyan Buffalo Firmware's
+    CVE-2021-20090; Crestron Multiple Products's CVE-2019-3929; D-Link
+    DCS-2530L and DCS-2670L Devices's CVE-2020-25078, CVE-2020-25079;
+    D-Link DCS-930L Devices's CVE-2016-11021; D-Link DIR-300 Router's
+    CVE-2011-4723; D-Link DIR-600 Router's CVE-2014-100005; D-Link DIR-610
+    Devices's CVE-2020-9377; D-Link DIR-820 Router's CVE-2023-25280; D-Link
     DIR-820L's CVE-2022-26258; D-Link DIR-823X's CVE-2025-29635; D-Link
-    DIR-825 R1 Devices's CVE-2020-29557; D-Link DIR-859 Router's
-    CVE-2019-17621, CVE-2024-0769; D-Link DNR-322L's CVE-2022-40799; D-Link
-    DNS-320 Device's CVE-2020-25506; D-Link DNS-320 Storage Device's
-    CVE-2019-16057; D-Link DSL-2750B Devices's CVE-2016-20017; D-Link
-    DSL-2760U's CVE-2013-5223; D-Link DWL-2600AP Access Point's
-    CVE-2019-20500; D-Link Multiple NAS Devices's CVE-2024-3272,
-    CVE-2024-3273; D-Link Multiple Routers's CVE-2018-6530, CVE-2019-16920,
-    CVE-2021-45382; D-Link Routers's CVE-2022-37055; D-Link and TRENDnet
-    Multiple Devices's CVE-2015-1187; DD-WRT DD-WRT's CVE-2021-27137; Dahua
-    IP Camera Firmware's CVE-2021-33044, CVE-2021-33045; Danfoss AK-SM 800A
-    Series's CVE-2023-25914, CVE-2023-25915, CVE-2025-41450; Dasan Gigabit
-    Passive Optical Network (GPON) Routers's CVE-2018-10561, CVE-2018-10562;
-    Digiever DS-2105 Pro's CVE-2023-52163; DrayTek Multiple Vigor Routers's
-    CVE-2020-15415, CVE-2020-8515; DrayTek Vigor Routers's CVE-2024-12987;
-    DrayTek VigorConnect's CVE-2021-20123, CVE-2021-20124; Edimax IC-7100 IP
-    Camera's CVE-2025-1316; FXC AE1021, AE1021PE's CVE-2023-49897; GeoVision
-    Multiple Devices's CVE-2024-11120, CVE-2024-6047; Grandstream UCM6200's
-    CVE-2020-5722; Hikvision Multiple Products's CVE-2017-7921; Hikvision
-    Security cameras web server's CVE-2021-36260; InduSoft Web Studio's
-    CVE-2014-0780; Intel Active Management Technology (AMT), Small Business
-    Technology (SBT), and Standard Manageability's CVE-2017-5689; LG N1A1
-    NAS's CVE-2018-14839; Lantronix EDS5000's CVE-2025-67038; Mitel
+    DIR-825 R1 Devices's CVE-2020-29557; D-Link DNR-322L's CVE-2022-40799;
+    D-Link DSL-2750B Devices's CVE-2016-20017; D-Link DSL-2760U's
+    CVE-2013-5223; D-Link DWL-2600AP Access Point's CVE-2019-20500; D-Link
+    Multiple Routers's CVE-2021-45382; D-Link Routers's CVE-2022-37055;
+    D-Link and TRENDnet Multiple Devices's CVE-2015-1187; DD-WRT DD-WRT's
+    CVE-2021-27137; Dahua IP Camera Firmware's CVE-2021-33044,
+    CVE-2021-33045; Danfoss AK-SM 800A Series's CVE-2023-25914,
+    CVE-2023-25915, CVE-2025-41450; Dasan Gigabit Passive Optical Network
+    (GPON) Routers's CVE-2018-10561, CVE-2018-10562; Digiever DS-2105 Pro's
+    CVE-2023-52163; DrayTek Vigor Routers's CVE-2024-12987; DrayTek
+    VigorConnect's CVE-2021-20123, CVE-2021-20124; Edimax IC-7100 IP
+    Camera's CVE-2025-1316; FXC AE1021, AE1021PE's CVE-2023-49897;
+    GeoVision Multiple Devices's CVE-2024-11120, CVE-2024-6047; Grandstream
+    UCM6200's CVE-2020-5722; Hikvision Multiple Products's CVE-2017-7921;
+    Hikvision Security cameras web server's CVE-2021-36260; InduSoft Web
+    Studio's CVE-2014-0780; Intel Active Management Technology (AMT), Small
+    Business Technology (SBT), and Standard Manageability's CVE-2017-5689;
+    LG N1A1 NAS's CVE-2018-14839; Lantronix EDS5000's CVE-2025-67038; Mitel
     MiCollab's CVE-2024-41713, CVE-2024-55550, CVE-2026-133275,
     CVE-2026-133303, CVE-2026-133311, CVE-2026-133323, CVE-2026-133324,
     CVE-2026-146857, CVE-2026-146859, CVE-2026-146879, CVE-2026-146888,
     CVE-2026-155111, CVE-2026-155112; Mitel MiCollab and MiVoice's
-    CVE-2026-146868; Mitel MiVoice Connect's CVE-2022-29499, CVE-2022-40765,
-    CVE-2022-41223; NETGEAR DGN2200 Devices's CVE-2017-6334; NETGEAR
-    JGS516PE Devices's CVE-2020-26919; NETGEAR Multiple Devices's
-    CVE-2017-5521, CVE-2017-6862; NETGEAR Multiple Routers's CVE-2016-6277;
-    NETGEAR WNR2000v5 Router's CVE-2016-10174; NETGEAR Wireless Access Point
-    (WAP) Devices's CVE-2016-1555; NETGEAR Wireless Router DGN2200's
+    CVE-2026-146868; Mitel MiVoice Connect's CVE-2022-29499,
+    CVE-2022-40765, CVE-2022-41223; NETGEAR DGN2200 Devices's
+    CVE-2017-6334; NETGEAR JGS516PE Devices's CVE-2020-26919; NETGEAR
+    Multiple Devices's CVE-2017-5521, CVE-2017-6862; NETGEAR WNR2000v5
+    Router's CVE-2016-10174; NETGEAR Wireless Router DGN2200's
     CVE-2017-6077; NUUO NVRmini Devices's CVE-2018-14933; NUUO NVRmini2
     Devices's CVE-2022-23227; Netis WF2419 Devices's CVE-2019-19356; Nice
     Linear eMerge E3-Series's CVE-2019-7256; PTZOptics PT30X-SDI/NDI
@@ -386,20 +380,19 @@ Not listed:
     CVE-2020-2506; QNAP VioStor NVR's CVE-2023-47565; Realtek AP-Router
     SDK's CVE-2021-35395; Realtek Jungle Software Development Kit (SDK)'s
     CVE-2021-35394; Reolink Multiple IP Cameras's CVE-2019-11001; Reolink
-    RLC-410W IP Camera's CVE-2021-40407; Ruckus Wireless Multiple Products's
-    CVE-2023-25717; Sangoma Switchvox's CVE-2026-9586; Schneider Electric
-    U.motion Builder's CVE-2018-7841; Sierra Wireless AirLink ALEOS's
-    CVE-2018-4063; Smartbedded Meteobridge's CVE-2025-4008; SolarView
-    Compact's CVE-2022-29303; Sumavision Enhanced Multimedia Router (EMR)'s
-    CVE-2020-10181; Sunhillo SureLine's CVE-2021-36380; Synology DiskStation
-    Manager (DSM)'s CVE-2024-10441; TP-Link Archer AX21's CVE-2023-1389;
-    TP-Link Multiple Archer Devices's CVE-2015-3035; TP-Link Multiple
-    Routers's CVE-2023-33538, CVE-2025-9377; TP-Link TL-WA855RE's
-    CVE-2020-24363; TP-Link TL-WR841N's CVE-2023-50224; TVT NVMS-1000's
-    CVE-2019-20085; Tenda AC11 Router's CVE-2021-31755; Tenda AC1900 Router
-    AC15 Model's CVE-2020-10987; Tenda AC7, AC9, and AC10 Routers's
-    CVE-2018-14558; TerraMaster TerraMaster OS's CVE-2022-24990; Trihedral
-    VTScada (formerly VTS)'s CVE-2016-4523; Ubiquiti AirOS's CVE-2010-5330;
+    RLC-410W IP Camera's CVE-2021-40407; Ruckus Wireless Multiple
+    Products's CVE-2023-25717; Sangoma Switchvox's CVE-2026-9586; Schneider
+    Electric U.motion Builder's CVE-2018-7841; Sierra Wireless AirLink
+    ALEOS's CVE-2018-4063; Smartbedded Meteobridge's CVE-2025-4008;
+    SolarView Compact's CVE-2022-29303; Sumavision Enhanced Multimedia
+    Router (EMR)'s CVE-2020-10181; Sunhillo SureLine's CVE-2021-36380;
+    Synology DiskStation Manager (DSM)'s CVE-2024-10441; TP-Link Archer
+    AX21's CVE-2023-1389; TP-Link Multiple Archer Devices's CVE-2015-3035;
+    TP-Link Multiple Routers's CVE-2023-33538, CVE-2025-9377; TP-Link
+    TL-WA855RE's CVE-2020-24363; TP-Link TL-WR841N's CVE-2023-50224; TVT
+    NVMS-1000's CVE-2019-20085; Tenda AC11 Router's CVE-2021-31755;
+    TerraMaster TerraMaster OS's CVE-2022-24990; Trihedral VTScada
+    (formerly VTS)'s CVE-2016-4523; Ubiquiti AirOS's CVE-2010-5330;
     Ubiquiti UniFi OS's CVE-2026-34908, CVE-2026-34909, CVE-2026-34910;
     Unraid Unraid's CVE-2020-5847, CVE-2020-5849; Yealink Device
     Management's CVE-2021-27561; ZKTeco BioTime's CVE-2023-38950; Zyxel DSL
@@ -407,6 +400,13 @@ Not listed:
     CVE-2017-6884; Zyxel GS1900 Series Switches's CVE-2026-7273; Zyxel
     Multiple Network-Attached Storage (NAS) Devices's CVE-2020-9054,
     CVE-2023-27992; Zyxel P660HN-T1A Routers's CVE-2017-18368.
+    Some of these can be tested after all: `test/labs/firmware` boots
+    vendors' own firmware in QEMU, and those detected are in the
+    Applications table. Tried there and not reproduced: DrayTek's
+    CVE-2024-12987 (the affected firmware's download is encrypted) and
+    D-Link's CVE-2015-1187 and CVE-2021-45382 (the DIR-836L's management
+    program crashes without its Wi-Fi driver). Its README covers adding
+    devices, and what can't run.
   - *Windows-only server software, reviewed without a lab (the labs run
     Linux containers)*: Arcserve Unified Data Protection (UDP)'s
     CVE-2015-4068; BQE BillQuick Web Suite's CVE-2021-42258; Checkbox
@@ -1060,6 +1060,21 @@ adds its row.
 | Thunderdome | CVE-2021-41232 | LDAP injection in the sign-in (wildcard name) | `inject.ldap` | `auth.ldap-login`, safe | Generic, validated (1.16.2) |
 | Moonraker | CVE-2026-24130 | LDAP injection in the sign-in | `inject.ldap` | `inject.ldap`, safe | Generic, validated (0.9.3) |
 | SAML libraries (python-saml, ruby-saml, and others) | CVE-2017-11427 and its family | NameID read only up to a comment | `auth.saml.comment-truncation` | `auth.saml`, intrusive | Weakness |
+| D-Link routers | CVE-2015-2051 | HNAP's `SOAPAction` header runs in a shell (a delay) | `app.dlink.cve-2015-2051` | `apps.dlink-router`, safe | Probe, validated (DIR-645 1.04B12; 1.05B01 fixed) |
+| D-Link routers | CVE-2018-6530 | `soap.cgi`'s `service` runs in a shell, on the UPnP port (a delay) | `app.dlink.cve-2018-6530` | `apps.dlink-router`, safe | Probe, validated (DIR-868L 1.12B04) |
+| D-Link routers | CVE-2019-17621 | `gena.cgi`'s `service` runs in a shell on SUBSCRIBE, on the UPnP port (a delay) | `app.dlink.cve-2019-17621` | `apps.dlink-router`, safe | Probe, validated (DIR-868L 1.12B04) |
+| D-Link routers | CVE-2019-16920 | `apply_sec.cgi`'s ping test runs its address in a shell (the page's "is alive" follows whether a sum is right) | `app.dlink.cve-2019-16920` | `apps.dlink-router`, safe | Probe, validated (DIR-866L 1.03B04) |
+| D-Link routers | CVE-2021-40655 | `getcfg.php` answers the configuration to `AUTHORIZED_GROUP=1` (reads the clock; the accounts are in the same reach) | `app.dlink.cve-2021-40655` | `apps.dlink-router`, safe | Probe, validated (DIR-645 1.04B12 and 1.05B01, DIR-868L 1.12B04) |
+| D-Link routers | CVE-2024-0769 | `hedwig.cgi` reads configuration files outside its directory (the clock's) | `app.dlink.cve-2024-0769` | `apps.dlink-router`, safe | Probe, validated (DIR-645 1.04B12 and 1.05B01, DIR-868L 1.12B04) |
+| D-Link NAS | CVE-2019-16057 | `login_mgr.cgi`'s `port` runs in a shell (time-based, from the sign-in form) | `inject.cmdi` | `inject.cmdi`, intrusive | Generic, validated (DNS-320 2.05B08) |
+| D-Link NAS | CVE-2020-25506 | `system_mgr.cgi` answers without a session (tentative at safe), and its time server runs in a shell (intrusive: the page answers early when a sum is right; the setting put back) | `app.dlink.cve-2020-25506` | `apps.dlink-nas`, safe and intrusive | Probe, validated (DNS-320 2.00; 2.05B08 wants a session) |
+| D-Link NAS | CVE-2024-3272 | `nas_sharing.cgi` lets the system account `messagebus` in without a password (an account that doesn't exist is refused) | `app.dlink.cve-2024-3272` | `apps.dlink-nas`, safe | Probe, validated (DNS-320L 1.11B01) |
+| D-Link NAS | CVE-2024-3273 | `nas_sharing.cgi`'s `system` runs a command (`expr` adds two numbers) | `app.dlink.cve-2024-3273` | `apps.dlink-nas`, safe | Probe, validated (DNS-320L 1.11B01) |
+| DrayTek Vigor | CVE-2020-8515 | The sign-in's `keyPath` runs in a shell (`expr` subtracts two numbers) | `app.draytek.cve-2020-8515` | `apps.draytek`, safe | Probe, validated (Vigor2960 1.4.4; 1.5.1 fixed) |
+| DrayTek Vigor | CVE-2020-15415 | An uploaded file's name runs in a shell in `cvmcfgupload` (`expr`; one byte may stay on the device). NVD has it fixed in 1.5.1, where it still runs | `app.draytek.cve-2020-15415` | `apps.draytek`, intrusive | Probe, validated (Vigor2960 1.4.4, 1.5.1) |
+| NETGEAR routers | CVE-2016-6277 | The path after `/cgi-bin/;` runs in a shell (`printf` of a sum) | `app.netgear.cve-2016-6277` | `apps.netgear`, safe | Probe, validated (R7000 1.0.7.2) |
+| NETGEAR access points | CVE-2016-1555 | `boardDataWW.php`'s `macAddress` runs in a shell (a delay) | `app.netgear.cve-2016-1555` | `apps.netgear`, safe | Probe, validated (WNAP320 2.0.3; 3.0.5.0 fixed) |
+| Tenda routers | CVE-2020-10987, CVE-2018-14558 | `/goform/setUsbUnload`'s `deviceName` runs in a shell (a delay). The second is the same page on the AC7, AC9 and AC10, not run on those | `app.tenda.cve-2020-10987` | `apps.tenda`, safe | Probe, validated (AC15 15.03.05.19) |
 
 ## TLS
 
