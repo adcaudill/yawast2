@@ -399,14 +399,15 @@ Not listed:
     CVE-2016-20017 (the DSL-2750B's web server needs its board's driver) and
     CVE-2016-11021 (the DCS-930L's oldest download, 1.16, no longer has the
     page), and Realtek's CVE-2021-35395 (TRENDnet's TEW-736RE and TEW-820AP
-    have its forms, but refuse them, as no page of theirs uses them). Looked
-    into and left out: TP-Link's CVE-2020-24363 (the only proof is a factory
-    reset), CVE-2023-50224 (how its request looks isn't published),
-    CVE-2023-33538 and CVE-2025-9377 (signed in, and they overwrite the Wi-Fi
-    and parental control settings), and NETGEAR's CVE-2016-10174 (a memory
-    overflow); no affected firmware could be downloaded for D-Link's
-    CVE-2020-9377, or Zyxel's NAS CVE-2020-9054 and CVE-2023-27992. Its README
-    covers adding devices, and what can't run.
+    have its forms, but refuse them: the first takes only forms that its own
+    pages hold, the second refused them signed in too). Looked into and left
+    out: TP-Link's CVE-2020-24363 (the only proof is a factory reset),
+    CVE-2023-50224 (how its request looks isn't published), CVE-2023-33538 and
+    CVE-2025-9377 (signed in, and they overwrite the Wi-Fi and parental
+    control settings), and NETGEAR's CVE-2016-10174 (a memory overflow); no
+    affected firmware could be downloaded for D-Link's CVE-2020-9377, or
+    Zyxel's NAS CVE-2020-9054 and CVE-2023-27992. The lab's README covers
+    adding devices, and what can't run.
   - *Windows-only server software, reviewed without a lab (the labs run
     Linux containers)*: Arcserve Unified Data Protection (UDP)'s
     CVE-2015-4068; BQE BillQuick Web Suite's CVE-2021-42258; Checkbox
