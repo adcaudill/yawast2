@@ -3490,8 +3490,8 @@
   },
   {
     "id": "apps.netgear",
-    "name": "NETGEAR router and access point command injection (CVE-2016-6277, CVE-2016-1555)",
-    "description": "On NETGEAR routers, has a command after /cgi-bin/; print the sum of two random numbers. On its access points, puts a sleep in the factory page's macAddress, timed, in a value that writes nothing to the device.",
+    "name": "NETGEAR router and access point command injection and password disclosure (CVE-2016-6277, CVE-2016-1555, CVE-2017-5521)",
+    "description": "On NETGEAR routers, has a command after /cgi-bin/; print the sum of two random numbers. On its access points, puts a sleep in the factory page's macAddress, timed, in a value that writes nothing to the device. Asks routers for the last page of the password recovery, with the number a refused sign-in gives.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -3503,7 +3503,8 @@
     ],
     "rules": [
       "app.netgear.cve-2016-6277",
-      "app.netgear.cve-2016-1555"
+      "app.netgear.cve-2016-1555",
+      "app.netgear.cve-2017-5521"
     ]
   },
   {
@@ -4918,6 +4919,44 @@
     ]
   },
   {
+    "id": "apps.trendnet",
+    "name": "TRENDnet and D-Link ping command injection (CVE-2015-1187)",
+    "description": "On TRENDnet and D-Link routers whose settings pages are .ccp, has the ping page, which asks for no sign-in, ping an address that a shell has to work out: the router's own, and one nothing has.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "trendnet",
+      "dlink",
+      "device",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.trendnet.cve-2015-1187"
+    ]
+  },
+  {
+    "id": "apps.unifi-os",
+    "name": "UniFi OS sign-in bypass and command injection (CVE-2026-34908, CVE-2026-34909, CVE-2026-34910)",
+    "description": "On Ubiquiti's UniFi OS, asks for the package update page with no package through a path that needs no sign-in, compared with asking plainly, and puts a sleep in the package's name, timed.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "ubiquiti",
+      "unifi",
+      "device",
+      "auth-bypass",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.unifi-os.cve-2026-34908",
+      "app.unifi-os.cve-2026-34910"
+    ]
+  },
+  {
     "id": "apps.unomi",
     "name": "Apache Unomi MVEL expression injection (CVE-2020-13942)",
     "description": "On Unomi (/context.json), sends a condition whose parameter is script::Thread.sleep(n): the answer delayed as asked (confirmed with a control and the delay doubled) means anyone runs code on it. One visitor's profile and session are stored.",
@@ -4932,6 +4971,43 @@
     ],
     "rules": [
       "app.unomi.cve-2020-13942"
+    ]
+  },
+  {
+    "id": "apps.unraid",
+    "name": "Unraid sign-in bypass and code execution (CVE-2020-5849, CVE-2020-5847)",
+    "description": "On Unraid, asks for a console page through the path of an image open to everyone, and has it print the sum of two random numbers with PHP given in the query.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "unraid",
+      "nas",
+      "device",
+      "auth-bypass",
+      "rce"
+    ],
+    "rules": [
+      "app.unraid.cve-2020-5849",
+      "app.unraid.cve-2020-5847"
+    ]
+  },
+  {
+    "id": "apps.vigorconnect",
+    "name": "DrayTek VigorConnect file read (CVE-2021-20123, CVE-2021-20124)",
+    "description": "On DrayTek VigorConnect, asks its two file download pages for /etc/passwd or win.ini through ../ segments: the file in the answer means anyone reads any file.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "draytek",
+      "vigorconnect",
+      "traversal",
+      "lfi"
+    ],
+    "rules": [
+      "app.vigorconnect.cve-2021-20123",
+      "app.vigorconnect.cve-2021-20124"
     ]
   },
   {

@@ -10,7 +10,7 @@ import http.client, json, os, pathlib, subprocess, sys, tempfile, time
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 COMPOSE = ["docker", "compose", "-f", str(HERE / "compose.yaml")]
-CHECKS = "recon.root,discovery.crawl,apps.dlink-router,apps.dlink-nas,apps.netgear,apps.draytek,apps.tenda"
+CHECKS = "recon.root,discovery.crawl,apps.dlink-router,apps.dlink-nas,apps.netgear,apps.draytek,apps.tenda,apps.trendnet"
 
 # service, port, the rules expected, checks besides the above
 DEVICES = [
@@ -25,6 +25,10 @@ DEVICES = [
     ("wnap320-203", 11054, {"app.netgear.cve-2016-1555"}, ""),
     ("wnap320-305", 11055, set(), ""),
     ("r7000", 11057, {"app.netgear.cve-2016-6277"}, ""),
+    ("r8500", 11066, {"app.netgear.cve-2016-6277", "app.netgear.cve-2017-5521"}, ""),
+    ("r8500-fixed", 11067, set(), ""),
+    ("tew731br", 11064, {"app.trendnet.cve-2015-1187"}, ""),
+    ("tew731br-202", 11065, set(), ""),
     ("vigor2960-144", 11059, {"app.draytek.cve-2020-8515", "app.draytek.cve-2020-15415"}, ""),
     ("vigor2960-151", 11060, {"app.draytek.cve-2020-15415"}, ""),
     ("ac15", 11061, {"app.tenda.cve-2020-10987"}, ""),
@@ -52,7 +56,7 @@ def scan(yawast, port, extra, out):
                     "--max-time", "100s", "--format", "json", "--output", out], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     with open(out) as f:
         found = {x["rule_id"] for x in json.load(f)["findings"]}
-    return {r for r in found if r.startswith(("app.dlink.", "app.netgear.", "app.draytek.", "app.tenda.", "inject.cmdi"))}
+    return {r for r in found if r.startswith(("app.dlink.", "app.netgear.", "app.draytek.", "app.tenda.", "app.trendnet.", "inject.cmdi"))}
 
 
 def main():

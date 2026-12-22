@@ -156,3 +156,47 @@ services:
         FIRMWARE: https://support.dlink.com/resource/PRODUCTS/DIR-866L/REVA/DIR-866L_REVA_FIRMWARE_v1.03B04.zip
         SHA256: 89a7a2a2c1139d4a220d5e2eea378b5d57915ec0b381155947cf911710ea9ed4
     ports: ["127.0.0.1:11062:8080"]
+  tew731br: # CVE-2015-1187
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: tew731br
+        ARCH: mips
+        GUEST: 192.168.10.1
+        FIRMWARE: https://downloads.trendnet.com/TEW-731BR_V2/firmware/FW_TEW-731BR_v1(2.01b01).zip
+        SHA256: b7d82fda246f9339476190c924ad353ccc3c6154c0a782e4d01fddfe082215b8
+    ports: ["127.0.0.1:11064:8080"]
+  tew731br-202: # CVE-2015-1187 fixed
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: tew731br
+        ARCH: mips
+        GUEST: 192.168.10.1
+        FIRMWARE: https://downloads.trendnet.com/TEW-731BR_V2/firmware/FW_TEW-731BR_v2(2.02b01).zip
+        SHA256: fb26ce7b14d1e93d86e83cded0e904b0e917a1abcc38d6cbe9a1c88f9ba2d9a0
+    ports: ["127.0.0.1:11065:8080"]
+  r8500: # CVE-2017-5521
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: r7000
+        ARCH: arm
+        GUEST: 192.168.1.1
+        FIRMWARE: https://www.downloads.netgear.com/files/GDC/R8500/R8500-V1.0.2.26_1.0.41.zip
+        SHA256: c507d02b870f3ccb2fbac9e3cd605586a88a9befd92364d63e632690b6fd29c3
+    ports: ["127.0.0.1:11066:8080"]
+  r8500-fixed: # CVE-2017-5521 fixed
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: r7000
+        ARCH: arm
+        GUEST: 192.168.1.1
+        FIRMWARE: https://www.downloads.netgear.com/files/GDC/R8500/R8500-V1.0.2.100_1.0.82.zip
+        SHA256: 5c4d6c56fbe82b7d812744a8ea10a26a65c9115ba97b9da9a5ea2dc4673e378a
+    ports: ["127.0.0.1:11067:8080"]

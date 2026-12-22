@@ -1,0 +1,8 @@
+# See README.md.
+services:
+  affected:
+    build: {context: ., args: {VERSION: 6.8.0, SHA256: 78390292d50db7fa6a58e0a98d60ae43ae5f2f5e5fdcd1cc43612f477bef3975}}
+    ports: ["127.0.0.1:11074:80"]
+  fixed:
+    build: {context: ., args: {VERSION: 6.8.1, SHA256: 772c113b4ba5ab98b5e566d182084af6d6c8fe33efea825b566b8f7e4e7f180a}}
+    ports: ["127.0.0.1:11075:80"]

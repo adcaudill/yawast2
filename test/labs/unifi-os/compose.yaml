@@ -1,0 +1,27 @@
+# See README.md. load.sh makes the images from Ubiquiti's installers.
+x-uos: &uos
+  # systemd wants a control group it can write to: its own, not the host's.
+  entrypoint: ["sh", "-c", "mount -o remount,rw /sys/fs/cgroup; exec /root/uos-entrypoint.sh"]
+  tty: true
+  cgroup: private
+  cap_add: [SYS_ADMIN, NET_ADMIN, NET_RAW]
+  security_opt: ["apparmor=unconfined", "seccomp=unconfined"]
+  tmpfs: ["/run:exec", "/run/lock", "/tmp:exec"]
+  dns: [127.0.0.1] # it calls home
+services:
+  affected: # 5.0.6
+    <<: *uos
+    image: uosserver:0.0.54
+    environment: &env
+      container: docker
+      UOS_SERVER_VERSION: 5.0.6
+      FIRMWARE_PLATFORM: linux-arm64
+      UOS_UUID: 1b671a64-40d5-5e1c-99b0-da01ff1f3341 # version 5: the Network application takes no other
+    ports: ["127.0.0.1:11070:443"]
+  fixed: # 5.0.8
+    <<: *uos
+    image: uosserver:0.0.56
+    environment:
+      <<: *env
+      UOS_SERVER_VERSION: 5.0.8
+    ports: ["127.0.0.1:11071:443"]
