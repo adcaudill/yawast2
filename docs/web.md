@@ -135,7 +135,7 @@ Each account has one sign-in method, credentials sent with every request, or bot
 
 | Key | Sends |
 |---|---|
-| `form: {user, password, url, totp, passkey}` | Signs in on the site's form in the browser, and sends the session it gets; `totp` enters the authenticator's code when the site asks for one, and `passkey` answers a request for a security key after the password |
+| `form: {user, password, url, totp, passkey, admin_url}` | Signs in on the site's form in the browser, and sends the session it gets; `totp` enters the authenticator's code when the site asks for one, and `passkey` answers a request for a security key after the password; `admin_url` is the administration's own sign-in page, where it has one apart from the site's (Joomla's `/administrator/`): the scan signs in there too, with the same credentials, and crawls and tests the administration |
 | `script: {recording, steps, user, password, totp}` | Replays a sign-in in the browser: a Chrome DevTools Recorder recording, or steps you write, for single sign-on, extra fields, or consent pages |
 | `passkey: {credential, user, url}` | Signs in with a passkey in the browser: the site's "sign in with a passkey" button, or its username step and then the passkey |
 | `basic: {user, password}` | HTTP Basic credentials |

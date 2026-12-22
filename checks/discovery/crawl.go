@@ -162,12 +162,19 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	if s, ok := engine.Get(env.KB, facts.Session); ok && s.Landing != nil {
 		env.Log.Debug("crawling from where signing in led", "url", s.Landing.String(), "under_target", facts.UnderTarget(env, s.Landing))
 	}
-	if s, ok := engine.Get(env.KB, facts.Session); ok && s.Landing != nil && facts.UnderTarget(env, s.Landing) {
-		u := *s.Landing
-		u.Fragment, u.RawFragment = "", ""
-		if k := normalize(&u); !visited[k] {
-			visited[k] = true
-			queue = append([]item{{u: &u, depth: 0}}, queue...)
+	if s, ok := engine.Get(env.KB, facts.Session); ok {
+		// Where signing in led, and where signing in to the administration
+		// did (its own sign-in: Joomla's /administrator/).
+		for _, l := range []*url.URL{s.AdminLanding, s.Landing} {
+			if l == nil || !facts.UnderTarget(env, l) {
+				continue
+			}
+			u := *l
+			u.Fragment, u.RawFragment = "", ""
+			if k := normalize(&u); !visited[k] {
+				visited[k] = true
+				queue = append([]item{{u: &u, depth: 0}}, queue...)
+			}
 		}
 	}
 	queue = seed(env, queue, visited, points, maxPages)

@@ -247,6 +247,9 @@ type SessionInfo struct {
 	// Landing is the page signing in led to (where the app starts: the
 	// target itself may be a 404 once signed in, as WebGoat's /WebGoat/ is).
 	Landing *url.URL
+	// AdminLanding is the page signing in to the administration led to,
+	// where it has its own sign-in (auth.Form.AdminURL).
+	AdminLanding *url.URL
 	// SameSite is each session cookie's SameSite attribute, as the browser
 	// holds it ("" when the cookie has none: a script's document.cookie
 	// sets none, and no Set-Cookie header shows it).
