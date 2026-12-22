@@ -131,6 +131,9 @@ var ObservationKinds = map[string]string{
 		"forms, points, api_requests, scripted_logins).",
 	"api.requests": "Requests the site's scripts made while rendered in a browser (XHR, fetch). Subject: the target; " +
 		"Items: method, URL, and content type.",
+	"api.script-calls": "API calls the site's scripts make, read from their code (each call's method and path, with {p} for a value " +
+		"the code fills in at run time). Subject: the target; Value: how many, and how many were fetched; Items: method and path, " +
+		"with the status of those fetched (GETs only); Data: scripts, calls, probed, fetched.",
 	"auth.oauth": "The OAuth 2.0 or OpenID Connect flows the site uses: the authorization endpoints, client IDs, and redirect URIs " +
 		"seen in its pages and sign-in redirects, and the providers' metadata documents.",
 	"auth.registered": "The scan registered accounts of its own on the site (the auth section's register), which remain there. " +

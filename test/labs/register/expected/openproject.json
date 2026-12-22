@@ -17,6 +17,11 @@
       "optional": false
     },
     {
+      "key": "auth.lockout.missing /login",
+      "severity": "medium",
+      "optional": true
+    },
+    {
       "key": "auth.password-change.common-accepted /my/password",
       "severity": "medium",
       "optional": false

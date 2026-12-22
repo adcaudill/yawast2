@@ -91,6 +91,7 @@ account and an API key, and keeps the results there. yawast is a program.
 |---|---|---|---|---|---|---|---|---|
 | Crawl links and forms | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | JavaScript apps in a browser | ✅ renders app shells, router tables, API calls; submits forms at intrusive | ✅ | ✅ | 🟡 AJAX spider, off by default | ✅ | ✅ | ✅ | – |
+| API calls read from scripts | ✅ the calls the code builds, chunks included; GETs fetched, writes listed | 🟡 URLs written whole | ❔ | ❔ | ❔ | ✅ API discovery from front-end code | ❔ | – |
 | OpenAPI and Swagger | ✅ found or given | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | GraphQL | ✅ introspection or SDL, input objects' fields too | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | SOAP and WSDL | ✅ found, `?wsdl`, or given | ✅ | ✅ | ✅ | ❔ | 🟡 discovered only | ❔ | – |

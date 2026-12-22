@@ -73,6 +73,7 @@ check.
 |---|---|---|---|---|---|---|---|
 | Crawl links and forms | ✅ | ✅ | ✅ | 🟡 katana, a separate tool | ✅ | ❌ | – |
 | Browser crawl of JavaScript apps | 🟡 renders app shells (React, Vue, Angular, Ember), reads routes from router tables and hash links, renders each, and records their API calls; at `--level intrusive`, fills in and submits forms with the requests held in the browser | ✅ client spider | ✅ every crawl, clicks everything | 🟡 headless templates | ✅ Playwright | ❌ | P2 M: crawl by clicking, not only rendering shells |
+| API calls read from scripts | ✅ `discovery.script-api`: the calls the code builds (route helpers, services' bases and subclasses, minified router helpers, bases set at run time), from the scripts and the chunks they load; GETs fetched signed in, writes listed | 🟡 URLs written whole in scripts | 🟡 URLs written whole; JS Link Finder (BApp) | 🟡 katana `-jc`, a separate tool | 🟡 URLs written whole | ❌ | P3 M: request bodies from the code's own arguments, for the writes it lists |
 | robots.txt and sitemaps | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | – |
 | Wordlist discovery of paths | ✅ | 🟡 add-on | ❌ | 🟡 templates | ✅ buster | ✅ | – |
 | OpenAPI and Swagger | ✅ found or given | ✅ | ✅ | ✅ | ✅ | ❌ | – |
