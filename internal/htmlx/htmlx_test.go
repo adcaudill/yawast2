@@ -132,6 +132,26 @@ func TestEmptyHref(t *testing.T) {
 	}
 }
 
+// TestScriptRedirect: the page a script sends the browser to is a link;
+// other sites, and strings built from more, aren't.
+func TestScriptRedirect(t *testing.T) {
+	base, _ := url.Parse("http://x.test/")
+	links, _ := htmlx.ParseLinks(base, []byte(`<script>
+function loadnext() { if ("0" == "1") location.replace("http://evil.example/start.htm");
+ else location.replace("start.htm"); }
+top.location.href='/Main_Login.asp';
+location = "/old.php" + id;
+var s = "notes.html"; if (location == "/x.php") {}
+</script>`))
+	var got []string
+	for _, l := range links {
+		got = append(got, l.URL.String())
+	}
+	if want := "http://x.test/start.htm http://x.test/Main_Login.asp"; strings.Join(got, " ") != want {
+		t.Errorf("links %v, want %v", got, want)
+	}
+}
+
 // TestHandlerLinks: pages an event handler opens are links (DVWA's
 // popUp('cookie-input.php')); other strings in scripts aren't.
 func TestHandlerLinks(t *testing.T) {
