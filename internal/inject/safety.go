@@ -588,8 +588,8 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		}
 	}
 	// Two password fields or more: a new password and its confirmation
-	// (a sign-in has one), whatever the method: DVWA changes the password
-	// with a GET of password_new and password_conf.
+	// (a sign-in has one, or says it's one), whatever the method: DVWA
+	// changes the password with a GET of password_new and password_conf.
 	var all []string
 	all = append(all, s.Names...)
 	if u != nil {
@@ -603,7 +603,7 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 			pw++
 		}
 	}
-	if pw >= 2 && !registers(u, s.Labels) {
+	if pw >= 2 && !registers(u, s.Labels) && !signsIn(s.Values) {
 		return hazard(whatAccount, "two password fields")
 	}
 	for _, n := range s.Names {
@@ -791,6 +791,20 @@ func registers(u *url.URL, labels []string) bool {
 	}
 	return registerWords.MatchString(text)
 }
+
+// signsIn reports whether a form's action parameter says it signs in
+// (cmd=login): one with two password fields then sends the password twice,
+// as typed and encoded (D-Link's NAS: pwd and pre_pwd), and changes neither.
+func signsIn(values map[string]string) bool {
+	for k, v := range values {
+		if isActionParam(k) && signInAction.MatchString(v) {
+			return true
+		}
+	}
+	return false
+}
+
+var signInAction = regexp.MustCompile(`(?i)^(?:do[-_]?)?(?:log[-_]?[io]n|sign[-_]?in)$`)
 
 // passwordField names a field holding a password: password, passwd, pass,
 // pwd, alone or with a qualifier (password_new, user[password], pass2).
