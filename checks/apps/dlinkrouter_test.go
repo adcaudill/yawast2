@@ -87,3 +87,71 @@ func TestDLinkRouter(t *testing.T) {
 		})
 	}
 }
+
+var dlinkTestGENA = regexp.MustCompile("^service=`sleep\\$\\{IFS\\}(\\d+)`$")
+
+// TestDLinkRouterGENA: a UPnP subscription that runs its service is
+// reported.
+func TestDLinkRouterGENA(t *testing.T) {
+	t.Parallel()
+	for _, vulnerable := range []bool{true, false} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Server", "Linux, UPnP/1.0, DIR-859 Ver 1.05")
+			if r.Method != "SUBSCRIBE" || !strings.HasPrefix(r.RequestURI, "/gena.cgi?") || r.Header.Get("Timeout") != "Second-1" {
+				http.NotFound(w, r)
+				return
+			}
+			if vulnerable {
+				testSleep(dlinkTestGENA, strings.TrimPrefix(r.RequestURI, "/gena.cgi?"))
+			}
+		}))
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{TimeDelay: time.Second}, recon.Root{}, DLinkRouter{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleDLinkGENA)) == 1; got != vulnerable {
+			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
+		}
+	}
+}
+
+// TestDLinkRouterSettings: getcfg.php that takes its user's group from the
+// request, and hedwig.cgi that loads any file, are reported; those that
+// refuse, and a getcfg.php that answers anyone, aren't.
+func TestDLinkRouterSettings(t *testing.T) {
+	t.Parallel()
+	const refused, clock = "<postxml><message>Not authorized</message></postxml>", "<module><time><timezone>61</timezone></time></module>"
+	for _, c := range []struct {
+		name                    string
+		plain, injected, loaded string
+		getcfg, hedwig          bool
+	}{
+		{"vulnerable", refused, clock, clock, true, true},
+		{"fixed", refused, refused, "<hedwig><result>FAILED</result></hedwig>", false, false},
+		{"public", clock, clock, "", false, false},
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			switch {
+			case r.URL.Path == "/":
+				fmt.Fprint(w, "<html><title>D-LINK SYSTEMS, INC. | WIRELESS ROUTER</title></html>")
+			case r.URL.Path == "/getcfg.php" && string(body) == "SERVICES=DEVICE.TIME%0aAUTHORIZED_GROUP=1":
+				fmt.Fprint(w, c.injected)
+			case r.URL.Path == "/getcfg.php":
+				fmt.Fprint(w, c.plain)
+			case r.URL.Path == "/hedwig.cgi" && strings.Contains(string(body), "/getcfg/DEVICE.TIME.xml<") && r.Header.Get("Cookie") != "":
+				fmt.Fprint(w, c.loaded)
+			case r.URL.Path == "/hedwig.cgi":
+				fmt.Fprint(w, "<hedwig><message>No implementation</message></hedwig>")
+			default:
+				http.NotFound(w, r)
+			}
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, DLinkRouter{})
+		srv.Close()
+		if got := len(enginetest.Find(rep, ruleDLinkGetcfg)) == 1; got != c.getcfg {
+			t.Errorf("%s: getcfg.php reported %v", c.name, got)
+		}
+		if got := len(enginetest.Find(rep, ruleDLinkHedwig)) == 1; got != c.hedwig {
+			t.Errorf("%s: hedwig.cgi reported %v", c.name, got)
+		}
+	}
+}
