@@ -134,7 +134,25 @@ func signupOnce(ctx context.Context, env *engine.Env, pool *browser.Pool, r *aut
 	if _, err := tab.SubmitSignup(ctx, value); err != nil {
 		return "", nil
 	}
-	return tab.Text(1500), page
+	said := tab.Text(1500)
+	// The site's own passing trouble (a database locked under load) says
+	// nothing about the address: tried again, later, on the form shown
+	// again.
+	for try := 1; try <= maxSignupTrouble && serverTrouble.MatchString(said) && !mailTaken.MatchString(said) && ctx.Err() == nil; try++ {
+		select {
+		case <-ctx.Done():
+			return "", nil
+		case <-time.After(time.Duration(try) * signupTroubleWait):
+		}
+		if f, err := tab.FindSignup(); err != nil || !f.Found {
+			break
+		}
+		if _, err := tab.SubmitSignup(ctx, value); err != nil {
+			return "", nil
+		}
+		said = tab.Text(1500)
+	}
+	return said, page
 }
 
 // caseVariant is an address with its letters' case swapped: SCAN+X@LAB.TEST
@@ -193,9 +211,11 @@ func testSignupEnum(ctx context.Context, env *engine.Env, pool *browser.Pool, r 
 	}
 	said, page := signupOnce(ctx, env, pool, r, addr, password, "")
 	if page == nil {
+		env.Log.Debug("sign-up with an existing address not tested: no sign-up form filled", "email", addr)
 		return
 	}
 	taken := mailTaken.FindString(said)
+	env.Log.Debug("sign-up with an existing address", "email", addr, "taken", taken != "", "said", truncate(oneLine(said), 400))
 	if taken != "" {
 		env.Emit(finding.Finding{RuleID: ruleSignupEnum, Confidence: finding.ConfidenceFirm,
 			Location: finding.Location{URL: page.String(), Method: "POST"},

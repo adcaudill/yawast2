@@ -235,6 +235,7 @@ type signup struct {
 	passwordless           bool
 	confirmed, passwordSet bool
 	lettersOnly            bool
+	troubled               int // sign-ups the site failed for a passing trouble of its own
 }
 
 // newIdentity takes a fresh address and username (the last one taken, or
@@ -252,11 +253,23 @@ func (s *signup) newIdentity() {
 // retries after a refusal.
 const maxSignupSteps = 8
 
+// maxSignupTrouble bounds the sign-ups tried again after the site failed
+// one for a passing trouble of its own, waiting signupTroubleWait longer
+// each time.
+const (
+	maxSignupTrouble  = 3
+	signupTroubleWait = 5 * time.Second
+)
+
 var (
 	pwRefused   = regexp.MustCompile(`(?i)pass ?word[^.\n]{0,100}(must|should|invalid|too (short|long|weak|common)|cannot|can't|only|at least|between|require|contain|special|character|strength|weak|match|enough|does not|doesn't|not meet|symbol)|(must|should)[^.\n]{0,60}pass ?word`)
 	mailTaken   = regexp.MustCompile(`(?i)e-?mail[^.\n]{0,80}(already|taken|exists|in use|registered)`)
 	mailRefused = regexp.MustCompile(`(?i)e-?mail[^.\n]{0,80}(invalid|not valid|not allowed|blocked|isn't valid|is not a valid|disallowed|banned)|(invalid|valid) e-?mail`)
-	userRefused = regexp.MustCompile(`(?i)(user ?name|login|handle|screen name)[^.\n]{0,80}(taken|exists|in use|already|invalid|only|must|cannot|can't|letters|characters)`)
+	// The site's own passing trouble, not a refusal of what was typed
+	// (Nextcloud on SQLite under a scan's load: "Unable to set user email:
+	// ... database is locked").
+	serverTrouble = regexp.MustCompile(`(?i)database is locked|deadlock|lock wait timeout|try again (?:later|in a)|temporar(?:il)?y (?:unavailable|error|problem)|service unavailable|too many requests|an exception occurred|internal server error|unexpected error`)
+	userRefused   = regexp.MustCompile(`(?i)(user ?name|login|handle|screen name)[^.\n]{0,80}(taken|exists|in use|already|invalid|only|must|cannot|can't|letters|characters)`)
 )
 
 // fill fills the sign-up form and the steps after it until none is left
@@ -312,7 +325,21 @@ func (s *signup) fill(ctx context.Context) string {
 		if formShape(next) != shape || confirmWords.MatchString(s.said) {
 			continue // the next step
 		}
-		// The same form again: refused. Its errors say why.
+		// The same form again: refused. Its errors say why. The site's own
+		// trouble: tried again, later, as someone new (the account may have
+		// been made before the error).
+		if serverTrouble.MatchString(s.said) && !mailTaken.MatchString(s.said) && s.troubled < maxSignupTrouble {
+			s.troubled++
+			s.env.Log.Debug("sign-up failed on the site's side; trying again", "try", s.troubled, "said", truncate(strings.Join(strings.Fields(s.said), " "), 200))
+			select {
+			case <-ctx.Done():
+				return "signing up failed (" + ctx.Err().Error() + ")"
+			case <-time.After(time.Duration(s.troubled) * signupTroubleWait):
+			}
+			s.newIdentity()
+			step--
+			continue
+		}
 		refusals++
 		switch {
 		case pwRefused.MatchString(s.said) && len(s.passwords) > 0:

@@ -30,6 +30,7 @@ import (
 // lifeOpts are how lifeApp handles an account's start and end.
 type lifeOpts struct {
 	enumerates    bool // signing up with a registered address says it's taken
+	flaky         bool // every other sign-up fails with an error of the site's own (Nextcloud's on SQLite under load)
 	caseFold      bool // addresses are compared without case (sound; otherwise SCAN@X is another account)
 	nameField     bool // the sign-up form asks for a name, which the confirmation email greets
 	rawName       bool // ... unescaped
@@ -73,12 +74,13 @@ const (
 // its settings: a link to a page that asks to type DELETE and the
 // password.
 type lifeApp struct {
-	mu       sync.Mutex
-	users    map[string]*lifeUser // by email
-	tokens   map[string]*lifeUser
-	sessions map[string]*lifeUser
-	next     int
-	deleted  int
+	mu          sync.Mutex
+	users       map[string]*lifeUser // by email
+	tokens      map[string]*lifeUser
+	sessions    map[string]*lifeUser
+	next        int
+	deleted     int
+	signupPosts int
 	// pendingEmail holds address changes waiting for their link: old, new.
 	pendingEmail map[string][2]string
 }
@@ -141,6 +143,14 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 			return
 		}
 		a.mu.Lock()
+		if o.flaky {
+			a.signupPosts++
+			if a.signupPosts%2 == 1 {
+				a.mu.Unlock()
+				page(w, "<p>Unable to set user email: An exception occurred while executing a query: SQLSTATE[HY000]: General error: 5 database is locked</p>"+signupForm)
+				return
+			}
+		}
 		if a.users[key(email)] != nil {
 			a.mu.Unlock()
 			if o.enumerates {
@@ -558,6 +568,8 @@ func TestAccountLifecycle(t *testing.T) {
 			[]string{"auth.session.end-ineffective"}, 1, nil},
 		{"password change: offers to end others", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, pwChange: true, blocklist: true, pwOffer: true}, nil, 1, nil},
 		{"sign-up names a registered address", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, enumerates: true},
+			[]string{"auth.user-enum.registration"}, 1, nil},
+		{"sign-up names a registered address, the site failing every other sign-up", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, enumerates: true, flaky: true},
 			[]string{"auth.user-enum.registration"}, 1, nil},
 		{"signs in unconfirmed", lifeOpts{singleUse: true, endSessions: true, emailNotice: true, unconfirmedOK: true},
 			[]string{"auth.registration.unverified-sign-in"}, 1, nil},
