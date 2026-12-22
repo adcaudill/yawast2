@@ -418,6 +418,9 @@ func (StaticTraversal) Run(ctx context.Context, env *engine.Env) error {
 					return nil
 				}
 				req.URL.Opaque = raw // sent as written
+				// As a browser sends it: some routers answer nothing that didn't
+				// come from their own pages (TP-Link's TL-WR841N).
+				req.Header.Set("Referer", env.Target.Scheme+"://"+env.Target.Host+"/")
 				ex, err := env.HTTP.Do(req)
 				if err != nil {
 					continue
