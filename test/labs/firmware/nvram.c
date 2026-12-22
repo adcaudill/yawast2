@@ -15,6 +15,11 @@ extern void *memcpy(void *, const void *, size_t_);
 struct tuple { char *name, *value; struct tuple *next; };
 extern struct tuple router_defaults[] __attribute__((weak));
 
+#ifdef __mips__
+#define O_CREAT_ 0x100
+#else
+#define O_CREAT_ 0100
+#endif
 #define SIZE (1 << 20)
 static char *store; /* name=value strings, each ended by a zero; a dead one starts with 1 */
 static int fd = -1;
@@ -42,12 +47,12 @@ static int put(const char *name, const char *value) {
 }
 
 static int ready(void) {
-  static char buf[8192];
+  static char buf[1 << 16];
   struct tuple *t;
   long n, i, s, e;
   int c;
   if (store) return 1;
-  fd = open("/tmp/lab-nvram", 02 | 0100, 0666);
+  fd = open("/tmp/lab-nvram", 02 | O_CREAT_, 0666);
   if (fd < 0) return 0;
   flock(fd, 2);
   n = lseek(fd, 0, 2);
@@ -108,3 +113,11 @@ int nvram_getall(char *out, int count) {
   *o = 0;
   return 0;
 }
+
+/* The same, by the names Tenda's libCfm.so gives them. */
+int bcm_nvram_init(void *unused) { return nvram_init(unused); }
+int bcm_nvram_commit(void) { return 0; }
+char *bcm_nvram_get(const char *name) { return nvram_get(name); }
+int bcm_nvram_set(const char *name, const char *value) { return nvram_set(name, value); }
+int bcm_nvram_unset(const char *name) { return nvram_unset(name); }
+int bcm_nvram_getall(char *out, int count) { return nvram_getall(out, count); }

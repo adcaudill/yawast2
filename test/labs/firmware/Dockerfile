@@ -22,17 +22,20 @@ ADD --chmod=644 --checksum=sha256:b96c101fa0908f2c4d3cc2626f7da3e86b6f196a6408c3
 RUN mkdir /kernel/modules
 
 FROM debian:trixie-slim AS tools
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-lzo cpio gzip e2fsprogs curl ca-certificates gcc-arm-linux-gnueabi
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-lzo cpio gzip e2fsprogs curl ca-certificates gcc-arm-linux-gnueabi gcc-mips-linux-gnu
 # sasquatch: unsquashfs, with the vendors' variants of squashfs.
 RUN set -e; case $(dpkg --print-architecture) in \
       amd64) s=efbc92bd27594e01211e1b582f105a463a0017360a0746a93de3f283906ade95;; \
       arm64) s=28e57a4ff545da32a65c3e061ff8a51e5ebaa5d170985c49f0b3eef08923476e;; \
     esac; curl -fsSLo /s.deb "https://github.com/onekey-sec/sasquatch/releases/download/sasquatch-v4.5.1-6/sasquatch_1.0_$(dpkg --print-architecture).deb"; \
     echo "$s  /s.deb" | sha256sum -c && apt-get install -y /s.deb && rm /s.deb
-COPY extract.py nvram.c /lab/
-# The NVRAM stand-in, for ARM firmware built on Broadcom's libnvram.
-RUN arm-linux-gnueabi-gcc -Os -march=armv7-a -marm -mfloat-abi=soft -fPIC -shared -nostdlib -ffreestanding \
-      -fno-stack-protector -Wl,--hash-style=sysv -o /lab/nvram.so /lab/nvram.c
+COPY extract.py nvram.c msg.c pow.c /lab/
+# The stand-ins, for ARM and big-endian MIPS: NVRAM, and message queues.
+RUN set -e; mkdir -p /lab/arm /lab/mips; o="-Os -fPIC -shared -nostdlib -ffreestanding -fno-stack-protector -Wl,--hash-style=sysv"; \
+    for f in nvram msg; do \
+      arm-linux-gnueabi-gcc $o -march=armv7-a -marm -mfloat-abi=soft -o /lab/arm/$f.so /lab/$f.c; \
+      mips-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mips/$f.so /lab/$f.c; done; \
+    mips-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mips/libm.so /lab/pow.c
 
 FROM kernel-${ARCH} AS kernel
 
@@ -43,12 +46,13 @@ COPY --from=kernel /kernel /kernel
 COPY devices/${DEVICE}.sh /lab/init
 # No network: what's unpacked is the vendor's. A firmware with a ramdisk
 # (the DNS-320) boots from that, with the squashfs mounted inside it.
+# A file that can't be unpacked is left out (the DIR-866L has two).
 RUN --network=none set -e; mkdir /w; python3 -I /lab/extract.py /fw /w; r=/w/root; \
     if [ -f /w/ramdisk ]; then mkdir $r /w/m; debugfs -R "rdump / $r" /w/ramdisk 2>/dev/null; \
       sasquatch -no-xattrs -f -d /w/m /w/squashfs >/dev/null; mkdir -p $r/usr/local/modules; cp -a /w/m/. $r/usr/local/modules/; \
     elif [ -f /w/rootfs.tar ]; then mkdir $r; tar -xf /w/rootfs.tar -C $r; \
-    else sasquatch -no-xattrs -d $r /w/squashfs >/dev/null; fi; \
-    mkdir -p $r/lab $r/proc $r/sys $r/dev; cp /lab/init /lab/nvram.so /kernel/modules/* $r/lab/ 2>/dev/null || cp /lab/init /lab/nvram.so $r/lab/; \
+    else sasquatch -no-xattrs -ignore-errors -no-exit-code -d $r /w/squashfs >/dev/null; [ -d $r/bin ]; fi; \
+    mkdir -p $r/lab $r/proc $r/sys $r/dev; cp /lab/init $r/lab/; cp /lab/$ARCH/*.so /kernel/modules/* $r/lab/ 2>/dev/null || true; \
     chmod 755 $r/lab/init; mkdir /image; \
     if [ "$ARCH" = mipsel ]; then (cd $r && find . | cpio -o -H newc --quiet | gzip -1) > /image/initrd; \
     else mke2fs -q -t ext4 -d $r /image/disk 384M; fi
