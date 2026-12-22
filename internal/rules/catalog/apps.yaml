@@ -639,6 +639,23 @@ rules:
       - title: NVD - CVE-2024-0769
         url: https://nvd.nist.gov/vuln/detail/CVE-2024-0769
 
+  - id: app.dlink.cve-2020-25506
+    name: D-Link NAS Time Server Command Injection (CVE-2020-25506)
+    severity: critical
+    description: >-
+      system_mgr.cgi on D-Link's DNS-320 and other NAS answers without a
+      session, and puts the time server it's given in a shell command:
+      anyone who can reach it runs commands as root (exploited).
+    remediation: >-
+      Install the last firmware for the model. Most of these get no more
+      updates: replace the device, and until then keep it off the internet
+      and away from other networks.
+    cwe: [78, 306]
+    tags: [apps, dlink, nas, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2020-25506
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-25506
+
   - id: app.dlink.cve-2024-3272
     name: D-Link NAS Built-In Account Without a Password (CVE-2024-3272)
     severity: critical

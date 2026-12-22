@@ -29,10 +29,10 @@ RUN set -e; case $(dpkg --print-architecture) in \
       arm64) s=28e57a4ff545da32a65c3e061ff8a51e5ebaa5d170985c49f0b3eef08923476e;; \
     esac; curl -fsSLo /s.deb "https://github.com/onekey-sec/sasquatch/releases/download/sasquatch-v4.5.1-6/sasquatch_1.0_$(dpkg --print-architecture).deb"; \
     echo "$s  /s.deb" | sha256sum -c && apt-get install -y /s.deb && rm /s.deb
-COPY extract.py nvram.c msg.c pow.c /lab/
-# The stand-ins, for ARM and big-endian MIPS: NVRAM, and message queues.
+COPY extract.py nvram.c msg.c pow.c ifname.c /lab/
+# The stand-ins, for ARM and big-endian MIPS: NVRAM, message queues, and ip.
 RUN set -e; mkdir -p /lab/arm /lab/mips; o="-Os -fPIC -shared -nostdlib -ffreestanding -fno-stack-protector -Wl,--hash-style=sysv"; \
-    for f in nvram msg; do \
+    for f in nvram msg ifname; do \
       arm-linux-gnueabi-gcc $o -march=armv7-a -marm -mfloat-abi=soft -o /lab/arm/$f.so /lab/$f.c; \
       mips-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mips/$f.so /lab/$f.c; done; \
     mips-linux-gnu-gcc $o -march=mips32r2 -msoft-float -o /lab/mips/libm.so /lab/pow.c

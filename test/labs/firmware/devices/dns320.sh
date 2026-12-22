@@ -14,8 +14,10 @@ chmod 666 /dev/*
 mkdir /dev/pts; mount -t devpts none /dev/pts
 mkdir -p /usr/local/config
 cp /usr/local/modules/default/* /usr/local/config/
-printf '#!/bin/sh\n' > /usr/local/modules/usrsbin/chk_io
-ip link set eth0 name egiga0 || /usr/local/modules/sbin/ip link set eth0 name egiga0
+for f in usrsbin sbin; do # (2.05 and later, before)
+  [ -e /usr/local/modules/$f/chk_io ] && printf '#!/bin/sh\n' > /usr/local/modules/$f/chk_io
+done
+LD_PRELOAD=/lab/ifname.so IFNAME=egiga0 cat /dev/null
 unset LD_LIBRARY_PATH
 sh /usr/local/modules/script/system_init &
 while :; do ifconfig egiga0 192.168.0.32 netmask 255.255.255.0 up; sleep 10; done

@@ -65,6 +65,18 @@ services:
         FIRMWARE: https://www.downloads.netgear.com/files/GDC/WNAP320/WNAP320_V3.0.5.0.zip
         SHA256: 6079959e553a47dcdd61f6c11ed1f2dcb10179136e78dd9ae71a05c6984509ec
     ports: ["127.0.0.1:11055:8080"]
+  dns320-200: # CVE-2020-25506
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: dns320
+        ARCH: arm
+        GUEST: 192.168.0.32
+        MAC: 00:32:00:00:00:01
+        FIRMWARE: https://support.dlink.com/resource/PRODUCTS/DNS-320/REVA/DNS-320_FIRMWARE_2.00.ZIP
+        SHA256: 7220e643bca8ca66e351877645a804201c29d89533a539890ade3ca78f2ca294
+    ports: ["127.0.0.1:11063:8080"]
   dns320: # CVE-2019-16057
     <<: *device
     build:
