@@ -88,6 +88,7 @@ func (l *lifecycle) testPasswordChange(ctx context.Context) bool {
 			otherBefore = true
 		}
 	}
+	env.Log.Debug("password change: the other session before", "signed_in", otherBefore, "oracle", l.oracle != nil, "distrust", l.distrustOracle)
 	changed := false
 	said := ""
 	try := func(next string) bool {

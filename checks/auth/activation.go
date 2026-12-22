@@ -244,20 +244,42 @@ const (
 	menuPages = 4
 )
 
+// menuWalk is where a search through menus stands: the page it's on (a
+// menu item that is a link moves it), and the steps taken there.
+type menuWalk struct {
+	page  string
+	steps browser.MenuSteps
+}
+
+// after records a step taken: on a page of its own when the step led
+// there, the steps before it no longer needed.
+func (w menuWalk) after(tab *browser.Tab, step string) menuWalk {
+	loc, _ := browser.Evaluate[string](tab, "location.href")
+	if u, err := url.Parse(loc); err == nil && loc != "" {
+		u.Fragment, u.RawFragment = "", ""
+		if here := u.String(); here != w.page {
+			return menuWalk{page: here}
+		}
+	}
+	return menuWalk{page: w.page, steps: append(slices.Clone(w.steps), step)}
+}
+
 // tryMenus opens page's menus, and what they show, until found says so,
-// and returns the steps that did. deep: the menus' items too.
-func (l *lifecycle) tryMenus(ctx context.Context, tab *browser.Tab, page string, found func() bool, deep bool) (browser.MenuSteps, bool) {
+// and returns where it was found: the page (one a menu's link led to, or
+// page itself) and the steps taken there. deep: the menus' items too.
+func (l *lifecycle) tryMenus(ctx context.Context, tab *browser.Tab, page string, found func() bool, deep bool) (menuWalk, bool) {
 	limit := pageMenus
 	if deep {
 		limit = landingMenus
 	}
 	fresh := func() bool { return tab.Navigate(ctx, page) == nil }
 	if !fresh() {
-		return nil, false
+		return menuWalk{}, false
 	}
+	start := menuWalk{page: page}
 	// What opens in place, without a menu (WordPress's "Set New Password").
-	if steps, ok := l.expand(ctx, tab, nil, found); ok {
-		return steps, true
+	if w, ok := l.expand(ctx, tab, start, found); ok {
+		return w, true
 	}
 	n := 0
 	if fresh() {
@@ -267,38 +289,43 @@ func (l *lifecycle) tryMenus(ctx context.Context, tab *browser.Tab, page string,
 		if !fresh() || tab.MenuTriggers() <= i || !tab.OpenMenu(ctx, i) {
 			continue
 		}
-		steps := browser.MenuSteps{strconv.Itoa(i)}
 		tab.SettleBriefly(ctx)
+		w := start.after(tab, strconv.Itoa(i))
 		if found() {
-			return steps, true
+			return w, true
 		}
 		items := tab.MenuItems()
-		if s, ok := l.expand(ctx, tab, steps, found); ok {
-			return s, true
+		if w2, ok := l.expand(ctx, tab, w, found); ok {
+			return w2, true
 		}
 		if !deep {
 			continue
 		}
 		for _, it := range items {
-			st := append(slices.Clone(steps), it)
-			if !fresh() || !tab.Replay(ctx, st) {
+			if !fresh() || tab.MenuTriggers() <= i || !tab.OpenMenu(ctx, i) {
 				continue
 			}
 			tab.SettleBriefly(ctx)
-			if found() {
-				return st, true
+			w := start.after(tab, strconv.Itoa(i))
+			if !tab.ClickLabeled(ctx, it) {
+				continue
 			}
-			if s, ok := l.expand(ctx, tab, st, found); ok {
-				return s, true
+			tab.SettleBriefly(ctx)
+			w = w.after(tab, it)
+			if found() {
+				return w, true
+			}
+			if w2, ok := l.expand(ctx, tab, w, found); ok {
+				return w2, true
 			}
 		}
 	}
-	return nil, false
+	return menuWalk{}, false
 }
 
 // expand clicks, in place, what opens an account's section (a "Security"
 // tab, "Edit" beside a password), two rounds at most, until found says so.
-func (l *lifecycle) expand(ctx context.Context, tab *browser.Tab, steps browser.MenuSteps, found func() bool) (browser.MenuSteps, bool) {
+func (l *lifecycle) expand(ctx context.Context, tab *browser.Tab, w menuWalk, found func() bool) (menuWalk, bool) {
 	tried := map[string]bool{}
 	for range 2 {
 		progressed := false
@@ -307,18 +334,18 @@ func (l *lifecycle) expand(ctx context.Context, tab *browser.Tab, steps browser.
 				continue
 			}
 			tried[e] = true
-			steps = append(slices.Clone(steps), e)
-			progressed = true
 			tab.SettleBriefly(ctx)
+			w = w.after(tab, e)
+			progressed = true
 			if found() {
-				return steps, true
+				return w, true
 			}
 		}
 		if !progressed {
 			break
 		}
 	}
-	return nil, false
+	return menuWalk{}, false
 }
 
 // reportEmailed reports the password the scan typed when signing up,
@@ -770,13 +797,13 @@ func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, foun
 		// (Mattermost), a row's "…" (Nextcloud's sessions), "Set New
 		// Password" (WordPress).
 		if len(seen) <= menuPages || accountTabWords.MatchString(p) {
-			if steps, ok := l.tryMenus(ctx, tab, p, found, p == l.landing); ok {
+			if w, ok := l.tryMenus(ctx, tab, p, found, p == l.landing); ok {
 				if l.reveal == nil {
 					l.reveal = map[string]browser.MenuSteps{}
 				}
-				l.reveal[p] = steps
-				l.env.Log.Debug("settings found past menus", "page", p, "steps", strings.Join(steps, " > "))
-				return p, pages
+				l.reveal[w.page] = w.steps
+				l.env.Log.Debug("settings found past menus", "from", p, "page", w.page, "steps", strings.Join(w.steps, " > "))
+				return w.page, pages
 			}
 			if tab.Navigate(ctx, p) != nil {
 				continue

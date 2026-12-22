@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -137,7 +138,26 @@ func (o *oracle) isSignedIn(ex *httpx.Exchange) bool {
 	case o.out != nil && o.out.Match(ex.Body):
 		return false
 	}
-	return o.cmp.Same(ex, o.signedIn)
+	return o.cmp.Same(ex, o.signedIn) || o.sameButTokens(ex, o.signedIn)
+}
+
+// tokenLike is a value a page renews on its own: a CSRF token, a nonce.
+var tokenLike = regexp.MustCompile(`[A-Za-z0-9_\-+/=]{20,}`)
+
+// sameButTokens reports whether two answers are the same page once
+// token-like values are taken out: Gitea renews its pages' CSRF token every
+// few minutes, and a session signed in all along read as signed out once
+// it had (with the page's timings in its footer, too much changed).
+func (o *oracle) sameButTokens(a, b *httpx.Exchange) bool {
+	if a == nil || b == nil || a.Response.StatusCode != b.Response.StatusCode || len(a.Body) == 0 {
+		return false
+	}
+	ma, mb := *a, *b
+	ma.Body, mb.Body = tokenLike.ReplaceAll(a.Body, nil), tokenLike.ReplaceAll(b.Body, nil)
+	if bytes.Equal(ma.Body, a.Body) && bytes.Equal(mb.Body, b.Body) {
+		return false // no tokens: the comparison stands
+	}
+	return o.cmp.Same(&ma, &mb)
 }
 
 // findOracle finds a page whose response tells whether a request is signed
