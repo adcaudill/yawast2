@@ -200,3 +200,71 @@ services:
         FIRMWARE: https://www.downloads.netgear.com/files/GDC/R8500/R8500-V1.0.2.100_1.0.82.zip
         SHA256: 5c4d6c56fbe82b7d812744a8ea10a26a65c9115ba97b9da9a5ea2dc4673e378a
     ports: ["127.0.0.1:11067:8080"]
+  ax21: # CVE-2023-1389
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: ax21
+        ARCH: arm
+        GUEST: 192.168.0.1
+        FIRMWARE: https://static.tp-link.com/2020/202006/20200612/Archer%20AX21(US)_V1.20_200518.zip
+        SHA256: f9a43290220b0622bc415388d69c5cd43dbd8b7d7f30f6aa587e8827b7200a97
+    ports: ["127.0.0.1:11080:8080"]
+  ax21-fixed: # CVE-2023-1389 fixed
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: ax21
+        ARCH: arm
+        GUEST: 192.168.0.1
+        FIRMWARE: https://static.tp-link.com/upload/firmware/2023/202304/20230427/Archer%20AX21(US)_V1.2_230426.zip
+        SHA256: 59d65d277108609b134af05712610165a1f5d203432222eb1e0dbc732d320ef2
+    ports: ["127.0.0.1:11083:8080"]
+  wr841n-150104: # CVE-2015-3035
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: wr841n
+        ARCH: mips
+        GUEST: 192.168.0.1
+        FIRMWARE: https://static.tp-link.com/resources/software/TL-WR841N_V9_150104.zip
+        SHA256: d74df9729ade8981202f7d17ec567bc008d4814978be99155af494eee2d48b63
+    ports: ["127.0.0.1:11081:8080"]
+  wr841n-150310: # CVE-2015-3035 fixed
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: wr841n
+        ARCH: mips
+        GUEST: 192.168.0.1
+        FIRMWARE: https://static.tp-link.com/res/down/soft/TL-WR841N_V9_150310.zip
+        SHA256: ca7187ccc02607e2facbec07cf2217a5f66e7fd72139426e5ab42bff64e2ecc4
+    ports: ["127.0.0.1:11082:8080"]
+  gt-ac2900: # CVE-2021-32030
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: asus
+        ARCH: arm
+        GUEST: 192.168.50.1
+        FIRMWARE: https://dlcdnets.asus.com/pub/ASUS/wireless/GT-AC2900/FW_GT_AC2900_300438641793.zip
+        SHA256: 59e2a35fd2a37bb23f2bf4077eaf7caf979e90508077adb99dcfc8c825ff8243
+    environment: { CPU: max } # an ARMv8 one
+    ports: ["127.0.0.1:11084:8080"]
+  gt-ac2900-fixed: # CVE-2021-32030 fixed
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: asus
+        ARCH: arm
+        GUEST: 192.168.50.1
+        FIRMWARE: https://dlcdnets.asus.com/pub/ASUS/wireless/GT-AC2900/FW_GT_AC2900_300438645956.zip
+        SHA256: bf24362509a54941b32d9fb70ff7c147ac1d18881a65a83e2f4dc920c44e99ae
+    environment: { CPU: max }
+    ports: ["127.0.0.1:11085:8080"]

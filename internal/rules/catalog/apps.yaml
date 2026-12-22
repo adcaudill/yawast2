@@ -545,9 +545,10 @@ rules:
       anyone who can reach the router's web pages runs commands as root
       (exploited).
     remediation: >-
-      Install the vendor's last firmware (TRENDnet's TEW-731BR is fixed in
-      2.02b01). Most of these models are no longer supported and should be
-      replaced. Don't leave the web pages reachable from the internet.
+      Replace the router: most of these models are no longer supported, and
+      an update may not be enough (the TEW-731BR's 2.02b01 refuses the known
+      exploits' characters, but still runs what follows a newline). Until
+      then, don't leave its web pages reachable from the internet.
     cwe: [78, 306]
     tags: [apps, trendnet, dlink, device, cmdi, rce]
     references:
@@ -934,6 +935,45 @@ rules:
         url: https://nvd.nist.gov/vuln/detail/CVE-2020-10987
       - title: NVD - CVE-2018-14558
         url: https://nvd.nist.gov/vuln/detail/CVE-2018-14558
+
+  - id: app.tplink.cve-2023-1389
+    name: TP-Link Archer AX21 Command Injection (CVE-2023-1389)
+    severity: critical
+    description: >-
+      The page that sets the router's country, in TP-Link's Archer AX21
+      (AX1800) before 1.1.4 Build 20230219, puts it in a shell command and
+      asks for no sign-in: anyone who can reach the web interface runs
+      commands as root (exploited by botnets). yawast's command was sleep,
+      timed; it then set the country back to what it was.
+    remediation: >-
+      Install TP-Link's latest firmware for the router. Turn remote
+      management off, and treat an exposed device as compromised.
+    cwe: [77, 78, 306]
+    tags: [apps, tplink, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2023-1389
+        url: https://nvd.nist.gov/vuln/detail/CVE-2023-1389
+      - title: Tenable - TP-Link Archer AX21 unauthenticated command injection (TRA-2023-11)
+        url: https://www.tenable.com/security/research/tra-2023-11
+
+  - id: app.asus.cve-2021-32030
+    name: ASUS Router Authentication Bypass (CVE-2021-32030)
+    severity: critical
+    description: >-
+      ASUS's GT-AC2900 (before 3.0.0.4.386.42643) and Lyra Mini accept a
+      session token that starts with a zero byte, from a client that says
+      it's the ASUS app, as the token of IFTTT, which is empty when IFTTT
+      isn't used: anyone who can reach the web interface is signed in as its
+      administrator (exploited). yawast read the router's model that way.
+    remediation: >-
+      Install ASUS's latest firmware for the router; replace the Lyra Mini,
+      which is no longer supported. Turn web access from the WAN off, and
+      treat an exposed router as compromised.
+    cwe: [287]
+    tags: [apps, asus, device, auth-bypass]
+    references:
+      - title: NVD - CVE-2021-32030
+        url: https://nvd.nist.gov/vuln/detail/CVE-2021-32030
 
   - id: app.papercut.cve-2023-27350
     name: PaperCut NG/MF Setup Wizard Authentication Bypass (CVE-2023-27350)

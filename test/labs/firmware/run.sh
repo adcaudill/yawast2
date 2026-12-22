@@ -9,7 +9,7 @@ set -e
 case $ARCH in
   mipsel) args=(qemu-system-mipsel -M malta -vga none -cpu 74Kf -initrd /image/initrd); nic=pcnet; con=ttyS0; root="rdinit=/lab/init";;
   mips)   args=(qemu-system-mips -M malta -vga none -cpu 24Kc -drive file=/image/disk,format=raw,if=ide); nic=pcnet; con=ttyS0; root="root=/dev/sda rootwait init=/lab/init";;
-  arm)    args=(qemu-system-arm -M virt -cpu cortex-a15 -drive file=/image/disk,format=raw,if=none,id=d -device virtio-blk-device,drive=d); nic=virtio-net-device; con=ttyAMA0; root="root=/dev/vda rootwait init=/lab/init";;
+  arm)    args=(qemu-system-arm -M virt -cpu "${CPU:-cortex-a15}" -drive file=/image/disk,format=raw,if=none,id=d -device virtio-blk-device,drive=d); nic=virtio-net-device; con=ttyAMA0; root="root=/dev/vda rootwait init=/lab/init";;
 esac
 for p in 8080 8443 8152; do socat "TCP-LISTEN:$p,fork,reuseaddr" "TCP:127.0.0.1:1$p" 2>/dev/null & done
 
