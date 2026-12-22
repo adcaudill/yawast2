@@ -252,7 +252,7 @@ We tried this guide's configuration, and the two-factor option below, on an open
 
 Finding any of these takes a real account, and a mailbox to confirm it from.
 
-It also reported, as high severity, that users could open each other's profiles and the administrator's books. In a wiki, that's by design. **Expect some findings like this, where only you know what your application intends, and the occasional one that's simply wrong.** Read each one's evidence in the HTML report. If there's nothing to fix, record that in `yawast.yaml`:
+It also reported, as high severity, that one user could open profiles and books the site had only linked for another. In a wiki, that's by design. **Expect some findings like this, where only you know what your application intends, and the occasional one that's simply wrong.** Read each one's evidence in the HTML report. If there's nothing to fix, record that in `yawast.yaml`:
 
 ```yaml
 ignore:
