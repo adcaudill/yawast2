@@ -407,6 +407,11 @@ Not listed:
     CVE-2017-6884; Zyxel GS1900 Series Switches's CVE-2026-7273; Zyxel
     Multiple Network-Attached Storage (NAS) Devices's CVE-2020-9054,
     CVE-2023-27992; Zyxel P660HN-T1A Routers's CVE-2017-18368.
+    Many of these can be tested after all: `test/labs/firmware` boots the
+    vendors' own firmware in QEMU. In it now, reproduced and with no check
+    yet: D-Link DIR-645 (CVE-2015-2051), DIR-868L (CVE-2018-6530) and
+    DNS-320 (CVE-2019-16057), NETGEAR WNAP320 (CVE-2016-1555) and R7000
+    (CVE-2016-6277). Its README covers adding devices, and what can't run.
   - *Windows-only server software, reviewed without a lab (the labs run
     Linux containers)*: Arcserve Unified Data Protection (UDP)'s
     CVE-2015-4068; BQE BillQuick Web Suite's CVE-2021-42258; Checkbox

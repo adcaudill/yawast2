@@ -1,0 +1,90 @@
+# Router, access point, and NAS firmware, downloaded from each vendor when
+# the image is built, and booted in QEMU: the devices behind some of CISA's
+# known exploited vulnerabilities. See README.md.
+#   docker compose -f test/labs/firmware/compose.yaml up -d --build
+x-device: &device
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 640m
+
+services:
+  dir645-104: # CVE-2015-2051
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: dlink
+        ARCH: mipsel
+        GUEST: 192.168.0.1
+        FIRMWARE: https://support.dlink.com/resource/PRODUCTS/DIR-645/REVA/DIR-645_FIRMWARE_1.04.B12_BETA.ZIP
+        SHA256: 0bd9b8a3ca0ba9e2f1cda821820cc6c7c7737bbe27aad452c67c38d6b0cbe2ff
+    ports: ["127.0.0.1:11050:8080"]
+  dir645-105: # fixed
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: dlink
+        ARCH: mipsel
+        GUEST: 192.168.0.1
+        FIRMWARE: https://support.dlink.com/resource/PRODUCTS/DIR-645/REVA/DIR-645_REVA_FIRMWARE_v1.05B01.zip
+        SHA256: 04b55a86f4e04a0eb6e0225572c6629d09e9b6fd9115ab8f0ec3ac9fa7a5b2d1
+    ports: ["127.0.0.1:11051:8080"]
+  dir868l: # CVE-2018-6530, on the UPnP port
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: dlink
+        ARCH: arm
+        GUEST: 192.168.0.1
+        MAC: 00:de:fa:1a:01:00 # the one it gives its LAN
+        FIRMWARE: https://support.dlink.com/resource/PRODUCTS/DIR-868L/REVA/DIR-868L_REVA_FIRMWARE_1.12B04.zip
+        SHA256: 2860adb251f2ffe31e1fcff12202bf868fd34ac718d7d6c94aa7848ca6356f9d
+    ports: ["127.0.0.1:11052:8080", "127.0.0.1:11053:8152"]
+  wnap320-203: # CVE-2016-1555
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: wnap320
+        ARCH: mips
+        GUEST: 192.168.0.100
+        FIRMWARE: https://www.downloads.netgear.com/files/GDC/WNAP320/WNAP320%20Firmware%20Version%202.0.3.zip
+        SHA256: 4c1697358f55d659f156ed9d05e74e55c8385e85c13a06397e9b9077b2a9e06a
+    ports: ["127.0.0.1:11054:8080"]
+  wnap320-305: # fixed
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: wnap320
+        ARCH: mips
+        GUEST: 192.168.0.100
+        FIRMWARE: https://www.downloads.netgear.com/files/GDC/WNAP320/WNAP320_V3.0.5.0.zip
+        SHA256: 6079959e553a47dcdd61f6c11ed1f2dcb10179136e78dd9ae71a05c6984509ec
+    ports: ["127.0.0.1:11055:8080"]
+  dns320: # CVE-2019-16057
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: dns320
+        ARCH: arm
+        GUEST: 192.168.0.32
+        MAC: 00:32:00:00:00:01 # the one it gives its card
+        FIRMWARE: https://support.dlink.com/resource/PRODUCTS/DNS-320/REVA/DNS-320_A2_FIRMWARE_2.05B08.ZIP
+        SHA256: 6e2fd084bc4bb524343bad9cbe65908944e8d92727024abe7be430f4a76c575d
+    ports: ["127.0.0.1:11056:8080"]
+  r7000: # CVE-2016-6277
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: r7000
+        ARCH: arm
+        GUEST: 192.168.1.1
+        FIRMWARE: https://www.downloads.netgear.com/files/GDC/R7000/R7000-V1.0.7.2_1.1.93.zip
+        SHA256: 5a4066155275cde69b450ff84e398f3bc3402bc60224ee7f0edf184cc2dd68b1
+    ports: ["127.0.0.1:11057:8080"]
