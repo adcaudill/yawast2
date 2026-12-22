@@ -91,7 +91,7 @@ check.
 | Capability | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
 | Cookie or header given | ✅ redacted from reports; per account (bearer, headers, cookie), secrets from the environment, files, or 1Password (`op`), sent only to the account's hosts | ✅ | ✅ | ✅ secret file | ✅ | 🟡 | – |
-| Login form (found automatically) | ✅ browser, including script-driven forms and two-step sign-ins (username, then password on the next page or once it's entered) | ✅ | ✅ | 🟡 login templates | ✅ | ❌ | – |
+| Login form (found automatically) | ✅ browser, including script-driven forms and two-step sign-ins (username, then password on the next page or once it's entered), and an administration with its own sign-in (`form.admin_url`) | ✅ | ✅ | 🟡 login templates | ✅ | ❌ | – |
 | HTTP Basic, Digest, NTLM | ✅ each an account in `auth`; Digest's challenge remembered, NTLM's connection kept authenticated (`test/labs/http-auth`: Apache, pyspnego) | ✅ | ✅ | ✅ Basic | ✅ | ✅ | – |
 | TLS client certificates (mTLS) | ✅ `--client-cert`, PEM or PKCS#12, for every check, gRPC, and the browser (through a local proxy); servers that take any certificate reported (`test/labs/mtls`) | ✅ | ✅ | ✅ | ❌ | ✅ | – |
 | Recorded or scripted multi-step logins (SSO, extra fields) | ✅ a Chrome DevTools Recorder recording, or YAML steps, with the account's secrets referenced, through shadow DOM; replayed when the session is lost (validated on Keycloak's OIDC sign-in) | ✅ | ✅ | 🟡 | ✅ Selenium IDE | ❌ | – |

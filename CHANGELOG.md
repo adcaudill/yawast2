@@ -79,6 +79,7 @@ The generic checks now find many more real-world flaws on their own, without a p
 * `auth.password-returned` no longer reports the word "password" in prose.
 * A form that edits a record (a profile, the account's settings) is put back after each payload, and the choices in it (language, time zone) aren't injected: a payload stored there could break every page the account sees.
 * The limit of 25 records per endpoint counts creates that lead back to a list, to a page with no ID, or to a record named in the URL's fragment (Redmine's news and categories, WordPress's comments).
+* A refusal from one endpoint (Nextcloud's app images) no longer pauses the whole scan: the site's root page is asked first, and if it answers, only that endpoint waits.
 * A limit on one route (BookStack's exports, each book's own URL) pauses that route, not the scan; the crawl and the injection checks put off its URLs and come back to them when it answers again, and a scan held back by a limit says so as it runs.
 * A site's records (fifty books, each with the same forms) are injected through a few of each kind, not every one.
 * Injection checks test the inputs that only read before those that write, and stored XSS and the upload checks run after them, so content a scan adds doesn't change a page another check is comparing.
@@ -91,6 +92,10 @@ The generic checks now find many more real-world flaws on their own, without a p
 * Sessions and cookies: a pass-through page after signing in; CSRF cookies taken for sessions; short marker cookies.
 * Content: password policy settings and post passwords taken for passwords shown; example values and SVG path data taken for internal addresses; placeholders taken for detailed errors; Laravel's long redirect URLs taken for pages; scripts taken for personal pages; GET forms with an anti-forgery token taken for forgeable state changes.
 * Password changes: an administrator's add-user and edit-user forms.
+* Access control: a link that carries its owner's key in the query (Redmine's feeds) signs anyone in, and isn't an IDOR.
+* A page whose anti-forgery token was renewed (Gitea, every few minutes) is still the signed-in page: the session tests no longer skip a live session.
+* Forbidden bypasses: the site's root page, changed meanwhile by the scan's own activity (BookStack's), isn't the refused page served through a header.
+* Password reset notices that name the account ("Password for alice changed on Nextcloud") are recognized.
 
 ## 0.16.0 - 2026-12-16
 
