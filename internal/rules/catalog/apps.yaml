@@ -517,6 +517,84 @@ rules:
       - title: NVD - CVE-2022-35405
         url: https://nvd.nist.gov/vuln/detail/CVE-2022-35405
 
+  - id: app.dlink.cve-2015-2051
+    name: D-Link Router HNAP Command Injection (CVE-2015-2051)
+    severity: critical
+    description: >-
+      D-Link's DIR-645 before 1.05, and many other routers with the same
+      HNAP service, put the action named in the SOAPAction header into a
+      shell command, and ask no sign-in when it starts as
+      GetDeviceSettings does: anyone who can reach the web interface runs
+      commands as root. Exploited by botnets since 2015. yawast's command
+      was sleep, timed.
+    remediation: >-
+      Install the vendor's last firmware (the DIR-645's is 1.05B01 or
+      later). Most affected models no longer get updates: replace those.
+      Turn remote management off, and treat an exposed device as
+      compromised.
+    cwe: [77, 78]
+    tags: [apps, dlink, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2015-2051
+        url: https://nvd.nist.gov/vuln/detail/CVE-2015-2051
+
+  - id: app.dlink.cve-2018-6530
+    name: D-Link Router soap.cgi Command Injection (CVE-2018-6530)
+    severity: critical
+    description: >-
+      D-Link's DIR-860L, DIR-865L, DIR-868L and DIR-880L put the service
+      in the query of soap.cgi, on the UPnP port (49152), into a shell
+      command: anyone who can reach that port, any device on the local
+      network at least, runs commands as root (exploited). yawast's
+      command was sleep, timed.
+    remediation: >-
+      Install D-Link's last firmware for the model, or replace the router
+      where it no longer gets updates. Turn UPnP off, and don't let the
+      UPnP port face the internet.
+    cwe: [78]
+    tags: [apps, dlink, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2018-6530
+        url: https://nvd.nist.gov/vuln/detail/CVE-2018-6530
+
+  - id: app.netgear.cve-2016-6277
+    name: NETGEAR Router cgi-bin Command Injection (CVE-2016-6277)
+    severity: critical
+    description: >-
+      NETGEAR's R6250, R6400, R6700, R6900, R7000, R7100LG, R7300DST,
+      R7900, R8000, D6220 and D6400 put what follows /cgi-bin/ in the path
+      into a shell command and answer its output: anyone who can reach the
+      web interface, or a page a user on its network opens, runs commands
+      as root (exploited). The command yawast sent printed the sum of two
+      random numbers.
+    remediation: >-
+      Update the firmware (the R7000's fix is 1.0.7.6 or later), or
+      replace a model that no longer gets updates. Turn remote management
+      off, and treat an exposed device as compromised.
+    cwe: [78]
+    tags: [apps, netgear, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2016-6277
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-6277
+
+  - id: app.netgear.cve-2016-1555
+    name: NETGEAR Access Point Factory Page Command Injection (CVE-2016-1555)
+    severity: critical
+    description: >-
+      NETGEAR's WN604, WN802Tv2, WNAP210v2, WNAP320, WNDAP350, WNDAP360
+      and WNDAP660 access points left a page for the factory
+      (boardDataWW.php) reachable without a sign-in, and it puts its
+      macAddress into a shell command: anyone who can reach the web
+      interface runs commands as root (exploited). yawast's command was
+      sleep, timed, in a value that doesn't change the device's data.
+    remediation: >-
+      Update the firmware to 3.5.5.0 or later (WN604: 3.3.3).
+    cwe: [77, 78]
+    tags: [apps, netgear, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2016-1555
+        url: https://nvd.nist.gov/vuln/detail/CVE-2016-1555
+
   - id: app.papercut.cve-2023-27350
     name: PaperCut NG/MF Setup Wizard Authentication Bypass (CVE-2023-27350)
     severity: critical
