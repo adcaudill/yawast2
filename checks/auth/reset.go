@@ -1113,7 +1113,10 @@ const noticeWait = 45 * time.Second
 // noticeWords are what an email telling the user the password changed
 // says, in the past tense: a reset link's email ("Reset your password",
 // "Password reset") says what to do, not what was done.
+// Nextcloud names the account between: "Password for alice changed on
+// Nextcloud".
 var noticeWords = regexp.MustCompile(`(?i)password (has been|was|has just been) (changed|reset|updated|set)|password (changed|updated)\b|` +
+	`password for \S+ (has been |was )?(changed|reset|updated)\b|` +
 	`(changed|updated) your password|(we|you) (have |just )?reset your password|security (alert|notice|notification)|account (was|has been) (updated|changed)`)
 
 // testNotice waits for the email telling the account its password was
