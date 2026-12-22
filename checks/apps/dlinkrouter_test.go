@@ -3,6 +3,7 @@ package apps
 import (
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -74,7 +75,7 @@ func TestDLinkRouter(t *testing.T) {
 				}
 			}))
 			defer srv.Close()
-			rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{TimeDelay: time.Second}, recon.Root{}, DLinkRouter{})
+			rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{TimeDelay: time.Second}, recon.Root{}, DLinkRouter{UPnPPort: testPort(srv)})
 			if got := len(enginetest.Find(rep, ruleDLinkHNAP)) == 1; got != c.wantHNAP {
 				t.Errorf("HNAP reported %v", got)
 			}
@@ -90,8 +91,14 @@ func TestDLinkRouter(t *testing.T) {
 
 var dlinkTestGENA = regexp.MustCompile("^service=`sleep\\$\\{IFS\\}(\\d+)`$")
 
-// TestDLinkRouterGENA: a UPnP subscription that runs its service is
-// reported.
+// testPort is a test server's port.
+func testPort(srv *httptest.Server) string {
+	_, port, _ := net.SplitHostPort(srv.Listener.Addr().String())
+	return port
+}
+
+// TestDLinkRouterGENA: a UPnP subscription that runs its service, on the
+// UPnP server's own port, is reported.
 func TestDLinkRouterGENA(t *testing.T) {
 	t.Parallel()
 	for _, vulnerable := range []bool{true, false} {
@@ -105,8 +112,13 @@ func TestDLinkRouterGENA(t *testing.T) {
 				testSleep(dlinkTestGENA, strings.TrimPrefix(r.RequestURI, "/gena.cgi?"))
 			}
 		}))
-		rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{TimeDelay: time.Second}, recon.Root{}, DLinkRouter{})
+		web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Server", "Linux, HTTP/1.1, DIR-859 Ver 1.05")
+			w.WriteHeader(http.StatusForbidden)
+		}))
+		rep := enginetest.RunWith(t, web.URL+"/", engine.Safe, engine.Settings{TimeDelay: time.Second}, recon.Root{}, DLinkRouter{UPnPPort: testPort(srv)})
 		srv.Close()
+		web.Close()
 		if got := len(enginetest.Find(rep, ruleDLinkGENA)) == 1; got != vulnerable {
 			t.Errorf("vulnerable %v: reported %v", vulnerable, got)
 		}

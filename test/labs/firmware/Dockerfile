@@ -22,7 +22,7 @@ ADD --chmod=644 --checksum=sha256:b96c101fa0908f2c4d3cc2626f7da3e86b6f196a6408c3
 RUN mkdir /kernel/modules
 
 FROM debian:trixie-slim AS tools
-RUN apt-get update && apt-get install -y --no-install-recommends python3 cpio gzip e2fsprogs curl ca-certificates gcc-arm-linux-gnueabi
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-lzo cpio gzip e2fsprogs curl ca-certificates gcc-arm-linux-gnueabi
 # sasquatch: unsquashfs, with the vendors' variants of squashfs.
 RUN set -e; case $(dpkg --print-architecture) in \
       amd64) s=efbc92bd27594e01211e1b582f105a463a0017360a0746a93de3f283906ade95;; \
@@ -46,6 +46,7 @@ COPY devices/${DEVICE}.sh /lab/init
 RUN --network=none set -e; mkdir /w; python3 -I /lab/extract.py /fw /w; r=/w/root; \
     if [ -f /w/ramdisk ]; then mkdir $r /w/m; debugfs -R "rdump / $r" /w/ramdisk 2>/dev/null; \
       sasquatch -no-xattrs -f -d /w/m /w/squashfs >/dev/null; mkdir -p $r/usr/local/modules; cp -a /w/m/. $r/usr/local/modules/; \
+    elif [ -f /w/rootfs.tar ]; then mkdir $r; tar -xf /w/rootfs.tar -C $r; \
     else sasquatch -no-xattrs -d $r /w/squashfs >/dev/null; fi; \
     mkdir -p $r/lab $r/proc $r/sys $r/dev; cp /lab/init /lab/nvram.so /kernel/modules/* $r/lab/ 2>/dev/null || cp /lab/init /lab/nvram.so $r/lab/; \
     chmod 755 $r/lab/init; mkdir /image; \

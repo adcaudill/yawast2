@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -69,7 +70,10 @@ var dlinkPage = regexp.MustCompile(`(?i)<title>\s*D-Link|/HNAP1|support\.dlink\.
 // interface is the target; it's often reachable only from inside.
 // Validated on the DIR-645 1.04B12 and 1.05B01 (which fixes HNAP) and the
 // DIR-868L 1.12B04 in test/labs/firmware.
-type DLinkRouter struct{}
+type DLinkRouter struct {
+	// UPnPPort is the UPnP server's port (default 49152).
+	UPnPPort string
+}
 
 func (DLinkRouter) Meta() engine.Meta {
 	return engine.Meta{
@@ -85,7 +89,7 @@ func (DLinkRouter) Meta() engine.Meta {
 	}
 }
 
-func (DLinkRouter) Run(ctx context.Context, env *engine.Env) error {
+func (c DLinkRouter) Run(ctx context.Context, env *engine.Env) error {
 	model, dlink := pageHeader(env, "Server", dlinkServer)
 	named := false
 	for _, ex := range pages(env) {
@@ -100,8 +104,12 @@ func (DLinkRouter) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	origins := []string{env.Target.Scheme + "://" + env.Target.Host}
-	if env.Target.Port() != dlinkUPnPPort {
-		origins = append(origins, "http://"+net.JoinHostPort(env.Target.Hostname(), dlinkUPnPPort))
+	port := c.UPnPPort
+	if port == "" {
+		port = dlinkUPnPPort
+	}
+	if upnp := "http://" + net.JoinHostPort(env.Target.Hostname(), port); env.Target.Port() != port && dlinkUPnP(ctx, env, upnp) {
+		origins = append(origins, upnp)
 	}
 	for _, origin := range origins {
 		if err := ctx.Err(); err != nil {
@@ -113,6 +121,16 @@ func (DLinkRouter) Run(ctx context.Context, env *engine.Env) error {
 		}
 	}
 	return nil
+}
+
+// dlinkUPnP reports whether a D-Link's UPnP server answers at origin:
+// another program may have the port (macOS's rapportd does, and holds a
+// request until it times out).
+func dlinkUPnP(ctx context.Context, env *engine.Env, origin string) bool {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	ex, err := env.HTTP.Get(ctx, origin+"/")
+	return err == nil && dlinkServer.MatchString(ex.Response.Header.Get("Server"))
 }
 
 // dlinkHNAP looks for HNAP's answer to anyone, then times the header.

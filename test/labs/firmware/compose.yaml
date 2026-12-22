@@ -88,3 +88,37 @@ services:
         FIRMWARE: https://www.downloads.netgear.com/files/GDC/R7000/R7000-V1.0.7.2_1.1.93.zip
         SHA256: 5a4066155275cde69b450ff84e398f3bc3402bc60224ee7f0edf184cc2dd68b1
     ports: ["127.0.0.1:11057:8080"]
+  dns320l: # CVE-2024-3272, CVE-2024-3273
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: dns320
+        ARCH: arm
+        GUEST: 192.168.0.32
+        MAC: 00:32:01:00:00:01 # the one it gives its card
+        FIRMWARE: https://support.dlink.com/resource/PRODUCTS/DNS-320L/REVA/DNS-320L_REVA_FIRMWARE_v.1.11B01.zip
+        SHA256: 8d7aea2662c6275ba92c2cbb440c2c78c71be225f336f99cc3b38120b93dfd7a
+    ports: ["127.0.0.1:11058:8080"]
+  vigor2960-144: # CVE-2020-8515, CVE-2020-15415
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: vigor2960
+        ARCH: arm
+        GUEST: 192.168.1.1
+        FIRMWARE: https://fw.draytek.com.tw/Vigor2960/Firmware/v1.4.4/Vigor2960_v1.4.4.zip
+        SHA256: 81bd714f40a292ed28b260c5b3b154688c3b3e8d021bb2883733d1056f55b6ba
+    ports: ["127.0.0.1:11059:8080"]
+  vigor2960-151: # CVE-2024-12987; the others fixed
+    <<: *device
+    build:
+      context: .
+      args:
+        DEVICE: vigor2960
+        ARCH: arm
+        GUEST: 192.168.1.1
+        FIRMWARE: https://fw.draytek.com.tw/Vigor2960/Firmware/v1.5.1/Vigor2960_v1.5.1.zip
+        SHA256: 6dbc7bdda570e528d6725da39f2a60d8fe6592aadb718e2c0e0f1a56b1e089ea
+    ports: ["127.0.0.1:11060:8080"]

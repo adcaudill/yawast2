@@ -1,8 +1,10 @@
 #!/bin/sh
-# D-Link's DNS-320 NAS: the firmware's own system_init, with the factory's
+# D-Link's DNS-320 and DNS-320L NAS: the firmware's own system_init, with the factory's
 # configuration where the flash would be, and without chk_io, which reads the
 # buttons (with none, the power button reads as held, and it shuts down).
-export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+# The DNS-320L's mount and ip are in the squashfs (/usr/local/modules).
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/modules/sbin
+export LD_LIBRARY_PATH=/usr/local/modules/lib:/usr/local/modules/usrlib
 mount -t proc none /proc
 mount -t sysfs sysfs /sys
 mount -t tmpfs none /dev
@@ -13,6 +15,7 @@ mkdir /dev/pts; mount -t devpts none /dev/pts
 mkdir -p /usr/local/config
 cp /usr/local/modules/default/* /usr/local/config/
 printf '#!/bin/sh\n' > /usr/local/modules/usrsbin/chk_io
-ip link set eth0 name egiga0
+ip link set eth0 name egiga0 || /usr/local/modules/sbin/ip link set eth0 name egiga0
+unset LD_LIBRARY_PATH
 sh /usr/local/modules/script/system_init &
 while :; do ifconfig egiga0 192.168.0.32 netmask 255.255.255.0 up; sleep 10; done
