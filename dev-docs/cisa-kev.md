@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 179 | 752 | 0 |
+| Web | 931 | 195 | 736 | 0 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -23,7 +23,7 @@ Web entries by platform and license (detected / entries):
 | [Windows](#windows) | 1 / 8 | 5 / 123 | 6 / 131 |
 | macOS | — | — | — |
 | [Cross-platform](#cross-platform) | 116 / 183 | 51 / 188 | 167 / 371 |
-| [Appliances](#appliances) | 0 / 1 | 2 / 358 | 2 / 359 |
+| [Appliances](#appliances) | 0 / 1 | 18 / 358 | 18 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
 None of the catalog's 32 macOS entries is web: all are client-side or local.
@@ -652,7 +652,7 @@ Vendor network and security appliances and embedded devices with their own opera
 |---|---|---|---|---|---|
 | CVE-2021-27137 | DD-WRT DD-WRT | DD-WRT Stack-Based Buffer Overflow Vulnerability | 2026-07-21 |  | 🔍 investigated |
 
-#### Appliances, commercial (358; 2 detected)
+#### Appliances, commercial (358; 18 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -754,25 +754,25 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2016-11021 | D-Link DCS-930L Devices | D-Link DCS-930L Devices OS Command Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2011-4723 | D-Link DIR-300 Router | D-Link DIR-300 Router Cleartext Storage of a Password Vulnerability | 2022-09-08 |  | 🔍 investigated |
 | CVE-2014-100005 | D-Link DIR-600 Router | D-Link DIR-600 Router Cross-Site Request Forgery (CSRF) Vulnerability | 2024-05-16 |  | 🔍 investigated |
-| CVE-2021-40655 | D-Link DIR-605 Router | D-Link DIR-605 Router Information Disclosure Vulnerability | 2024-05-16 |  | 🔍 investigated |
+| CVE-2021-40655 | D-Link DIR-605 Router | D-Link DIR-605 Router Information Disclosure Vulnerability | 2024-05-16 |  | ✅ Probe: `apps.dlink-router` |
 | CVE-2020-9377 | D-Link DIR-610 Devices | D-Link DIR-610 Devices Remote Command Execution | 2022-03-25 |  | 🔍 investigated |
-| CVE-2015-2051 | D-Link DIR-645 Router | D-Link DIR-645 Router Remote Code Execution Vulnerability | 2022-02-10 |  | 🔍 investigated |
+| CVE-2015-2051 | D-Link DIR-645 Router | D-Link DIR-645 Router Remote Code Execution Vulnerability | 2022-02-10 |  | ✅ Probe: `apps.dlink-router` |
 | CVE-2023-25280 | D-Link DIR-820 Router | D-Link DIR-820 Router OS Command Injection Vulnerability | 2024-09-30 |  | 🔍 investigated |
 | CVE-2022-26258 | D-Link DIR-820L | D-Link DIR-820L Remote Code Execution Vulnerability | 2022-09-08 |  | 🔍 investigated |
 | CVE-2025-29635 | D-Link DIR-823X | D-Link DIR-823X Command Injection Vulnerability | 2026-04-24 |  | 🔍 investigated |
 | CVE-2020-29557 | D-Link DIR-825 R1 Devices | D-Link DIR-825 R1 Devices Buffer Overflow Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2019-17621 | D-Link DIR-859 Router | D-Link DIR-859 Router Command Execution Vulnerability | 2023-06-29 |  | 🔍 investigated |
-| CVE-2024-0769 | D-Link DIR-859 Router | D-Link DIR-859 Router Path Traversal Vulnerability | 2025-06-25 |  | 🔍 investigated |
+| CVE-2019-17621 | D-Link DIR-859 Router | D-Link DIR-859 Router Command Execution Vulnerability | 2023-06-29 |  | ✅ Probe: `apps.dlink-router` |
+| CVE-2024-0769 | D-Link DIR-859 Router | D-Link DIR-859 Router Path Traversal Vulnerability | 2025-06-25 |  | ✅ Probe: `apps.dlink-router` |
 | CVE-2022-40799 | D-Link DNR-322L | D-Link DNR-322L Download of Code Without Integrity Check Vulnerability | 2025-08-05 |  | 🔍 investigated |
-| CVE-2020-25506 | D-Link DNS-320 Device | D-Link DNS-320 Device Command Injection Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2019-16057 | D-Link DNS-320 Storage Device | D-Link DNS-320 Remote Code Execution Vulnerability | 2022-04-15 | yes | 🔍 investigated |
+| CVE-2020-25506 | D-Link DNS-320 Device | D-Link DNS-320 Device Command Injection Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.dlink-nas` |
+| CVE-2019-16057 | D-Link DNS-320 Storage Device | D-Link DNS-320 Remote Code Execution Vulnerability | 2022-04-15 | yes | ✅ Generic: `inject.cmdi` |
 | CVE-2016-20017 | D-Link DSL-2750B Devices | D-Link DSL-2750B Devices Command Injection Vulnerability | 2024-01-08 |  | 🔍 investigated |
 | CVE-2013-5223 | D-Link DSL-2760U | D-Link DSL-2760U Gateway Cross-Site Scripting Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2019-20500 | D-Link DWL-2600AP Access Point | D-Link DWL-2600AP Access Point Command Injection Vulnerability | 2023-06-29 |  | 🔍 investigated |
-| CVE-2024-3272 | D-Link Multiple NAS Devices | D-Link Multiple NAS Devices Use of Hard-Coded Credentials Vulnerability | 2024-04-11 |  | 🔍 investigated |
-| CVE-2024-3273 | D-Link Multiple NAS Devices | D-Link Multiple NAS Devices Command Injection Vulnerability | 2024-04-11 |  | 🔍 investigated |
-| CVE-2018-6530 | D-Link Multiple Routers | D-Link Multiple Routers OS Command Injection Vulnerability | 2022-09-08 | yes | 🔍 investigated |
-| CVE-2019-16920 | D-Link Multiple Routers | D-Link Multiple Routers Command Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |
+| CVE-2024-3272 | D-Link Multiple NAS Devices | D-Link Multiple NAS Devices Use of Hard-Coded Credentials Vulnerability | 2024-04-11 |  | ✅ Probe: `apps.dlink-nas` |
+| CVE-2024-3273 | D-Link Multiple NAS Devices | D-Link Multiple NAS Devices Command Injection Vulnerability | 2024-04-11 |  | ✅ Probe: `apps.dlink-nas` |
+| CVE-2018-6530 | D-Link Multiple Routers | D-Link Multiple Routers OS Command Injection Vulnerability | 2022-09-08 | yes | ✅ Probe: `apps.dlink-router` |
+| CVE-2019-16920 | D-Link Multiple Routers | D-Link Multiple Routers Command Injection Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.dlink-router` |
 | CVE-2021-45382 | D-Link Multiple Routers | D-Link Multiple Routers Remote Code Execution Vulnerability | 2022-04-04 |  | 🔍 investigated |
 | CVE-2022-37055 | D-Link Routers | D-Link Routers Buffer Overflow Vulnerability | 2025-12-08 |  | 🔍 investigated |
 | CVE-2021-33044 | Dahua IP Camera Firmware | Dahua IP Camera Authentication Bypass Vulnerability | 2024-08-21 |  | 🔍 investigated |
@@ -784,8 +784,8 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2018-10562 | Dasan Gigabit Passive Optical Network (GPON) Routers | Dasan GPON Routers Command Injection Vulnerability | 2022-03-31 | yes | 🔍 investigated |
 | CVE-2026-22769 | Dell RecoverPoint for Virtual Machines (RP4VMs) | Dell RecoverPoint for Virtual Machines (RP4VMs) Use of Hard-coded Credentials Vulnerability | 2026-02-18 |  | 🔍 investigated |
 | CVE-2023-52163 | Digiever DS-2105 Pro | Digiever DS-2105 Pro Missing Authorization Vulnerability | 2025-12-22 |  | 🔍 investigated |
-| CVE-2020-15415 | DrayTek Multiple Vigor Routers | DrayTek Multiple Vigor Routers OS Command Injection Vulnerability | 2024-09-30 |  | 🔍 investigated |
-| CVE-2020-8515 | DrayTek Multiple Vigor Routers | Multiple DrayTek Vigor Routers Web Management Page Vulnerability | 2021-11-03 |  | 🔍 investigated |
+| CVE-2020-15415 | DrayTek Multiple Vigor Routers | DrayTek Multiple Vigor Routers OS Command Injection Vulnerability | 2024-09-30 |  | ✅ Probe: `apps.draytek` |
+| CVE-2020-8515 | DrayTek Multiple Vigor Routers | Multiple DrayTek Vigor Routers Web Management Page Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.draytek` |
 | CVE-2024-12987 | DrayTek Vigor Routers | DrayTek Vigor Routers OS Command Injection Vulnerability | 2025-05-15 |  | 🔍 investigated |
 | CVE-2025-1316 | Edimax IC-7100 IP Camera | Edimax IC-7100 IP Camera OS Command Injection Vulnerability | 2025-03-19 |  | 🔍 investigated |
 | CVE-2020-5902 | F5 BIG-IP | F5 BIG-IP Traffic Management User Interface (TMUI) Remote Code Execution Vulnerability | 2021-11-03 | yes | 🔍 investigated |
@@ -893,8 +893,8 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2020-26919 | NETGEAR JGS516PE Devices | Netgear JGS516PE Devices Missing Function Level Access Control Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2017-5521 | NETGEAR Multiple Devices | NETGEAR Multiple Devices Exposure of Sensitive Information Vulnerability | 2022-09-08 |  | 🔍 investigated |
 | CVE-2017-6862 | NETGEAR Multiple Devices | NETGEAR Multiple Devices Buffer Overflow Vulnerability | 2022-06-08 |  | 🔍 investigated |
-| CVE-2016-6277 | NETGEAR Multiple Routers | NETGEAR Multiple Routers Remote Code Execution Vulnerability | 2022-03-07 |  | 🔍 investigated |
-| CVE-2016-1555 | NETGEAR Wireless Access Point (WAP) Devices | NETGEAR Multiple WAP Devices Command Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |
+| CVE-2016-6277 | NETGEAR Multiple Routers | NETGEAR Multiple Routers Remote Code Execution Vulnerability | 2022-03-07 |  | ✅ Probe: `apps.netgear` |
+| CVE-2016-1555 | NETGEAR Wireless Access Point (WAP) Devices | NETGEAR Multiple WAP Devices Command Injection Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.netgear` |
 | CVE-2017-6077 | NETGEAR Wireless Router DGN2200 | NETGEAR DGN2200 Remote Code Execution Vulnerability | 2022-03-07 |  | 🔍 investigated |
 | CVE-2016-10174 | NETGEAR WNR2000v5 Router | NETGEAR WNR2000v5 Router Buffer Overflow Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2019-19356 | Netis WF2419 Devices | Netis WF2419 Devices Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
@@ -971,8 +971,8 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2017-6327 | Symantec Symantec Messaging Gateway | Symantec Messaging Gateway Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2024-10441 | Synology DiskStation Manager (DSM) | Synology DiskStation Manager (DSM) Improper Encoding or Escaping of Output Vulnerability | 2026-11-18 | yes | 🔍 investigated |
 | CVE-2021-31755 | Tenda AC11 Router | Tenda AC11 Router Stack Buffer Overflow Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2020-10987 | Tenda AC1900 Router AC15 Model | Tenda AC1900 Router AC15 Model Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2018-14558 | Tenda AC7, AC9, and AC10 Routers | Tenda AC7, AC9, and AC10 Routers Command Injection Vulnerability | 2021-11-03 |  | 🔍 investigated |
+| CVE-2020-10987 | Tenda AC1900 Router AC15 Model | Tenda AC1900 Router AC15 Model Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.tenda` |
+| CVE-2018-14558 | Tenda AC7, AC9, and AC10 Routers | Tenda AC7, AC9, and AC10 Routers Command Injection Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.tenda` |
 | CVE-2022-24990 | TerraMaster TerraMaster OS | TerraMaster OS Remote Command Execution Vulnerability | 2023-02-10 | yes | 🔍 investigated |
 | CVE-2023-1389 | TP-Link Archer AX21 | TP-Link Archer AX-21 Command Injection Vulnerability | 2023-05-01 |  | 🔍 investigated |
 | CVE-2015-3035 | TP-Link Multiple Archer Devices | TP-Link Multiple Archer Devices Directory Traversal Vulnerability | 2022-03-25 |  | 🔍 investigated |

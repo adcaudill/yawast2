@@ -2172,6 +2172,80 @@
     ]
   },
   {
+    "id": "apps.dlink-nas",
+    "name": "D-Link NAS built-in account and command execution (CVE-2024-3272, CVE-2024-3273, CVE-2020-25506)",
+    "description": "On D-Link's NAS, signs in to nas_sharing.cgi as messagebus with no password, compared with an account that doesn't exist, and has it add two random numbers with expr. Asks system_mgr.cgi for the time settings without a session.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "dlink",
+      "nas",
+      "device",
+      "default-credentials",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.dlink.cve-2024-3272",
+      "app.dlink.cve-2024-3273",
+      "app.dlink.cve-2020-25506"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Has system_mgr.cgi's time server setting run a comparison in the shell (CVE-2020-25506), and puts the setting back."
+      }
+    ]
+  },
+  {
+    "id": "apps.dlink-router",
+    "name": "D-Link router command injection and settings disclosure (CVE-2015-2051, CVE-2018-6530, CVE-2019-16920, CVE-2019-17621, CVE-2021-40655, CVE-2024-0769)",
+    "description": "On D-Link routers, puts a sleep in HNAP's SOAPAction header and in the service of the UPnP port's soap.cgi and gena.cgi, timed, has the ping test compare a sum with right and wrong answers, and reads the clock's settings from getcfg.php and hedwig.cgi without signing in. No password is read.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "dlink",
+      "device",
+      "cmdi",
+      "rce",
+      "disclosure"
+    ],
+    "rules": [
+      "app.dlink.cve-2015-2051",
+      "app.dlink.cve-2018-6530",
+      "app.dlink.cve-2019-16920",
+      "app.dlink.cve-2019-17621",
+      "app.dlink.cve-2021-40655",
+      "app.dlink.cve-2024-0769"
+    ]
+  },
+  {
+    "id": "apps.draytek",
+    "name": "DrayTek Vigor command injection (CVE-2020-8515, CVE-2020-15415)",
+    "description": "On DrayTek's Vigor2960, 3900 and 300B, has the sign-in's keyPath subtract one random number from another with expr.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "draytek",
+      "device",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.draytek.cve-2020-8515",
+      "app.draytek.cve-2020-15415"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Uploads a one-byte file whose name has the same command in it (CVE-2020-15415); the byte may be left on the device."
+      }
+    ]
+  },
+  {
     "id": "apps.druid",
     "name": "Apache Druid JavaScript code execution (CVE-2021-25646)",
     "description": "On Apache Druid, sends the indexer's sampler one inline row and a JavaScript parser function, with JavaScript turned on in the request, that returns a marker and a product: the product in the sample means the function ran. The sampler stores nothing.",
@@ -3398,6 +3472,24 @@
     ]
   },
   {
+    "id": "apps.netgear",
+    "name": "NETGEAR router and access point command injection (CVE-2016-6277, CVE-2016-1555)",
+    "description": "On NETGEAR routers, has a command after /cgi-bin/; print the sum of two random numbers. On its access points, puts a sleep in the factory page's macAddress, timed, in a value that writes nothing to the device.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "netgear",
+      "device",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.netgear.cve-2016-6277",
+      "app.netgear.cve-2016-1555"
+    ]
+  },
+  {
     "id": "apps.nextchat",
     "name": "NextChat open proxy (CVE-2023-49785)",
     "description": "On NextChat, asks /api/cors/ for NextChat's own /api/config (at its address and at localhost:3000): the configuration answered through the route means it fetches any URL for anyone. GET requests only.",
@@ -4530,6 +4622,23 @@
           "aspnet"
         ]
       }
+    ]
+  },
+  {
+    "id": "apps.tenda",
+    "name": "Tenda router command injection (CVE-2020-10987, CVE-2018-14558)",
+    "description": "On Tenda routers, puts a sleep in the name of a USB drive to eject, one that isn't there, timed: the answer delayed as asked is the finding. Nothing but sleep runs.",
+    "phase": "active",
+    "intrusiveness": "safe",
+    "tags": [
+      "apps",
+      "tenda",
+      "device",
+      "cmdi",
+      "rce"
+    ],
+    "rules": [
+      "app.tenda.cve-2020-10987"
     ]
   },
   {

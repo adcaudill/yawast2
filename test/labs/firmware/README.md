@@ -6,36 +6,48 @@ devices in CISA's known exploited vulnerabilities (`dev-docs/cve.md`'s
 device firmware list) can be scanned. No hardware, and nothing privileged:
 each device is a virtual machine inside an ordinary container.
 
-| Port | Device | CPU | Known exploited vulnerability |
-|---|---|---|---|
-| 11050 | D-Link DIR-645 1.04B12 | MIPS | CVE-2015-2051: HNAP's `SOAPAction` runs commands |
-| 11051 | D-Link DIR-645 1.05B01 | MIPS | fixed (401) |
-| 11052, 11053 (UPnP) | D-Link DIR-868L 1.12B04 | ARM | CVE-2018-6530: `soap.cgi`'s `service` runs commands, on the UPnP port |
-| 11054 | NETGEAR WNAP320 2.0.3 | MIPS, big-endian | CVE-2016-1555: `boardDataWW.php`'s `macAddress` runs commands |
-| 11055 | NETGEAR WNAP320 3.0.5.0 | MIPS, big-endian | fixed (a redirect to sign in) |
-| 11056 | D-Link DNS-320 2.05B08 | ARM | CVE-2019-16057: `login_mgr.cgi`'s `port` runs commands |
-| 11057 | NETGEAR R7000 1.0.7.2 | ARM | CVE-2016-6277: the path after `/cgi-bin/;` runs as a command |
+| Port | Service | Device | CPU | Known exploited vulnerabilities, and what finds them |
+|---|---|---|---|---|
+| 11050 | `dir645-104` | D-Link DIR-645 1.04B12 | MIPS | CVE-2015-2051, CVE-2021-40655, CVE-2024-0769: `apps.dlink-router` |
+| 11051 | `dir645-105` | D-Link DIR-645 1.05B01 | MIPS | CVE-2015-2051 fixed (401); CVE-2021-40655 and CVE-2024-0769 aren't |
+| 11052, 11053 (UPnP) | `dir868l` | D-Link DIR-868L 1.12B04 | ARM | CVE-2021-40655, CVE-2024-0769; on the UPnP port, CVE-2018-6530, CVE-2019-17621: `apps.dlink-router` |
+| 11062 | `dir866l` | D-Link DIR-866L 1.03B04 | MIPS, big-endian | CVE-2019-16920: `apps.dlink-router` |
+| 11063 | `dns320-200` | D-Link DNS-320 2.00 | ARM | CVE-2020-25506: `apps.dlink-nas`, proven at intrusive |
+| 11056 | `dns320` | D-Link DNS-320 2.05B08 | ARM | CVE-2019-16057: `inject.cmdi` at intrusive, from the sign-in form; CVE-2020-25506 fixed (404) |
+| 11058 | `dns320l` | D-Link DNS-320L 1.11B01 | ARM | CVE-2024-3272, CVE-2024-3273: `apps.dlink-nas` |
+| 11054 | `wnap320-203` | NETGEAR WNAP320 2.0.3 | MIPS, big-endian | CVE-2016-1555: `apps.netgear` |
+| 11055 | `wnap320-305` | NETGEAR WNAP320 3.0.5.0 | MIPS, big-endian | fixed (a redirect to sign in) |
+| 11057 | `r7000` | NETGEAR R7000 1.0.7.2 | ARM | CVE-2016-6277: `apps.netgear` |
+| 11059 | `vigor2960-144` | DrayTek Vigor2960 1.4.4 | ARM | CVE-2020-8515; CVE-2020-15415 at intrusive: `apps.draytek` |
+| 11060 | `vigor2960-151` | DrayTek Vigor2960 1.5.1 | ARM | CVE-2020-8515 fixed; CVE-2020-15415 isn't, though NVD says so |
+| 11061 | `ac15` | Tenda AC15 15.03.05.19 | ARM | CVE-2020-10987: `apps.tenda` |
 
 ```sh
-docker compose -f test/labs/firmware/compose.yaml up -d --build
-python3 test/labs/firmware/validate.py        # or: validate.py R7000
-docker compose -f test/labs/firmware/compose.yaml down
+python3 test/labs/firmware/validate.py        # or: validate.py dns320
 ```
 
-`validate.py` asks each injection to sleep, for two lengths of time, and
-does nothing else. All seven need 2 to 3 GB of memory; name a service
-after `up -d` to run one. The routers are up in seconds, the NAS in about
-one minute. Built and run on an arm64 host; the images are meant to build
-on amd64 too, untried. A device's console is its container's log. Nothing it writes
-is kept: restarting the container is a factory reset.
+`validate.py` starts each device, scans it with yawast, compares the
+findings with the table, and removes it: one at a time, to spare
+memory (each device gets 256 MB, and QEMU takes its own). To keep one up:
 
-yawast has no checks for these vulnerabilities yet. The lab is what they
-can be written against.
+```sh
+docker compose -f test/labs/firmware/compose.yaml up -d --build r7000
+```
+
+The routers are up in seconds, a NAS within a minute. Built and run on an
+arm64 host; the images are meant to build on amd64 too, untried. A device's
+console is its container's log. Nothing it writes is kept: restarting the
+container is a factory reset.
+
+The general checks were tried on each first, from the front page and from
+the vulnerable page itself. Only CVE-2019-16057 is in a form they reach; the
+others are in headers, paths, other ports, or pages nothing links to before
+signing in, and have checks of their own.
 
 ## How it works
 
 `Dockerfile` downloads the firmware (checked against a SHA-256: none is
-kept in this repository), `extract.py` finds the squashfs in it, and
+kept in this repository), `extract.py` finds the root filesystem in it, and
 `run.sh` boots it with a stock kernel for one of QEMU's boards. The
 vendor's kernel isn't used: it expects the device's own chips.
 `devices/<name>.sh` takes the place of its init. It mounts what's needed,
@@ -56,9 +68,18 @@ What it took to get each of these running:
   one from the start.
 * The DNS-320 reads its buttons through a chip; with no chip, the power
   button reads as held, and it shuts down. `chk_io` is left out.
-* The R7000 keeps its settings in NVRAM, through `libnvram.so`. `nvram.c`
-  is preloaded in its place, and fills itself from the defaults in the
-  firmware's own library.
+* That program is in another directory in the 2.00 release, which also has
+  nothing that renames the network card: `ifname.c`, preloaded, does.
+* The R7000 and the AC15 keep their settings in NVRAM, through
+  `libnvram.so`. `nvram.c` is preloaded in its place, and fills itself from
+  the defaults in the firmware's own library.
+* The AC15's web server tells another program about each change through a
+  System V message queue, which the kernel here leaves out, and tries for 30
+  seconds: `msg.c` takes the messages.
+* The Vigor2960's firmware is a UBIFS image, which `extract.py` reads, and
+  its web interface is in a zip that its boot unpacks.
+* Two files in the DIR-866L's image can't be unpacked. One is `libm`:
+  `pow.c` has the functions its programs use.
 
 ## Adding a device
 
@@ -79,7 +100,10 @@ What it took to get each of these running:
 ## What won't work
 
 * Encrypted or scrambled images: `extract.py` finds no squashfs (D-Link's
-  DCS-2530L camera, for one).
+  DCS-2530L camera, and DrayTek's 1.5.1.1 and later, with CVE-2024-12987).
+* Firmware whose management program depends on its Wi-Fi driver. D-Link's
+  DIR-836L (CVE-2015-1187, CVE-2021-45382) starts its web server, then
+  crashes reading the driver's state.
 * Vulnerabilities in what isn't here: Wi-Fi, the switch, the flash, the
   vendor's kernel modules.
 * Firmware with no public download, or sold as a licensed virtual machine.
