@@ -187,13 +187,13 @@ jobs:
 
 Create the administrator before the scan starts. Many applications make the first account on an empty site its administrator, and if that were one yawast registered, the access tests would mean little.
 
-A full scan at this level takes a while: allow an hour or more. While you're getting the setup right, add this line under `with:` to run only the account checks and the crawl they rely on. On our test application that took 24 minutes:
+A full scan at this level takes a while: 47 minutes on the small application we tested, and longer on a bigger one. While you're getting the setup right, add this line under `with:` to run only the account checks and the crawl they rely on, which took about half as long:
 
 ```yaml
           args: "--checks 'recon.*,discovery.*,auth.*'"
 ```
 
-The `if: always()` steps matter because the action fails the job when it finds something at or above `fail-on`, which is when you most want the report.
+The `if: always()` steps matter because the action fails the job when it finds something at or above `fail-on`, which is when you most want the report. Expect that on the first run, until you've been through what it found.
 
 **If your repository is public,** its job summaries and artifacts can be seen by others, and they'd describe flaws you haven't fixed. Set `summary: "false"` on the action and drop the last two steps. Code scanning alerts are only shown to people with write access, and you can get the full report by running the scan yourself, as in step 5. In a private repository, code scanning needs GitHub Code Security, so without it, drop the SARIF step and use the report.
 
@@ -244,7 +244,7 @@ With accounts and a mailbox, yawast tests what happens around the sign-in, on ac
 | Sessions | Does a session survive signing out, a password change, or the account being deleted? |
 | Access | Can one user open another's pages? Can an ordinary user open the administrator's? |
 
-We tried this guide's configuration on an open-source wiki. yawast registered its accounts, confirmed them from Mailpit, and found, among other things, that:
+We tried this guide's configuration, and the two-factor option below, on an open-source wiki. yawast registered its accounts, confirmed them from Mailpit, and found, among other things, that:
 
 - the sign-up page says when an address already has an account;
 - resetting a password leaves existing sessions signed in, and sends the owner no notice;
@@ -252,7 +252,7 @@ We tried this guide's configuration on an open-source wiki. yawast registered it
 
 Finding any of these takes a real account, and a mailbox to confirm it from.
 
-It also reported, as high severity, that users could open each other's profile pages. In a wiki, that's by design. **Expect a few findings like this, where only you know what your application intends.** Read each one, and if it's intended, record that in `yawast.yaml`:
+It also reported, as high severity, that users could open each other's profiles and the administrator's books. In a wiki, that's by design. **Expect some findings like this, where only you know what your application intends, and the occasional one that's simply wrong.** Read each one's evidence in the HTML report. If there's nothing to fix, record that in `yawast.yaml`:
 
 ```yaml
 ignore:
