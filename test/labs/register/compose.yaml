@@ -202,7 +202,12 @@ services:
   nextcloud:
     image: nextcloud:30-apache
     environment:
-      SQLITE_DATABASE: nextcloud
+      # MariaDB, not SQLite: SQLite locked under a scan's load ("database is
+      # locked"), failing sign-ups and whatever else wrote at the time.
+      MYSQL_HOST: mariadb
+      MYSQL_DATABASE: nextcloud
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: lab-only-db
       NEXTCLOUD_ADMIN_USER: siteadmin
       NEXTCLOUD_ADMIN_PASSWORD: Siteadmin-pass-12345
       NEXTCLOUD_TRUSTED_DOMAINS: 127.0.0.1 localhost
@@ -214,7 +219,9 @@ services:
       SMTP_SECURE: ""
       MAIL_FROM_ADDRESS: nextcloud
       MAIL_DOMAIN: lab.test
-    depends_on: [mail]
+    depends_on:
+      mail: {condition: service_started}
+      mariadb: {condition: service_healthy}
     ports: ["127.0.0.1:9025:80"]
 
   openproject:
