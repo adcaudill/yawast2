@@ -517,6 +517,46 @@ rules:
       - title: NVD - CVE-2022-35405
         url: https://nvd.nist.gov/vuln/detail/CVE-2022-35405
 
+  - id: app.unifi-os.cve-2026-34908
+    name: UniFi OS Sign-In Bypass (CVE-2026-34908, CVE-2026-34909)
+    severity: critical
+    description: >-
+      UniFi OS decides whether a request needs a sign-in from its path as
+      sent, and follows the path decoded: "../", encoded, after a path open
+      to everyone reaches the console's internal pages without one. One of
+      them runs commands (CVE-2026-34910), and others give files and keys
+      (exploited).
+    remediation: >-
+      Update UniFi OS Server to 5.0.8 or later, and consoles to 5.1.12 or
+      later (Ubiquiti's bulletin 064 has each model's). Don't leave the
+      console's sign-in reachable from the internet, and review a console
+      that was for signs of access.
+    cwe: [22, 284]
+    tags: [apps, ubiquiti, unifi, device, auth-bypass]
+    references:
+      - title: NVD - CVE-2026-34908
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-34908
+      - title: NVD - CVE-2026-34909
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-34909
+
+  - id: app.unifi-os.cve-2026-34910
+    name: UniFi OS Command Injection (CVE-2026-34910)
+    severity: critical
+    description: >-
+      The package update page of UniFi OS puts the package's name in a
+      shell command. With CVE-2026-34908, which reaches the page without a
+      sign-in, anyone who can reach the console runs commands on it, and
+      from there as root (exploited).
+    remediation: >-
+      Update UniFi OS Server to 5.0.8 or later, and consoles to 5.1.12 or
+      later (Ubiquiti's bulletin 064 has each model's). Treat a console
+      that was reachable from the internet as compromised until reviewed.
+    cwe: [78]
+    tags: [apps, ubiquiti, unifi, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2026-34910
+        url: https://nvd.nist.gov/vuln/detail/CVE-2026-34910
+
   - id: app.dlink.cve-2015-2051
     name: D-Link Router HNAP Command Injection (CVE-2015-2051)
     severity: critical
