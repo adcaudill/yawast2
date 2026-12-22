@@ -18,6 +18,7 @@ description: What changed in each version of yawast.
 * Known secrets: cookies signed or encrypted with a secret from documentation or example configuration, checked offline (`http.known-secrets`: Express, Laravel, Rails; `http.flask-session`: Flask, Apache Superset's CVE-2023-27524, Apache Airflow's CVE-2020-17526), ASP.NET ViewState signed with a published `machineKey`, and Symfony fragments signed with a known `APP_SECRET`.
 * CORS private network access (`http.cors.private-network`): a site that lets any origin reach it on its users' private network (Flask-CORS before 5.0.0, CVE-2024-6221).
 * Byte range amplification (`http.range-amplification`): a server that answers many overlapping ranges with the whole file each time (Rack's CVE-2024-26141, Apache httpd's CVE-2011-3192).
+* API calls read from scripts (`discovery.script-api`): the calls a site's scripts build, from their code (route helpers, services' bases and the resource names their subclasses pass, minified router helpers, bases set at run time), in the scripts the pages load and the chunks they load later. The GETs the crawl and render didn't reach are fetched signed in, with the app's own request headers and an id seen on the same route, and those that answer are tested like any page: an administrator's endpoints (Mattermost's `/api/v4/config`, Nextcloud's `/ocs/v2.php/cloud/groups`), OpenProject's `/api/v3` resources, LiteLLM's management API. Calls that write, and GETs whose path names an action, are listed (`api.script-calls`), never sent.
 
 **Known vulnerabilities**
 

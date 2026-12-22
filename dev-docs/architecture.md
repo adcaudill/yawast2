@@ -397,6 +397,13 @@ auto|always|never`). It also submits credential screens that have no HTML
 form once (`Tab.FindLogin`, `Tab.SubmitLogin`, which type and click with
 real input events) and records the request carrying the username
 (`facts.CapturedLogins`), which user enumeration replays over HTTP.
+`discovery.script-api` (analysis phase, after the render) reads the
+scripts the pages load, and the chunks they load later (a webpack chunk
+map, an ES build's imports), for the API calls their code builds
+(`internal/jsapi`: string building evaluated through route helpers,
+`this.` fields by class, the values subclasses pass their parents, and
+minified router helpers learned from their definitions), fetches the GETs
+the scan doesn't have, and adds those that answer as pages.
 `inject.dom.browser` (opt-in) observes DOM sinks. When no browser is
 installed, checks note what went untested instead of failing.
 
