@@ -113,7 +113,7 @@ func (Errors) Run(_ context.Context, env *engine.Env) error {
 			if jsonData(s.ex, m.Offset) {
 				continue
 			}
-			if placeholder(s.ex.Body, m.Offset, m.Text) {
+			if placeholder(m.Context, m.Text) {
 				continue
 			}
 			key := m.Rule.Platform + ": " + m.Text
@@ -186,22 +186,22 @@ var (
 var exampleBefore = regexp.MustCompile(`(?i)(?:\bexample|\be\.g\.|\bfor instance|\bsuch as)\s*:?\s*$`)
 
 // placeholder reports whether a match is a form's example, not an error:
-// a value naming example (dc=example), or one the text introduces as an
+// a value naming example (dc=example), one the text introduces as an
 // example (OpenProject's LDAP form: "Example: uid=openproject,ou=system,
-// dc=example,dc=com").
-func placeholder(body []byte, offset int, text string) bool {
+// dc=example,dc=com"), or an input's placeholder (Gitea's LDAP form:
+// placeholder="cn=Search,dc=mydomain,dc=com"). Judged on the match's
+// context: Match.Offset counts in the text searched (an HTML page without
+// its scripts and styles), not the body.
+func placeholder(context, text string) bool {
 	if strings.Contains(strings.ToLower(text), "example") {
 		return true
 	}
-	if offset <= 0 || offset > len(body) {
+	i := strings.Index(context, text)
+	if i < 0 {
 		return false
 	}
-	if exampleBefore.Match(body[max(0, offset-40):offset]) {
-		return true
-	}
-	// An input's placeholder (Gitea's LDAP form: placeholder="cn=Search,
-	// dc=mydomain,dc=com").
-	return inPlaceholder.Match(body[max(0, offset-200):offset])
+	before := context[max(0, i-200):i]
+	return exampleBefore.MatchString(before[max(0, len(before)-40):]) || inPlaceholder.MatchString(before)
 }
 
 // inPlaceholder ends inside a placeholder attribute's value.

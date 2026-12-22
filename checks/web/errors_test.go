@@ -111,8 +111,25 @@ func TestErrorsPlaceholder(t *testing.T) {
 	} {
 		i := strings.Index(tt.body, "uid=")
 		end := strings.IndexAny(tt.body[i:], " <\"") + i
-		if got := placeholder([]byte(tt.body), i, tt.body[i:end]); got != tt.want {
+		if got := placeholder(tt.body, tt.body[i:end]); got != tt.want {
 			t.Errorf("%s: got %v", tt.body, got)
 		}
+	}
+}
+
+// TestErrorsPlaceholderPage: a form whose input shows an LDAP DN as its
+// placeholder (Gitea's authentication source form), crawled and checked as
+// a scan does, isn't a detailed error.
+func TestErrorsPlaceholderPage(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<html><head><style>.x{color:red}</style><script>var a = 1;</script></head><body><form method="post" action="/auths/new">
+<div class="ldap field"><label for="bind_dn">Bind DN</label>
+<input id="bind_dn" name="bind_dn" value="" placeholder="cn=Search,dc=mydomain,dc=com"></div></form></body></html>`)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 2}, Errors{})
+	if f := enginetest.Find(rep, ruleDetailedError); len(f) != 0 {
+		t.Errorf("a placeholder reported: %+v", f[0].Evidence.Data)
 	}
 }
