@@ -312,10 +312,14 @@ func (s *session) condition(ctx context.Context) *finding.Finding {
 			}
 		}
 	}
-	return s.t.finding("condition", tp+"  /  "+fp, fe, "", map[string]string{
+	f := s.t.finding("condition", tp+"  /  "+fp, fe, "", map[string]string{
 		"true_payload": tp, "false_payload": fp,
 		"shown": fmt.Sprintf("%q answered like %q (which finds an entry) or found more, %q like a value that finds nothing, "+
 			"or the other way about, twice: the input adds a condition to the filter", tp, v, fp)})
+	if f != nil {
+		f.Evidence.Diff = inject.DiffLines(te, fe, tp, fp, v)
+	}
+	return f
 }
 
 // escape writes a letter as an RFC 4515 escape.

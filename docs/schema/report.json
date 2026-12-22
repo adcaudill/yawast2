@@ -263,6 +263,15 @@
                     "label"
                   ]
                 }
+              },
+              "diff": {
+                "type": [
+                  "null",
+                  "array"
+                ],
+                "items": {
+                  "type": "string"
+                }
               }
             }
           },

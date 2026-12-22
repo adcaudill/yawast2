@@ -120,6 +120,9 @@ func TestSafeLevel(t *testing.T) {
 		// The evidence has all three exchanges: the false condition, the true
 		// condition, and the original value, each with its request.
 		ev := f.Evidence
+		if len(ev.Diff) == 0 {
+			t.Error("boolean-based /blind: no lines that differed in the evidence")
+		}
 		if !strings.HasPrefix(ev.Label, "False condition (") || len(ev.Related) != 2 ||
 			!strings.HasPrefix(ev.Related[0].Label, "True condition (") || ev.Related[1].Label != "Original value" ||
 			ev.Related[0].Request == nil || ev.Related[1].Response == nil || ev.Data["original_length"] == "" {

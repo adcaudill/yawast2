@@ -437,6 +437,7 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 			f.Evidence.Data["true_differs"], f.Evidence.Data["false_differs"] = t, fa
 		}
 		f.Evidence.Related = []finding.Exchange{trueX, b1.Exchange("Original value")}
+		f.Evidence.Diff = inject.DiffLines(trueEx[0], falseEx[0], payloads...)
 		return f
 	}
 	return nil

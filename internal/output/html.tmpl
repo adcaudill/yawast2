@@ -139,6 +139,13 @@ footer { color: var(--muted); font-size: 13px; margin-top: 48px; }
       {{- range $f.Data}}<tr><th>{{index . 0}}</th><td>{{index . 1}}</td></tr>{{end}}
     </table>
     {{- end}}
+    {{- with $f.Evidence.Diff}}
+    <div class="msg">
+      <div class="msg-head"><span>Lines that differed between the answers compared</span></div>
+      <pre class="excerpt">{{range .}}{{.}}
+{{end}}</pre>
+    </div>
+    {{- end}}
     {{- range $m := $f.Messages}}
     <div class="msg">
       <div class="msg-head"><span>{{$m.Label}}{{if $m.Truncated}} (body truncated){{end}}</span><button class="copy" type="button">Copy</button></div>

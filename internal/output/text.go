@@ -100,6 +100,13 @@ func (t *textWriter) Finish(r *finding.Report) error {
 		if f.Evidence.Highlight != "" {
 			fmt.Fprintf(&b, "    %s%s\n", t.paint(styleDim, "evidence:  "), f.Evidence.Highlight)
 		}
+		for i, l := range f.Evidence.Diff {
+			label := "           "
+			if i == 0 {
+				label = "differs:   "
+			}
+			fmt.Fprintf(&b, "    %s%s\n", t.paint(styleDim, label), l)
+		}
 		if len(f.Evidence.Data) > 0 {
 			keys := make([]string, 0, len(f.Evidence.Data))
 			for k := range f.Evidence.Data {

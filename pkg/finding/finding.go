@@ -152,6 +152,12 @@ type Evidence struct {
 	// original request and the opposite condition of a boolean-based test.
 	// Added in schema 1.6.0.
 	Related []Exchange `json:"related,omitempty"`
+	// Diff lists, for a finding that compared answers (a condition's true
+	// and false, a value stored with quotes and with them doubled), the
+	// lines that differed: "- " in the first, "+ " in this response. The
+	// bodies above are cut short; these come from the whole answers.
+	// Added in schema 1.8.0.
+	Diff []string `json:"diff,omitempty"`
 }
 
 // Exchange is a labeled request and response, with the fragment of the
