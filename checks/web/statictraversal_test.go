@@ -404,3 +404,26 @@ func TestStaticTraversalCRDots(t *testing.T) {
 		}
 	}
 }
+
+// TestStaticTraversalReferer: a router that answers only what came from its
+// own pages (TP-Link's TL-WR841N, CVE-2015-3035) still gives the file away.
+func TestStaticTraversalReferer(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/":
+			fmt.Fprint(w, `<html><head><script src="/login/encrypt.js"></script></head></html>`)
+		case r.Header.Get("Referer") != "http://"+r.Host+"/":
+			fmt.Fprint(w, "You have no authority to access this router!")
+		case strings.HasPrefix(r.URL.Path, "/login/../") && path.Clean(r.URL.Path) == "/etc/passwd":
+			fmt.Fprint(w, "root:x:0:0:root:/root:/bin/sh\n")
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, web.StaticTraversal{})
+	if fs := enginetest.Find(rep, "http.static-traversal"); len(fs) != 1 {
+		t.Errorf("%d findings, want 1", len(fs))
+	}
+}

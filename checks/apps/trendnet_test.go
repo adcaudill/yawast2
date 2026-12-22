@@ -35,6 +35,7 @@ func TestTrendnet(t *testing.T) {
 			y, _ := strconv.Atoi(m[2])
 			return x-y == 1
 		}, false, 1},
+		{"newline", func(a string) bool { return a == "::2\nping6 -c 1 ::1" }, false, 1},
 		{"text", func(string) bool { return false }, false, 0},
 		{"always succeeds", func(string) bool { return true }, false, 0},
 		{"sign-in", nil, true, 0},

@@ -10,7 +10,7 @@ import http.client, json, os, pathlib, subprocess, sys, tempfile, time
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 COMPOSE = ["docker", "compose", "-f", str(HERE / "compose.yaml")]
-CHECKS = "recon.root,discovery.crawl,apps.dlink-router,apps.dlink-nas,apps.netgear,apps.draytek,apps.tenda,apps.trendnet"
+CHECKS = "recon.root,discovery.crawl,apps.dlink-router,apps.dlink-nas,apps.netgear,apps.draytek,apps.tenda,apps.trendnet,apps.tplink,apps.asus"
 
 # service, port, the rules expected, checks besides the above
 DEVICES = [
@@ -28,11 +28,20 @@ DEVICES = [
     ("r8500", 11066, {"app.netgear.cve-2016-6277", "app.netgear.cve-2017-5521"}, ""),
     ("r8500-fixed", 11067, set(), ""),
     ("tew731br", 11064, {"app.trendnet.cve-2015-1187"}, ""),
-    ("tew731br-202", 11065, set(), ""),
+    ("tew731br-202", 11065, {"app.trendnet.cve-2015-1187"}, ""),
     ("vigor2960-144", 11059, {"app.draytek.cve-2020-8515", "app.draytek.cve-2020-15415"}, ""),
     ("vigor2960-151", 11060, {"app.draytek.cve-2020-15415"}, ""),
     ("ac15", 11061, {"app.tenda.cve-2020-10987"}, ""),
+    ("ax21", 11080, {"app.tplink.cve-2023-1389"}, ""),
+    ("ax21-fixed", 11083, set(), ""),
+    ("wr841n-150104", 11081, {"http.static-traversal"}, ",http.static-traversal"),  # CVE-2015-3035, by the general check
+    ("wr841n-150310", 11082, set(), ",http.static-traversal"),
+    ("gt-ac2900", 11084, {"app.asus.cve-2021-32030"}, ""),
+    ("gt-ac2900-fixed", 11085, set(), ""),
+    ("dgn2200", 11086, {"app.netgear.cve-2017-6077", "app.netgear.cve-2017-6334"}, ""),
 ]
+# Vulnerabilities behind a sign-in: the default account's.
+SIGN_IN = {"dgn2200": ["--header", "Authorization: Basic YWRtaW46cGFzc3dvcmQ="]}
 
 
 def ready(port):
@@ -51,12 +60,13 @@ def ready(port):
     return good == 4
 
 
-def scan(yawast, port, extra, out):
+def scan(yawast, service, port, extra, out):
     subprocess.run([yawast, "scan", f"http://127.0.0.1:{port}/", "--checks", CHECKS + extra, "--level", "intrusive",
-                    "--max-time", "100s", "--format", "json", "--output", out], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    "--max-time", "100s", "--format", "json", "--output", out, *SIGN_IN.get(service, [])], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     with open(out) as f:
         found = {x["rule_id"] for x in json.load(f)["findings"]}
-    return {r for r in found if r.startswith(("app.dlink.", "app.netgear.", "app.draytek.", "app.tenda.", "app.trendnet.", "inject.cmdi"))}
+    return {r for r in found if r.startswith(("app.dlink.", "app.netgear.", "app.draytek.", "app.tenda.", "app.trendnet.", "app.tplink.", "app.asus.",
+                                                 "inject.cmdi", "http.static-traversal"))}
 
 
 def main():
@@ -74,7 +84,7 @@ def main():
                 subprocess.run(COMPOSE + ["up", "-d", "--build", service], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             # The UPnP port doesn't answer a plain request: its device's web port does.
             first = next(p for s, p, _, _ in DEVICES if s == service)
-            got = scan(yawast, port, extra, tmp + "/out.json") if ready(first) else {"no answer"}
+            got = scan(yawast, service, port, extra, tmp + "/out.json") if ready(first) else {"no answer"}
             bad += got != want
             print(f"{service} ({port}): {', '.join(sorted(got)) or 'nothing'}" + ("" if got == want else f"   <-- UNEXPECTED, not {sorted(want)}"), flush=True)
             if service not in up and (i + 1 == len(chosen) or chosen[i + 1][0] != service):

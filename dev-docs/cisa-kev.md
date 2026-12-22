@@ -12,7 +12,7 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 204 | 727 | 0 |
+| Web | 931 | 209 | 722 | 0 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
@@ -23,7 +23,7 @@ Web entries by platform and license (detected / entries):
 | [Windows](#windows) | 1 / 8 | 5 / 123 | 6 / 131 |
 | macOS | — | — | — |
 | [Cross-platform](#cross-platform) | 116 / 183 | 53 / 188 | 169 / 371 |
-| [Appliances](#appliances) | 0 / 1 | 23 / 358 | 23 / 359 |
+| [Appliances](#appliances) | 0 / 1 | 28 / 358 | 28 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
 None of the catalog's 32 macOS entries is web: all are client-side or local.
@@ -652,7 +652,7 @@ Vendor network and security appliances and embedded devices with their own opera
 |---|---|---|---|---|---|
 | CVE-2021-27137 | DD-WRT DD-WRT | DD-WRT Stack-Based Buffer Overflow Vulnerability | 2026-07-21 |  | 🔍 investigated |
 
-#### Appliances, commercial (358; 23 detected)
+#### Appliances, commercial (358; 28 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -668,7 +668,7 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2026-93952 | Arista VeloCloud Orchestrator | Arista VeloCloud Orchestrator Improper Input Validation Vulnerability | 2026-09-22 |  | 🔍 investigated |
 | CVE-2023-28461 | Array Networks AG/vxAG ArrayOS | Array Networks AG and vxAG ArrayOS Missing Authentication for Critical Function Vulnerability | 2024-11-25 | yes | 🔍 investigated |
 | CVE-2025-66644 | Array Networks ArrayOS AG | Array Networks ArrayOS AG OS Command Injection Vulnerability | 2025-12-08 |  | 🔍 investigated |
-| CVE-2021-32030 | ASUS Routers | ASUS Routers Improper Authentication Vulnerability | 2025-06-02 |  | 🔍 investigated |
+| CVE-2021-32030 | ASUS Routers | ASUS Routers Improper Authentication Vulnerability | 2025-06-02 |  | ✅ Probe: `apps.asus` |
 | CVE-2023-39780 | ASUS RT-AX55 Routers | ASUS RT-AX55 Routers OS Command Injection Vulnerability | 2025-06-02 |  | 🔍 investigated |
 | CVE-2021-40870 | Aviatrix Aviatrix Controller | Aviatrix Controller Unrestricted Upload of File | 2022-01-18 |  | 🔍 investigated |
 | CVE-2024-50603 | Aviatrix Controllers | Aviatrix Controllers OS Command Injection Vulnerability | 2025-01-16 |  | 🔍 investigated |
@@ -889,13 +889,13 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2022-29499 | Mitel MiVoice Connect | Mitel MiVoice Connect Data Validation Vulnerability | 2022-06-27 | yes | 🔍 investigated |
 | CVE-2022-40765 | Mitel MiVoice Connect | Mitel MiVoice Connect Command Injection Vulnerability | 2023-02-21 | yes | 🔍 investigated |
 | CVE-2022-41223 | Mitel MiVoice Connect | Mitel MiVoice Connect Code Injection Vulnerability | 2023-02-21 | yes | 🔍 investigated |
-| CVE-2017-6334 | NETGEAR DGN2200 Devices | NETGEAR DGN2200 Devices OS Command Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |
+| CVE-2017-6334 | NETGEAR DGN2200 Devices | NETGEAR DGN2200 Devices OS Command Injection Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.netgear` |
 | CVE-2020-26919 | NETGEAR JGS516PE Devices | Netgear JGS516PE Devices Missing Function Level Access Control Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2017-5521 | NETGEAR Multiple Devices | NETGEAR Multiple Devices Exposure of Sensitive Information Vulnerability | 2022-09-08 |  | ✅ Probe: `apps.netgear` |
 | CVE-2017-6862 | NETGEAR Multiple Devices | NETGEAR Multiple Devices Buffer Overflow Vulnerability | 2022-06-08 |  | 🔍 investigated |
 | CVE-2016-6277 | NETGEAR Multiple Routers | NETGEAR Multiple Routers Remote Code Execution Vulnerability | 2022-03-07 |  | ✅ Probe: `apps.netgear` |
 | CVE-2016-1555 | NETGEAR Wireless Access Point (WAP) Devices | NETGEAR Multiple WAP Devices Command Injection Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.netgear` |
-| CVE-2017-6077 | NETGEAR Wireless Router DGN2200 | NETGEAR DGN2200 Remote Code Execution Vulnerability | 2022-03-07 |  | 🔍 investigated |
+| CVE-2017-6077 | NETGEAR Wireless Router DGN2200 | NETGEAR DGN2200 Remote Code Execution Vulnerability | 2022-03-07 |  | ✅ Probe: `apps.netgear` |
 | CVE-2016-10174 | NETGEAR WNR2000v5 Router | NETGEAR WNR2000v5 Router Buffer Overflow Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2019-19356 | Netis WF2419 Devices | Netis WF2419 Devices Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2019-7256 | Nice Linear eMerge E3-Series | Nice Linear eMerge E3-Series OS Command Injection Vulnerability | 2024-03-25 |  | 🔍 investigated |
@@ -974,8 +974,8 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2020-10987 | Tenda AC1900 Router AC15 Model | Tenda AC1900 Router AC15 Model Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.tenda` |
 | CVE-2018-14558 | Tenda AC7, AC9, and AC10 Routers | Tenda AC7, AC9, and AC10 Routers Command Injection Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.tenda` |
 | CVE-2022-24990 | TerraMaster TerraMaster OS | TerraMaster OS Remote Command Execution Vulnerability | 2023-02-10 | yes | 🔍 investigated |
-| CVE-2023-1389 | TP-Link Archer AX21 | TP-Link Archer AX-21 Command Injection Vulnerability | 2023-05-01 |  | 🔍 investigated |
-| CVE-2015-3035 | TP-Link Multiple Archer Devices | TP-Link Multiple Archer Devices Directory Traversal Vulnerability | 2022-03-25 |  | 🔍 investigated |
+| CVE-2023-1389 | TP-Link Archer AX21 | TP-Link Archer AX-21 Command Injection Vulnerability | 2023-05-01 |  | ✅ Probe: `apps.tplink` |
+| CVE-2015-3035 | TP-Link Multiple Archer Devices | TP-Link Multiple Archer Devices Directory Traversal Vulnerability | 2022-03-25 |  | ✅ Generic: `http.static-traversal` |
 | CVE-2023-33538 | TP-Link Multiple Routers | TP-Link Multiple Routers Command Injection Vulnerability | 2025-06-16 |  | 🔍 investigated |
 | CVE-2025-9377 | TP-Link Multiple Routers | TP-Link Archer C7(EU) and TL-WR841N/ND(MS) OS Command Injection Vulnerability | 2025-09-03 |  | 🔍 investigated |
 | CVE-2020-24363 | TP-Link TL-WA855RE | TP-link TL-WA855RE Missing Authentication for Critical Function Vulnerability | 2025-09-02 |  | 🔍 investigated |

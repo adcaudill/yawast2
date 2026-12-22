@@ -141,6 +141,15 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 					}
 				}
 			}
+			// Where the page's own script sends the browser:
+			// location.replace("start.htm") (NETGEAR's routers).
+			if _, ok := attr(n, "src"); n.Data == "script" && !ok {
+				for _, m := range scriptRedirect.FindAllStringSubmatch(rawText(n), 5) {
+					for _, ref := range handlerPages(m[1]) {
+						addLink(ref, "", false, true)
+					}
+				}
+			}
 			switch n.Data {
 			case "a", "area":
 				if v, ok := attr(n, "href"); ok {
@@ -364,6 +373,10 @@ func asksConfirm(n *html.Node) bool {
 // handlerPage is a quoted string in an event handler that is a page: a
 // path from the root, or a file with a page's extension, with any query.
 var handlerPage = regexp.MustCompile(`['"]((?:/[\w.~%/-]*|[\w.~%-]+(?:/[\w.~%-]+)*\.(?:php\d?|aspx?|jsp|jspx|do|action|cgi|pl|html?|shtml|cfm))(?:\?[^'"\s<>]*)?)['"]`)
+
+// scriptRedirect is a script's assignment to location, or its replace or
+// assign, given a quoted string and nothing more.
+var scriptRedirect = regexp.MustCompile(`\blocation(?:(?:\.href)?\s*=|\.(?:replace|assign)\()\s*("[^"\n]*"|'[^'\n]*')\s*(?:[;)}\n]|$)`)
 
 // handlerPages returns the pages an event handler's script names.
 func handlerPages(script string) []string {
