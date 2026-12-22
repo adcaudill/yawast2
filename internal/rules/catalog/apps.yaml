@@ -517,6 +517,43 @@ rules:
       - title: NVD - CVE-2022-35405
         url: https://nvd.nist.gov/vuln/detail/CVE-2022-35405
 
+  - id: app.netgear.cve-2017-5521
+    name: NETGEAR Router Password Disclosure (CVE-2017-5521)
+    severity: critical
+    description: >-
+      The last page of the router's password recovery shows the admin
+      password to anyone who opens it with the number a refused sign-in
+      gives, without the questions that should come before. With remote
+      management on, that is anyone on the internet (exploited).
+    remediation: >-
+      Update the firmware (NETGEAR's advisory has each model's release), or
+      replace a model that has none. Until then turn password recovery on
+      and remote management off. Change the admin password, and anywhere
+      else it was used.
+    cwe: [200, 306]
+    tags: [apps, netgear, device, disclosure]
+    references:
+      - title: NVD - CVE-2017-5521
+        url: https://nvd.nist.gov/vuln/detail/CVE-2017-5521
+
+  - id: app.trendnet.cve-2015-1187
+    name: TRENDnet and D-Link Router Ping Command Injection (CVE-2015-1187)
+    severity: critical
+    description: >-
+      The ping page (ping.ccp) of routers built by Cameo for TRENDnet and
+      D-Link puts the address in a shell command, and asks for no sign-in:
+      anyone who can reach the router's web pages runs commands as root
+      (exploited).
+    remediation: >-
+      Install the vendor's last firmware (TRENDnet's TEW-731BR is fixed in
+      2.02b01). Most of these models are no longer supported and should be
+      replaced. Don't leave the web pages reachable from the internet.
+    cwe: [78, 306]
+    tags: [apps, trendnet, dlink, device, cmdi, rce]
+    references:
+      - title: NVD - CVE-2015-1187
+        url: https://nvd.nist.gov/vuln/detail/CVE-2015-1187
+
   - id: app.unifi-os.cve-2026-34908
     name: UniFi OS Sign-In Bypass (CVE-2026-34908, CVE-2026-34909)
     severity: critical
