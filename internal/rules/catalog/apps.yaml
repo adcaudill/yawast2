@@ -594,6 +594,40 @@ rules:
       - title: NVD - CVE-2026-34910
         url: https://nvd.nist.gov/vuln/detail/CVE-2026-34910
 
+  - id: app.unraid.cve-2020-5849
+    name: Unraid Sign-In Bypass (CVE-2020-5849)
+    severity: critical
+    description: >-
+      Unraid 6.8.0 lets a request through without a sign-in when its path
+      starts with that of a file open to everyone, such as an image of the
+      sign-in page. What follows is a page of the console, which with
+      CVE-2020-5847 runs commands as root (exploited).
+    remediation: >-
+      Update Unraid to 6.8.1 or later, and don't leave its web interface
+      reachable from the internet.
+    cwe: [287, 22]
+    tags: [apps, unraid, nas, device, auth-bypass]
+    references:
+      - title: NVD - CVE-2020-5849
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-5849
+
+  - id: app.unraid.cve-2020-5847
+    name: Unraid Code Execution (CVE-2020-5847)
+    severity: critical
+    description: >-
+      Unraid's console, up to 6.8.0, takes any variable of its page from
+      the query string, among them the text of the pages it runs as PHP.
+      With CVE-2020-5849, anyone who can reach it runs code as root
+      (exploited).
+    remediation: >-
+      Update Unraid to 6.8.1 or later. Treat a server whose web interface
+      was reachable from the internet as compromised until reviewed.
+    cwe: [94, 621]
+    tags: [apps, unraid, nas, device, rce]
+    references:
+      - title: NVD - CVE-2020-5847
+        url: https://nvd.nist.gov/vuln/detail/CVE-2020-5847
+
   - id: app.vigorconnect.cve-2021-20123
     name: DrayTek VigorConnect File Read (CVE-2021-20123)
     severity: high
