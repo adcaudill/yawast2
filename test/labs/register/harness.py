@@ -54,6 +54,8 @@ APPS = {
 # its accounts, scan+...) generalized; the query dropped.
 _number = re.compile(r"(?<=/)\d+(?=/|$)")
 _scan = re.compile(r"(?<=/)[^/]*(?:yw[a-z0-9]{6,}|scan\+)[^/]*")
+# A reset key's user part (django-allauth's /reset/key/UID-set-password/).
+_key = re.compile(r"(?<=/)[0-9a-z]+(?=-set-password(?:/|$))")
 # A link's token in a path (Nextcloud's /lostpassword/set/TOKEN/user).
 _token = re.compile(r"(?<=/)(?=[A-Za-z0-9_-]*[0-9])(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{16,}(?=/|$)")
 
@@ -61,7 +63,7 @@ _token = re.compile(r"(?<=/)(?=[A-Za-z0-9_-]*[0-9])(?=[A-Za-z0-9_-]*[A-Za-z])[A-
 def key(f):
     loc = f.get("location", {}).get("url", "")
     path = re.sub(r"^https?://[^/]+", "", loc).split("?")[0] or "/"
-    path = _token.sub("{token}", _scan.sub("{scan}", _number.sub("{n}", path)))
+    path = _key.sub("{key}", _token.sub("{token}", _scan.sub("{scan}", _number.sub("{n}", path))))
     return f["rule_id"] + " " + path
 
 

@@ -42,12 +42,12 @@
       "optional": false
     },
     {
-      "key": "http.csrf.header-not-validated /api/v4/users/h9nzo9obcbb4ud8n7xcjgpskfw/preferences",
+      "key": "http.csrf.header-not-validated /api/v4/users/status/ids",
       "severity": "low",
       "optional": false
     },
     {
-      "key": "http.csrf.header-not-validated /api/v4/users/status/ids",
+      "key": "http.csrf.header-not-validated /api/v4/users/{token}/preferences",
       "severity": "low",
       "optional": false
     },

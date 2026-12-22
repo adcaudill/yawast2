@@ -12,12 +12,22 @@
       "optional": true
     },
     {
+      "key": "auth.email-change.no-notification /dashboard",
+      "severity": "medium",
+      "optional": true
+    },
+    {
+      "key": "auth.lockout.race /accounts/login/",
+      "severity": "medium",
+      "optional": false
+    },
+    {
       "key": "auth.password-reset.no-notification /accounts/password/reset/",
       "severity": "low",
       "optional": true
     },
     {
-      "key": "auth.password-reset.token-race /accounts/password/reset/key/b-set-password/",
+      "key": "auth.password-reset.token-race /accounts/password/reset/key/{key}-set-password/",
       "severity": "low",
       "optional": true
     },

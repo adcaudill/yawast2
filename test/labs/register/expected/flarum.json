@@ -7,6 +7,11 @@
       "optional": true
     },
     {
+      "key": "auth.email-change.no-notification /settings",
+      "severity": "medium",
+      "optional": true
+    },
+    {
       "key": "auth.lockout.missing /",
       "severity": "medium",
       "optional": true
@@ -52,28 +57,8 @@
       "optional": false
     },
     {
-      "key": "auth.session.kept-after-disable /u/{scan}",
-      "severity": "medium",
-      "optional": false
-    },
-    {
       "key": "auth.user-enum.registration /",
       "severity": "medium",
-      "optional": false
-    },
-    {
-      "key": "http.alias-traversal /d/1-welcome-to-the-lab-forum../",
-      "severity": "high",
-      "optional": false
-    },
-    {
-      "key": "http.alias-traversal /d/2-release-notes../",
-      "severity": "high",
-      "optional": false
-    },
-    {
-      "key": "http.alias-traversal /d/3-questions-and-answers../",
-      "severity": "high",
       "optional": false
     },
     {

@@ -22,6 +22,11 @@
       "optional": false
     },
     {
+      "key": "auth.password-reset.no-notification /account/lost_password",
+      "severity": "low",
+      "optional": false
+    },
+    {
       "key": "auth.session.end-without-reauth /my/sessions",
       "severity": "low",
       "optional": true

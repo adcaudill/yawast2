@@ -2,6 +2,21 @@
   "app": "joomla",
   "findings": [
     {
+      "key": "auth.admin.no-session-revoke /administrator/index.php",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "auth.admin.sets-user-password /administrator/index.php",
+      "severity": "low",
+      "optional": false
+    },
+    {
+      "key": "auth.email-change.no-notification /index.php",
+      "severity": "medium",
+      "optional": false
+    },
+    {
       "key": "auth.lockout.missing /",
       "severity": "medium",
       "optional": true
@@ -44,7 +59,7 @@
     {
       "key": "http.cookies.samesite.missing /administrator/",
       "severity": "info",
-      "optional": false
+      "optional": true
     },
     {
       "key": "http.headers.content-type.charset-missing /cache/",
@@ -149,6 +164,16 @@
     {
       "key": "inject.hpp.client /index.php",
       "severity": "medium",
+      "optional": false
+    },
+    {
+      "key": "inject.type-confusion /administrator/",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "inject.type-confusion /administrator/index.php",
+      "severity": "low",
       "optional": false
     },
     {

@@ -22,6 +22,11 @@
       "optional": false
     },
     {
+      "key": "auth.password-reset.token-race /lostpassword/set/{token}/{scan}",
+      "severity": "low",
+      "optional": false
+    },
+    {
       "key": "auth.user-enum.registration /apps/registration/",
       "severity": "medium",
       "optional": false

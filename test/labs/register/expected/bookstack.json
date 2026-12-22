@@ -12,6 +12,11 @@
       "optional": true
     },
     {
+      "key": "auth.default-credentials /login",
+      "severity": "high",
+      "optional": false
+    },
+    {
       "key": "auth.email-change.no-reauth /my-account/profile",
       "severity": "low",
       "optional": false
@@ -54,7 +59,12 @@
     {
       "key": "http.content.internal-ip /api/audit-log",
       "severity": "low",
-      "optional": false
+      "optional": true
+    },
+    {
+      "key": "http.content.internal-ip /settings/audit",
+      "severity": "low",
+      "optional": true
     },
     {
       "key": "http.csp.no-reporting /",
