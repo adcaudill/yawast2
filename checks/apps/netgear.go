@@ -19,7 +19,7 @@ func init() { engine.Register(Netgear{}) }
 const (
 	ruleNetgearCGI   = "app.netgear.cve-2016-6277"
 	ruleNetgearBoard = "app.netgear.cve-2016-1555"
-	ruleNetgearPass  = "app.netgear.cve-2017-5521"
+	ruleNetgearAdmin = "app.netgear.cve-2017-5521"
 )
 
 var (
@@ -73,7 +73,7 @@ func (Netgear) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "netgear", "device", "cmdi", "rce"},
-		Rules:         []string{ruleNetgearCGI, ruleNetgearBoard, ruleNetgearPass},
+		Rules:         []string{ruleNetgearCGI, ruleNetgearBoard, ruleNetgearAdmin},
 	}
 }
 
@@ -160,7 +160,7 @@ func netgearPassword(ctx context.Context, env *engine.Env) {
 		}
 		ev.Data = map[string]string{"shown": "the password recovery's last page showed the router's admin password, with no sign-in and " +
 			"no question asked (it isn't kept)"}
-		env.Emit(finding.Finding{RuleID: ruleNetgearPass, Confidence: finding.ConfidenceCertain,
+		env.Emit(finding.Finding{RuleID: ruleNetgearAdmin, Confidence: finding.ConfidenceCertain,
 			Location: finding.Location{URL: env.Target.ResolveReference(&url.URL{Path: "/passwordrecovered.cgi"}).String(), Method: http.MethodPost,
 				Parameter: "id", ParameterIn: "query"}, Evidence: ev})
 		return

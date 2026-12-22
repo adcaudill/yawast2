@@ -103,7 +103,7 @@ func TestNetgearPassword(t *testing.T) {
 		}))
 		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, Netgear{})
 		srv.Close()
-		got := enginetest.Find(rep, ruleNetgearPass)
+		got := enginetest.Find(rep, ruleNetgearAdmin)
 		if (len(got) == 1) != vulnerable {
 			t.Fatalf("vulnerable %v: %d findings", vulnerable, len(got))
 		}

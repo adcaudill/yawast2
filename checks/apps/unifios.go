@@ -17,7 +17,7 @@ import (
 func init() { engine.Register(UniFiOS{}) }
 
 const (
-	ruleUniFiBypass = "app.unifi-os.cve-2026-34908"
+	ruleUniFiAround = "app.unifi-os.cve-2026-34908"
 	ruleUniFiExec   = "app.unifi-os.cve-2026-34910"
 	unifiUpdate     = "/proxy/users/api/v2/ucs/update/latest_package"
 	// unifiPublic is a path open to everyone, which the page above is
@@ -53,7 +53,7 @@ func (UniFiOS) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "ubiquiti", "unifi", "device", "auth-bypass", "cmdi", "rce"},
-		Rules:         []string{ruleUniFiBypass, ruleUniFiExec},
+		Rules:         []string{ruleUniFiAround, ruleUniFiExec},
 	}
 }
 
@@ -80,7 +80,7 @@ func (UniFiOS) Run(ctx context.Context, env *engine.Env) error {
 	ev.Highlight = refused
 	ev.Data = map[string]string{"shown": "the package update page answered that it needs a package's name, through a path open to everyone; " +
 		"asked for plainly, it's refused (401)"}
-	env.Emit(finding.Finding{RuleID: ruleUniFiBypass, Confidence: finding.ConfidenceCertain,
+	env.Emit(finding.Finding{RuleID: ruleUniFiAround, Confidence: finding.ConfidenceCertain,
 		Location: finding.Location{URL: bypass, Method: http.MethodGet}, Evidence: ev})
 
 	name := func(secs int) string {

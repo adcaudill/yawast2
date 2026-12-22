@@ -18,6 +18,10 @@ each device is a virtual machine inside an ordinary container.
 | 11054 | `wnap320-203` | NETGEAR WNAP320 2.0.3 | MIPS, big-endian | CVE-2016-1555: `apps.netgear` |
 | 11055 | `wnap320-305` | NETGEAR WNAP320 3.0.5.0 | MIPS, big-endian | fixed (a redirect to sign in) |
 | 11057 | `r7000` | NETGEAR R7000 1.0.7.2 | ARM | CVE-2016-6277: `apps.netgear` |
+| 11066 | `r8500` | NETGEAR R8500 1.0.2.26 | ARM | CVE-2016-6277, CVE-2017-5521: `apps.netgear` |
+| 11067 | `r8500-fixed` | NETGEAR R8500 1.0.2.100 | ARM | both fixed |
+| 11064 | `tew731br` | TRENDnet TEW-731BR (version 2) 2.01b01 | MIPS, big-endian | CVE-2015-1187: `apps.trendnet` |
+| 11065 | `tew731br-202` | TRENDnet TEW-731BR (version 2) 2.02b01 | MIPS, big-endian | fixed |
 | 11059 | `vigor2960-144` | DrayTek Vigor2960 1.4.4 | ARM | CVE-2020-8515; CVE-2020-15415 at intrusive: `apps.draytek` |
 | 11060 | `vigor2960-151` | DrayTek Vigor2960 1.5.1 | ARM | CVE-2020-8515 fixed; CVE-2020-15415 isn't, though NVD says so |
 | 11061 | `ac15` | Tenda AC15 15.03.05.19 | ARM | CVE-2020-10987: `apps.tenda` |
@@ -73,6 +77,9 @@ What it took to get each of these running:
 * The R7000 and the AC15 keep their settings in NVRAM, through
   `libnvram.so`. `nvram.c` is preloaded in its place, and fills itself from
   the defaults in the firmware's own library.
+* The TEW-731BR's own `insmod` is too old for this kernel's modules:
+  `insmod.c`. Its `ncc2` reads files that drivers make without looking
+  whether they opened: `files.c`, preloaded, gives it empty ones.
 * The AC15's web server tells another program about each change through a
   System V message queue, which the kernel here leaves out, and tries for 30
   seconds: `msg.c` takes the messages.
@@ -94,16 +101,20 @@ What it took to get each of these running:
    routers with `/htdocs/cgibin` share `dlink.sh`: the DIR-865L (1.07.B01,
    `mipsel`) booted, and showed CVE-2018-6530, with nothing new but its
    URL and checksum. NETGEAR's routers with `acosNvramConfig_` functions
-   in `libnvram.so` should be close to `r7000.sh`; none but the R7000 has
-   been tried.
+   in `libnvram.so` run on `r7000.sh`: the R8500 does with
+   nothing new. The R6400 (1.0.1.12) starts too, but there and on the R7000
+   CVE-2017-5521's page answers that its number has expired.
 
 ## What won't work
 
 * Encrypted or scrambled images: `extract.py` finds no squashfs (D-Link's
   DCS-2530L camera, and DrayTek's 1.5.1.1 and later, with CVE-2024-12987).
 * Firmware whose management program depends on its Wi-Fi driver. D-Link's
-  DIR-836L (CVE-2015-1187, CVE-2021-45382) starts its web server, then
-  crashes reading the driver's state.
+  DIR-810L (revisions A, B and C), DIR-626L and DIR-836L (CVE-2015-1187,
+  CVE-2021-45382) start their web server, then `ncc` crashes reading the
+  driver's state. TRENDnet's TEW-731BR, on another chip, doesn't.
+* Broadcom's DSL routers: everything in the DSL-2750B (CVE-2016-20017)
+  waits for a program that stops without `/dev/brcmboard`.
 * Vulnerabilities in what isn't here: Wi-Fi, the switch, the flash, the
   vendor's kernel modules.
 * Firmware with no public download, or sold as a licensed virtual machine.

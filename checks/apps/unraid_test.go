@@ -51,7 +51,7 @@ func TestUnraid(t *testing.T) {
 			}))
 			defer srv.Close()
 			rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, Unraid{})
-			if got := len(enginetest.Find(rep, ruleUnraidBypass)); got != c.bypass {
+			if got := len(enginetest.Find(rep, ruleUnraidAround)); got != c.bypass {
 				t.Errorf("bypass: %d findings, want %d", got, c.bypass)
 			}
 			if got := len(enginetest.Find(rep, ruleUnraidExec)); got != c.exec {

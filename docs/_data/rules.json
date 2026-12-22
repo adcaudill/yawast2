@@ -7020,6 +7020,51 @@
     }
   },
   {
+    "id": "app.netgear.cve-2017-5521",
+    "name": "NETGEAR Router Password Disclosure (CVE-2017-5521)",
+    "severity": "critical",
+    "description": "The last page of the router's password recovery shows the admin password to anyone who opens it with the number a refused sign-in gives, without the questions that should come before. With remote management on, that is anyone on the internet (exploited).",
+    "remediation": "Update the firmware (NETGEAR's advisory has each model's release), or replace a model that has none. Until then turn password recovery on and remote management off. Change the admin password, and anywhere else it was used.",
+    "cwe": [
+      200,
+      306
+    ],
+    "tags": [
+      "apps",
+      "netgear",
+      "device",
+      "disclosure"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2017-5521",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2017-5521"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-200",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.nextchat.cve-2023-49785",
     "name": "NextChat Open Proxy (CVE-2023-49785)",
     "severity": "high",
@@ -10993,6 +11038,144 @@
     }
   },
   {
+    "id": "app.trendnet.cve-2015-1187",
+    "name": "TRENDnet and D-Link Router Ping Command Injection (CVE-2015-1187)",
+    "severity": "critical",
+    "description": "The ping page (ping.ccp) of routers built by Cameo for TRENDnet and D-Link puts the address in a shell command, and asks for no sign-in: anyone who can reach the router's web pages runs commands as root (exploited).",
+    "remediation": "Install the vendor's last firmware (TRENDnet's TEW-731BR is fixed in 2.02b01). Most of these models are no longer supported and should be replaced. Don't leave the web pages reachable from the internet.",
+    "cwe": [
+      78,
+      306
+    ],
+    "tags": [
+      "apps",
+      "trendnet",
+      "dlink",
+      "device",
+      "cmdi",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2015-1187",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2015-1187"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.unifi-os.cve-2026-34908",
+    "name": "UniFi OS Sign-In Bypass (CVE-2026-34908, CVE-2026-34909)",
+    "severity": "critical",
+    "description": "UniFi OS decides whether a request needs a sign-in from its path as sent, and follows the path decoded: \"../\", encoded, after a path open to everyone reaches the console's internal pages without one. One of them runs commands (CVE-2026-34910), and others give files and keys (exploited).",
+    "remediation": "Update UniFi OS Server to 5.0.8 or later, and consoles to 5.1.12 or later (Ubiquiti's bulletin 064 has each model's). Don't leave the console's sign-in reachable from the internet, and review a console that was for signs of access.",
+    "cwe": [
+      22,
+      284
+    ],
+    "tags": [
+      "apps",
+      "ubiquiti",
+      "unifi",
+      "device",
+      "auth-bypass"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-34908",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-34908"
+      },
+      {
+        "title": "NVD - CVE-2026-34909",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-34909"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-284"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.unifi-os.cve-2026-34910",
+    "name": "UniFi OS Command Injection (CVE-2026-34910)",
+    "severity": "critical",
+    "description": "The package update page of UniFi OS puts the package's name in a shell command. With CVE-2026-34908, which reaches the page without a sign-in, anyone who can reach the console runs commands on it, and from there as root (exploited).",
+    "remediation": "Update UniFi OS Server to 5.0.8 or later, and consoles to 5.1.12 or later (Ubiquiti's bulletin 064 has each model's). Treat a console that was reachable from the internet as compromised until reviewed.",
+    "cwe": [
+      78
+    ],
+    "tags": [
+      "apps",
+      "ubiquiti",
+      "unifi",
+      "device",
+      "cmdi",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2026-34910",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-34910"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-78"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
     "id": "app.unomi.cve-2020-13942",
     "name": "Apache Unomi MVEL Expression Injection (CVE-2020-13942)",
     "severity": "critical",
@@ -11029,6 +11212,186 @@
       "owasp-top10-2021": [
         "A03",
         "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.unraid.cve-2020-5847",
+    "name": "Unraid Code Execution (CVE-2020-5847)",
+    "severity": "critical",
+    "description": "Unraid's console, up to 6.8.0, takes any variable of its page from the query string, among them the text of the pages it runs as PHP. With CVE-2020-5849, anyone who can reach it runs code as root (exploited).",
+    "remediation": "Update Unraid to 6.8.1 or later. Treat a server whose web interface was reachable from the internet as compromised until reviewed.",
+    "cwe": [
+      94,
+      621
+    ],
+    "tags": [
+      "apps",
+      "unraid",
+      "nas",
+      "device",
+      "rce"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2020-5847",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-5847"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-94"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A03",
+        "A05"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A06"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.unraid.cve-2020-5849",
+    "name": "Unraid Sign-In Bypass (CVE-2020-5849)",
+    "severity": "critical",
+    "description": "Unraid 6.8.0 lets a request through without a sign-in when its path starts with that of a file open to everyone, such as an image of the sign-in page. What follows is a page of the console, which with CVE-2020-5847 runs commands as root (exploited).",
+    "remediation": "Update Unraid to 6.8.1 or later, and don't leave its web interface reachable from the internet.",
+    "cwe": [
+      287,
+      22
+    ],
+    "tags": [
+      "apps",
+      "unraid",
+      "nas",
+      "device",
+      "auth-bypass"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2020-5849",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2020-5849"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.vigorconnect.cve-2021-20123",
+    "name": "DrayTek VigorConnect File Read (CVE-2021-20123)",
+    "severity": "high",
+    "description": "VigorConnect's DownloadFileServlet gives any file on the server to anyone, with no sign-in: its show_file_name is followed out of the directory it belongs in. The program runs as root or SYSTEM, and its database has the managed routers' settings and passwords (exploited).",
+    "remediation": "Update VigorConnect to 1.6.1 or later, change the passwords it kept, and don't leave it reachable from the internet.",
+    "cwe": [
+      22,
+      306
+    ],
+    "tags": [
+      "apps",
+      "draytek",
+      "vigorconnect",
+      "traversal",
+      "lfi"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2021-20123",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-20123"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
+      ],
+      "pci-dss": [
+        "6.3.3"
+      ]
+    }
+  },
+  {
+    "id": "app.vigorconnect.cve-2021-20124",
+    "name": "DrayTek VigorConnect File Read (CVE-2021-20124)",
+    "severity": "high",
+    "description": "VigorConnect's WebServlet gives any file on the server to anyone, with no sign-in: its filename is followed out of the directory it belongs in. The program runs as root or SYSTEM, and its database has the managed routers' settings and passwords (exploited).",
+    "remediation": "Update VigorConnect to 1.6.1 or later, change the passwords it kept, and don't leave it reachable from the internet.",
+    "cwe": [
+      22,
+      306
+    ],
+    "tags": [
+      "apps",
+      "draytek",
+      "vigorconnect",
+      "traversal",
+      "lfi"
+    ],
+    "references": [
+      {
+        "title": "NVD - CVE-2021-20124",
+        "url": "https://nvd.nist.gov/vuln/detail/CVE-2021-20124"
+      }
+    ],
+    "compliance": {
+      "cwe-top25": [
+        "CWE-22",
+        "CWE-306"
+      ],
+      "nist-800-53": [
+        "SI-2"
+      ],
+      "owasp-top10": [
+        "A01",
+        "A03",
+        "A07"
+      ],
+      "owasp-top10-2021": [
+        "A01",
+        "A06",
+        "A07"
       ],
       "pci-dss": [
         "6.3.3"

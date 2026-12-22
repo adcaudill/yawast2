@@ -17,7 +17,7 @@ import (
 func init() { engine.Register(Unraid{}) }
 
 const (
-	ruleUnraidBypass = "app.unraid.cve-2020-5849"
+	ruleUnraidAround = "app.unraid.cve-2020-5849"
 	ruleUnraidExec   = "app.unraid.cve-2020-5847"
 	// unraidOpen starts with the path of an image open to everyone.
 	unraidOpen = "/webGui/images/green-on.png/"
@@ -51,7 +51,7 @@ func (Unraid) Meta() engine.Meta {
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"apps", "unraid", "nas", "device", "auth-bypass", "rce"},
-		Rules:         []string{ruleUnraidBypass, ruleUnraidExec},
+		Rules:         []string{ruleUnraidAround, ruleUnraidExec},
 	}
 }
 
@@ -76,7 +76,7 @@ func (Unraid) Run(ctx context.Context, env *engine.Env) error {
 	ev.Highlight = strings.TrimSpace(string(m[0]))
 	ev.Data = map[string]string{"version": string(m[1]), "shown": "a page of the console, with Unraid's version, was given with no sign-in, " +
 		"through a path under an image's"}
-	env.Emit(finding.Finding{RuleID: ruleUnraidBypass, Confidence: finding.ConfidenceCertain,
+	env.Emit(finding.Finding{RuleID: ruleUnraidAround, Confidence: finding.ConfidenceCertain,
 		Location: finding.Location{URL: at, Method: http.MethodGet}, Evidence: ev})
 
 	prefix := "yw" + strings.ToLower(inject.Letters(6))

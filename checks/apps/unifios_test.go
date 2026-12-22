@@ -61,7 +61,7 @@ func TestUniFiOS(t *testing.T) {
 			}))
 			defer srv.Close()
 			rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, UniFiOS{})
-			if got := len(enginetest.Find(rep, ruleUniFiBypass)) == 1; got != c.reportBypass {
+			if got := len(enginetest.Find(rep, ruleUniFiAround)) == 1; got != c.reportBypass {
 				t.Errorf("bypass reported %v", got)
 			}
 			if got := len(enginetest.Find(rep, ruleUniFiExec)) == 1; got != c.reportSleeps {

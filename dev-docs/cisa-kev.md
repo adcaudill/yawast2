@@ -12,18 +12,18 @@ CISA's [Known Exploited Vulnerabilities](https://www.cisa.gov/known-exploited-vu
 
 | | Entries | Detected | Investigated | Not yet |
 |---|---|---|---|---|
-| Web | 931 | 195 | 736 | 0 |
+| Web | 931 | 204 | 727 | 0 |
 | Not web | 930 | 5 | | |
 
 Web entries by platform and license (detected / entries):
 
 | Platform | Open source | Commercial | All |
 |---|---|---|---|
-| [Linux](#linux) | 4 / 16 | 0 / 47 | 4 / 63 |
+| [Linux](#linux) | 4 / 16 | 2 / 47 | 6 / 63 |
 | [Windows](#windows) | 1 / 8 | 5 / 123 | 6 / 131 |
 | macOS | — | — | — |
-| [Cross-platform](#cross-platform) | 116 / 183 | 51 / 188 | 167 / 371 |
-| [Appliances](#appliances) | 0 / 1 | 18 / 358 | 18 / 359 |
+| [Cross-platform](#cross-platform) | 116 / 183 | 53 / 188 | 169 / 371 |
+| [Appliances](#appliances) | 0 / 1 | 23 / 358 | 23 / 359 |
 | [Other](#other) | — | 0 / 7 | 0 / 7 |
 
 None of the catalog's 32 macOS entries is web: all are client-side or local.
@@ -60,7 +60,7 @@ Products that run on Linux only.
 | CVE-2025-57819 | Sangoma FreePBX | Sangoma FreePBX Authentication Bypass Vulnerability | 2025-08-29 |  | 🔍 investigated |
 | CVE-2025-64328 | Sangoma FreePBX | Sangoma FreePBX OS Command Injection Vulnerability | 2026-02-03 |  | 🔍 investigated |
 
-#### Linux, commercial (47; 0 detected)
+#### Linux, commercial (47; 2 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -108,8 +108,8 @@ Products that run on Linux only.
 | CVE-2025-66376 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) Cross-Site Scripting Vulnerability | 2026-03-18 |  | 🔍 investigated |
 | CVE-2025-68645 | Synacor Zimbra Collaboration Suite (ZCS) | Synacor Zimbra Collaboration Suite (ZCS) PHP Remote File Inclusion Vulnerability | 2026-01-22 |  | 🔍 investigated |
 | CVE-2026-73570 | Synacor Zimbra Collaboration Suite (ZCS) | Zimbra Collaboration Suite (ZCS) OS Command Injection Vulnerability | 2026-08-21 |  | 🔍 investigated |
-| CVE-2020-5847 | Unraid Unraid | Unraid Remote Code Execution Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2020-5849 | Unraid Unraid | Unraid Authentication Bypass Vulnerability | 2021-11-03 |  | 🔍 investigated |
+| CVE-2020-5847 | Unraid Unraid | Unraid Remote Code Execution Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.unraid` |
+| CVE-2020-5849 | Unraid Unraid | Unraid Authentication Bypass Vulnerability | 2021-11-03 |  | ✅ Probe: `apps.unraid` |
 | CVE-2026-41940 | WebPros cPanel & WHM and WP2 (WordPress Squared) | WebPros cPanel & WHM and WP2 (WordPress Squared) Missing Authentication for Critical Function Vulnerability | 2026-04-30 | yes | 🔍 investigated |
 
 ### Windows
@@ -449,7 +449,7 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2026-102490 | Zammad GmbH Zammad | Zammad GmbH Zammad Improper Privilege Management Vulnerability | 2026-10-02 |  | 🔍 investigated |
 | CVE-2022-36537 | ZK Framework AuUploader | ZK Framework AuUploader Unspecified Vulnerability | 2023-02-27 | yes | 🔍 investigated |
 
-#### Cross-platform, commercial (188; 51 detected)
+#### Cross-platform, commercial (188; 53 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -507,8 +507,8 @@ Products that run on several operating systems: most Java, PHP, Python and Node.
 | CVE-2024-4040 | CrushFTP CrushFTP | CrushFTP VFS Sandbox Escape Vulnerability | 2024-04-24 |  | 🔍 investigated |
 | CVE-2025-31161 | CrushFTP CrushFTP | CrushFTP Authentication Bypass Vulnerability | 2025-04-07 | yes | ✅ Probe: `apps.crushftp` |
 | CVE-2025-54309 | CrushFTP CrushFTP | CrushFTP Unprotected Alternate Channel Vulnerability | 2025-07-22 | yes | ✅ Version: `apps.crushftp` |
-| CVE-2021-20123 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | 🔍 investigated |
-| CVE-2021-20124 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | 🔍 investigated |
+| CVE-2021-20123 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | ✅ Probe: `apps.vigorconnect` |
+| CVE-2021-20124 | DrayTek VigorConnect | Draytek VigorConnect Path Traversal Vulnerability | 2024-09-03 |  | ✅ Probe: `apps.vigorconnect` |
 | CVE-2026-144435 | F5 AI Guardrails and Red Team | F5 AI Guardrails and Red Team Server-Side Request Forgery Vulnerability | 2026-12-09 |  | 🔍 investigated |
 | CVE-2021-35464 | ForgeRock Access Management (AM) | ForgeRock Access Management (AM) Core Server Remote Code Execution Vulnerability | 2021-11-03 | yes | 🔍 investigated |
 | CVE-2023-0669 | Fortra GoAnywhere MFT | Fortra GoAnywhere MFT Remote Code Execution Vulnerability | 2023-02-10 | yes | ✅ Version: `apps.goanywhere` |
@@ -652,7 +652,7 @@ Vendor network and security appliances and embedded devices with their own opera
 |---|---|---|---|---|---|
 | CVE-2021-27137 | DD-WRT DD-WRT | DD-WRT Stack-Based Buffer Overflow Vulnerability | 2026-07-21 |  | 🔍 investigated |
 
-#### Appliances, commercial (358; 18 detected)
+#### Appliances, commercial (358; 23 detected)
 
 | CVE | Product | Vulnerability | Added | Ransomware | Status |
 |---|---|---|---|---|---|
@@ -748,7 +748,7 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2019-12989 | Citrix SD-WAN and NetScaler | Citrix SD-WAN and NetScaler SQL Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2019-12991 | Citrix SD-WAN and NetScaler | Citrix SD-WAN and NetScaler Command Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2019-3929 | Crestron Multiple Products | Crestron Multiple Products Command Injection Vulnerability | 2022-04-15 |  | 🔍 investigated |
-| CVE-2015-1187 | D-Link and TRENDnet Multiple Devices | D-Link and TRENDnet Multiple Devices Remote Code Execution Vulnerability | 2022-03-25 |  | 🔍 investigated |
+| CVE-2015-1187 | D-Link and TRENDnet Multiple Devices | D-Link and TRENDnet Multiple Devices Remote Code Execution Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.trendnet` |
 | CVE-2020-25078 | D-Link DCS-2530L and DCS-2670L Devices | D-Link DCS-2530L and DCS-2670L Devices Unspecified Vulnerability | 2025-08-05 |  | 🔍 investigated |
 | CVE-2020-25079 | D-Link DCS-2530L and DCS-2670L Devices | D-Link DCS-2530L and DCS-2670L Command Injection Vulnerability | 2025-08-05 |  | 🔍 investigated |
 | CVE-2016-11021 | D-Link DCS-930L Devices | D-Link DCS-930L Devices OS Command Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |
@@ -891,7 +891,7 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2022-41223 | Mitel MiVoice Connect | Mitel MiVoice Connect Code Injection Vulnerability | 2023-02-21 | yes | 🔍 investigated |
 | CVE-2017-6334 | NETGEAR DGN2200 Devices | NETGEAR DGN2200 Devices OS Command Injection Vulnerability | 2022-03-25 |  | 🔍 investigated |
 | CVE-2020-26919 | NETGEAR JGS516PE Devices | Netgear JGS516PE Devices Missing Function Level Access Control Vulnerability | 2021-11-03 |  | 🔍 investigated |
-| CVE-2017-5521 | NETGEAR Multiple Devices | NETGEAR Multiple Devices Exposure of Sensitive Information Vulnerability | 2022-09-08 |  | 🔍 investigated |
+| CVE-2017-5521 | NETGEAR Multiple Devices | NETGEAR Multiple Devices Exposure of Sensitive Information Vulnerability | 2022-09-08 |  | ✅ Probe: `apps.netgear` |
 | CVE-2017-6862 | NETGEAR Multiple Devices | NETGEAR Multiple Devices Buffer Overflow Vulnerability | 2022-06-08 |  | 🔍 investigated |
 | CVE-2016-6277 | NETGEAR Multiple Routers | NETGEAR Multiple Routers Remote Code Execution Vulnerability | 2022-03-07 |  | ✅ Probe: `apps.netgear` |
 | CVE-2016-1555 | NETGEAR Wireless Access Point (WAP) Devices | NETGEAR Multiple WAP Devices Command Injection Vulnerability | 2022-03-25 |  | ✅ Probe: `apps.netgear` |
@@ -982,9 +982,9 @@ Vendor network and security appliances and embedded devices with their own opera
 | CVE-2023-50224 | TP-Link TL-WR841N | TP-Link TL-WR841N Authentication Bypass by Spoofing Vulnerability | 2025-09-03 |  | 🔍 investigated |
 | CVE-2019-20085 | TVT NVMS-1000 | TVT NVMS-1000 Directory Traversal Vulnerability | 2021-11-03 |  | 🔍 investigated |
 | CVE-2010-5330 | Ubiquiti AirOS | Ubiquiti AirOS Command Injection Vulnerability | 2022-04-15 |  | 🔍 investigated |
-| CVE-2026-34908 | Ubiquiti UniFi OS | Ubiquiti UniFi OS Improper Access Control Vulnerability | 2026-06-23 |  | 🔍 investigated |
-| CVE-2026-34909 | Ubiquiti UniFi OS | Ubiquiti UniFi OS Path Traversal Vulnerability | 2026-06-23 |  | 🔍 investigated |
-| CVE-2026-34910 | Ubiquiti UniFi OS | Ubiquiti UniFi OS Improper Input Validation Vulnerability | 2026-06-23 |  | 🔍 investigated |
+| CVE-2026-34908 | Ubiquiti UniFi OS | Ubiquiti UniFi OS Improper Access Control Vulnerability | 2026-06-23 |  | ✅ Probe: `apps.unifi-os` |
+| CVE-2026-34909 | Ubiquiti UniFi OS | Ubiquiti UniFi OS Path Traversal Vulnerability | 2026-06-23 |  | ✅ Probe: `apps.unifi-os` |
+| CVE-2026-34910 | Ubiquiti UniFi OS | Ubiquiti UniFi OS Improper Input Validation Vulnerability | 2026-06-23 |  | ✅ Probe: `apps.unifi-os` |
 | CVE-2025-34026 | Versa Concerto | Versa Concerto Improper Authentication Vulnerability | 2026-01-22 |  | 🔍 investigated |
 | CVE-2024-39717 | Versa Director | Versa Director Dangerous File Type Upload Vulnerability | 2024-08-23 |  | 🔍 investigated |
 | CVE-2023-20887 | VMware Aria Operations for Networks | Vmware Aria Operations for Networks Command Injection Vulnerability | 2023-06-22 |  | 🔍 investigated |
