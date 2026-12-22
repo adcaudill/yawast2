@@ -9,7 +9,7 @@
     {
       "key": "auth.email-change.no-notification /settings",
       "severity": "medium",
-      "optional": true
+      "optional": false
     },
     {
       "key": "auth.lockout.missing /",
