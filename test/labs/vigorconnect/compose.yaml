@@ -1,0 +1,10 @@
+# See README.md.
+services:
+  affected:
+    platform: linux/amd64 # there's no other
+    build: {context: ., args: {VERSION: 1.5.2, SHA256: 24c358ecbc8e8422f6481c4c0eea0fae68cef50d64f542219d9fc99c2d6e193c}}
+    ports: ["127.0.0.1:11072:9292"]
+  fixed:
+    platform: linux/amd64
+    build: {context: ., args: {VERSION: 1.6.1, SHA256: 49b8aba2685fd56a873fffb677e2549ab020cf98ee0c9fc227ba529bb85ee458}}
+    ports: ["127.0.0.1:11073:9292"]
