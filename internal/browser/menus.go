@@ -19,7 +19,7 @@ const clickable = `button, [role=button], [role=menuitem], [role=tab], a, summar
 const menuJSHelpers = `const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   const label = e => ((e.getAttribute('aria-label') || '') + ' ' + (e.getAttribute('title') || '') + ' ' + (e.textContent || '') + ' ' +
     Array.from(e.querySelectorAll('img[alt]')).map(i => i.alt).join(' ')).replace(/\s+/g, ' ').trim();
-  const harmful = /sign ?out|log ?out|log ?off|delete|remove|revoke|deactivat|close account|leave|archive/i;`
+  const harmful = /sign ?out|log ?out|log ?off|delete|remove|revoke|deactivat|close account|leave|archive|\b(show|hide)\b/i;`
 
 // markMenuTriggersJS marks the page's menu triggers data-yawast-menu,
 // the account's first (an avatar, "Account", "Profile"), and returns how
@@ -69,6 +69,7 @@ const expandersJS = `(() => { ` + menuJSHelpers + `
   for (const e of document.querySelectorAll(` + "`" + clickable + "`" + `)) {
     if (!vis(e) || e.hasAttribute('data-yawast-pressed')) continue;
     const l = label(e);
+    if (harmful.test(l)) continue;
     if (section.test(l) && !out.includes(l)) { out.push(l); continue; }
     if (open.test(l)) {
       const around = ((e.closest('li, tr, section, fieldset, [class*=setting], [class*=section], div') || {}).innerText || '').slice(0, 200);

@@ -769,7 +769,7 @@ func (l *lifecycle) findSettingsPage(ctx context.Context, tab *browser.Tab, foun
 		// Its menus, and what they open: the account's settings in a dialog
 		// (Mattermost), a row's "…" (Nextcloud's sessions), "Set New
 		// Password" (WordPress).
-		if len(seen) <= menuPages {
+		if len(seen) <= menuPages || accountTabWords.MatchString(p) {
 			if steps, ok := l.tryMenus(ctx, tab, p, found, p == l.landing); ok {
 				if l.reveal == nil {
 					l.reveal = map[string]browser.MenuSteps{}

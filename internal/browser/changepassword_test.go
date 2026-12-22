@@ -48,6 +48,14 @@ const joomlaProfile = `<form id="member-profile" action="/profile" method="post"
 <label for="jform_password2">Confirm Password</label><input type="password" name="jform[password2]" id="jform_password2" autocomplete="new-password"></fieldset>
 <fieldset><legend>Multi-factor Authentication</legend><p>Remove a method you no longer use.</p></fieldset><button>Submit</button></form>`
 
+// WordPress's profile: "Set New Password" (a disclosure) shows one input,
+// the generated password in the clear; "Update Profile" saves the form.
+const wordpressProfile = `<form id="your-profile" action="/profile" method="post"><input type="hidden" name="_wpnonce" value="n">
+<button type="button" id="gen" class="wp-generate-pw" aria-expanded="false">Set New Password</button>
+<div id="wrap" style="display:none"><input type="text" name="pass1" id="pass1" autocomplete="new-password" value="g3nerated!"></div>
+<input type="submit" name="submit" value="Update Profile"></form>
+<script>document.getElementById('gen').onclick = function () { document.getElementById('wrap').style.display = 'block'; this.setAttribute('aria-expanded', 'true'); };</script>`
+
 func TestChangePassword(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts a browser")
@@ -64,6 +72,9 @@ func TestChangePassword(t *testing.T) {
 	mux.HandleFunc("GET /wizard", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, "<html><body>"+giteaAccount+wizard+"</body></html>")
 	})
+	mux.HandleFunc("GET /wordpress", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, "<html><body>"+wordpressProfile+"</body></html>")
+	})
 	mux.HandleFunc("GET /joomla", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprint(w, "<html><body>"+joomlaProfile+"</body></html>")
 	})
@@ -74,6 +85,9 @@ func TestChangePassword(t *testing.T) {
 		_ = r.ParseForm()
 		mu.Lock()
 		posted[r.PathValue("what")] = r.PostForm.Get("old_password") + "|" + r.PostForm.Get("password") + "|" + r.PostForm.Get("retype")
+		if r.PathValue("what") == "profile" {
+			posted["profile"] = "|" + r.PostForm.Get("pass1") + "|"
+		}
 		mu.Unlock()
 		fmt.Fprint(w, "<p>Done.</p>")
 	})
@@ -96,6 +110,23 @@ func TestChangePassword(t *testing.T) {
 	if f := tab.FindPasswordChange(); f.Found {
 		t.Errorf("a delete form taken for a password change: %+v", f)
 	}
+	if err := tab.Navigate(ctx, srv.URL+"/wordpress"); err != nil {
+		t.Fatal(err)
+	}
+	if !tab.ClickLabeled(ctx, "Set New Password@password") {
+		t.Fatal("Set New Password not pressed")
+	}
+	if f := tab.FindPasswordChange(); !f.Found {
+		t.Fatalf("a new password shown in the clear: %+v", f)
+	}
+	if !tab.ChangePassword(ctx, "", "New-pass-67890") {
+		t.Fatal("WordPress's form not submitted")
+	}
+	mu.Lock()
+	if posted["profile"] != "|New-pass-67890|" {
+		t.Errorf("WordPress's form posted %q", posted["profile"])
+	}
+	mu.Unlock()
 	if err := tab.Navigate(ctx, srv.URL+"/joomla"); err != nil {
 		t.Fatal(err)
 	}
