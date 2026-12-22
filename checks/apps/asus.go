@@ -17,8 +17,8 @@ func init() { engine.Register(ASUS{}) }
 
 const (
 	ruleASUSSignIn = "app.asus.cve-2021-32030"
-	asusPage      = "/appGet.cgi"
-	asusQuery     = "hook=nvram_get(productid)"
+	asusPage       = "/appGet.cgi"
+	asusQuery      = "hook=nvram_get(productid)"
 )
 
 // asusProduct is appGet.cgi's answer with the router's model.

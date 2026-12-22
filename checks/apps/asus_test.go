@@ -84,7 +84,7 @@ func TestASUS(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			rep := enginetest.Run(t, asusRouter(t, c.home, c.answer), engine.Safe, recon.Root{}, ASUS{})
-			if got := len(enginetest.Find(rep, ruleASUSToken)); got != c.want {
+			if got := len(enginetest.Find(rep, ruleASUSSignIn)); got != c.want {
 				t.Errorf("%d findings, want %d", got, c.want)
 			}
 		})
