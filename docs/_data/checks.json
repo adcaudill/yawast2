@@ -1094,6 +1094,23 @@
     ]
   },
   {
+    "id": "discovery.script-api",
+    "name": "API calls in scripts",
+    "description": "Reads the site's scripts, and the chunks they load later, for the API calls their code builds (each call's path and method), and fetches those that only read, signed in: the endpoints a button, a settings screen, or a role calls, which no page links to. Calls that write are listed, not sent.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery"
+    ],
+    "observes": [
+      "api.script-calls"
+    ],
+    "after": [
+      "discovery.render"
+    ],
+    "leads": true
+  },
+  {
     "id": "discovery.wp-rest",
     "name": "WordPress REST routes",
     "description": "Reads a WordPress site's REST API index and fetches its plugins' GET routes, making them pages and their declared parameters injection points.",
