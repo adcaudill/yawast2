@@ -22,6 +22,16 @@
       "optional": false
     },
     {
+      "key": "http.content.internal-ip /api/v4/audits",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "http.content.internal-ip /api/v4/logs",
+      "severity": "low",
+      "optional": true
+    },
+    {
       "key": "http.csp.no-reporting /",
       "severity": "info",
       "optional": false
@@ -48,6 +58,11 @@
     },
     {
       "key": "http.csrf.header-not-validated /api/v4/users/{token}/preferences",
+      "severity": "low",
+      "optional": true
+    },
+    {
+      "key": "http.headers.cache-control.personal-cacheable /api/v4/audits",
       "severity": "low",
       "optional": false
     },

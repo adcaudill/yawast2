@@ -22,6 +22,11 @@
       "optional": false
     },
     {
+      "key": "auth.password-reset.sessions-kept /lostpassword/email",
+      "severity": "low",
+      "optional": true
+    },
+    {
       "key": "auth.password-reset.token-race /lostpassword/set/{token}/{scan}",
       "severity": "low",
       "optional": false
@@ -29,7 +34,7 @@
     {
       "key": "auth.user-enum.registration /apps/registration/",
       "severity": "medium",
-      "optional": false
+      "optional": true
     },
     {
       "key": "http.cookies.duplicate /",

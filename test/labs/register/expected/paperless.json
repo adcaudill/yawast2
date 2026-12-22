@@ -27,6 +27,11 @@
       "optional": true
     },
     {
+      "key": "auth.password-reset.token-not-revoked /accounts/password/reset/",
+      "severity": "low",
+      "optional": true
+    },
+    {
       "key": "auth.password-reset.token-race /accounts/password/reset/key/{key}-set-password/",
       "severity": "low",
       "optional": true
@@ -67,6 +72,11 @@
       "optional": false
     },
     {
+      "key": "http.headers.cache-control.personal-cacheable /api/documents/next_asn/",
+      "severity": "low",
+      "optional": false
+    },
+    {
       "key": "http.headers.cross-origin-isolation.missing /",
       "severity": "info",
       "optional": false
@@ -87,6 +97,11 @@
       "optional": false
     },
     {
+      "key": "http.host-header.reflected /api/documents/next_asn/",
+      "severity": "medium",
+      "optional": false
+    },
+    {
       "key": "http.security-txt.missing /.well-known/security.txt",
       "severity": "info",
       "optional": false
@@ -95,6 +110,11 @@
       "key": "js.vulnerable.high /static/frontend/en-US/main.js",
       "severity": "high",
       "optional": true
+    },
+    {
+      "key": "js.vulnerable.medium /static/rest_framework/js/bootstrap.min.js",
+      "severity": "medium",
+      "optional": false
     }
   ]
 }

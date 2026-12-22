@@ -83,6 +83,8 @@ until docker compose exec -T mattermost mmctl --local system status >/dev/null 2
 docker compose exec -T mattermost mmctl --local user create --email siteadmin@lab.test --username siteadmin \
   --password Siteadmin-pass-12345 --system-admin --email-verified >/dev/null 2>&1 || true
 docker compose exec -T mattermost mmctl --local team create --name lab --display-name Lab >/dev/null 2>&1 || true
+# The administrator in the team, so it lands in a channel, not onboarding.
+docker compose exec -T mattermost mmctl --local team users add lab siteadmin >/dev/null 2>&1 || true
 echo "mattermost: http://127.0.0.1:9023/  sign-up, email verification (siteadmin / Siteadmin-pass-12345)"
 
 # Wiki.js: its first-run setup (the administrator is siteadmin@lab.test),
