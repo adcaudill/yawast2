@@ -134,7 +134,7 @@ func (q *queue) startApart(ctx context.Context) {
 		}
 		env := &Env{Target: q.r.cfg.Target, Settings: q.r.cfg.Settings, HTTP: q.r.cfg.HTTP, KB: q.r.kb, Log: q.r.cfg.Log.With("check", m.ID),
 			level: q.r.cfg.Level, meta: m}
-		if a.Apart(env) {
+		if q.asksApart(a, env) {
 			batch = append(batch, c)
 		}
 	}
@@ -155,6 +155,18 @@ func (q *queue) startApart(ctx context.Context) {
 		q.r.cfg.Log.Debug("check runs beside the others, on accounts of its own", "check", c.Meta().ID)
 	}
 	go q.run(ctx, batch, deps, true)
+}
+
+// asksApart is a's answer; one that panics runs with the last checks, where
+// a panic is recorded.
+func (q *queue) asksApart(a Apart, env *Env) (apart bool) {
+	defer func() {
+		if p := recover(); p != nil {
+			env.Log.Error("check panicked, asked whether it runs beside the others", "panic", p)
+			apart = false
+		}
+	}()
+	return a.Apart(env)
 }
 
 // breakCycles drops what the checks of a cycle wait for each other for:

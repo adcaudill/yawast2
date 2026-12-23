@@ -203,3 +203,19 @@ func TestAfterParked(t *testing.T) {
 		t.Errorf("%q", s.s)
 	}
 }
+
+type panicsApart struct{ queueCheck }
+
+func (panicsApart) Apart(*engine.Env) bool { panic("no accounts") }
+
+// A check that panics when asked runs with the last ones.
+func TestApartPanics(t *testing.T) {
+	t.Parallel()
+	var s steps
+	enginetest.Run(t, "http://127.0.0.1:1/", engine.Passive,
+		queueCheck{id: "test.active", phase: engine.PhaseActive, run: step(&s, 50*time.Millisecond)("active")},
+		panicsApart{queueCheck{id: "test.panics", phase: engine.PhaseFinal, run: step(&s, 0)("panics")}})
+	if !s.before("active ends", "panics starts") {
+		t.Errorf("%q", s.s)
+	}
+}

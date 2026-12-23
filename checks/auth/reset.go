@@ -126,8 +126,11 @@ const minTokenLen = 6
 // Apart, when the account it resets is neither the scan's own nor one it
 // has yet to sign in as: a reset may end its other sessions.
 func (PasswordReset) Apart(env *engine.Env) bool {
+	if env.Settings.Auth == nil || env.Settings.Inbox == nil {
+		return false
+	}
 	acct := resetAccount(env.Settings.Auth)
-	return env.Settings.Inbox != nil && acct != nil && acct.Registered && acct != env.Settings.Auth.Primary()
+	return acct != nil && acct.Registered && acct != env.Settings.Auth.Primary()
 }
 
 func (PasswordReset) Run(ctx context.Context, env *engine.Env) error {
