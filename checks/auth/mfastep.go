@@ -329,6 +329,7 @@ func (t *totpTester) testLimitRace(ctx context.Context, limit int) {
 	if t.o == nil || limit < 1 {
 		return
 	}
+	t.room(ctx, maxRefused) // the window test may have left some counted
 	typed := t.wrong()
 	h := t.holdCode(ctx, typed, false)
 	if h == nil {
