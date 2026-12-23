@@ -263,8 +263,8 @@ requirements:
   - id: "V7.2.4"
     title: "Application generates a new session token on user authentication, including re-authentication, and terminates the current session token (L1)"
     testable: true
-    note: "Covered: auth.session.fixation"
-    rules: [auth.session.fixation]
+    note: "Covered: auth.session.fixation; auth.mfa.session-not-rotated (at the second factor)"
+    rules: [auth.session.fixation, auth.mfa.session-not-rotated]
 
   - id: "V7.4.1"
     title: "When session termination is triggered (such as logout or expiration), the application disallows any further use of the session (L1)"
@@ -749,14 +749,15 @@ requirements:
 
   - id: "V6.3.4"
     title: "Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… (L2)"
-    testable: false
-    note: "Not observable from outside: documentation or process"
+    testable: true
+    note: "Partly covered: auth.mfa.other-way-in (the password alone, or an emailed link, gets in where the sign-in page asks for a second factor); whether pathways are documented not tested"
+    rules: [auth.mfa.other-way-in]
 
   - id: "V6.4.3"
     title: "A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms (L2)"
     testable: true
-    note: "Covered: auth.totp.bypass, auth.totp.reset-bypass (with an inbox: a reset through the emailed link that signs in without the code, or turns the second factor off)"
-    rules: [auth.totp.bypass, auth.totp.reset-bypass]
+    note: "Covered: auth.totp.bypass, auth.totp.reset-bypass (with an inbox: a reset through the emailed link that signs in without the code, or turns the second factor off), auth.mfa.trust-kept (a remembered device after a reset)"
+    rules: [auth.totp.bypass, auth.totp.reset-bypass, auth.mfa.trust-kept]
 
   - id: "V6.4.4"
     title: "If a multi-factor authentication factor is lost, evidence of identity proofing is performed at the same level as during enrollment (L2)"
@@ -766,8 +767,8 @@ requirements:
   - id: "V6.5.1"
     title: "Lookup secrets, out-of-band authentication requests or codes, and time-based one-time passwords (TOTPs) are only successfully usable once (L2)"
     testable: true
-    note: "Covered: auth.totp.code-reuse, .recovery-reuse (one after the other), .code-race, .recovery-race (sent by several sessions at once)"
-    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse, auth.totp.code-race, auth.totp.recovery-race]
+    note: "Covered: auth.totp.code-reuse, .recovery-reuse (one after the other), .code-race, .recovery-race (sent by several sessions at once), .old-recovery-codes; auth.email-code.reusable, .superseded"
+    rules: [auth.totp.code-reuse, auth.totp.recovery-reuse, auth.totp.code-race, auth.totp.recovery-race, auth.totp.old-recovery-codes, auth.email-code.reusable, auth.email-code.superseded]
 
   - id: "V6.5.2"
     title: "Verify that, when being stored in the application's backend, lookup secrets with less than 112 bits of entropy (19 random alphanumeric… (L2)"
@@ -789,7 +790,7 @@ requirements:
   - id: "V6.5.5"
     title: "Out-of-band authentication requests, codes, or tokens, as well as time-based one-time passwords (TOTPs) have a defined lifetime (L2)"
     testable: true
-    note: "Covered: auth.totp.window"
+    note: "Partly covered: auth.totp.window; how long an emailed code lasts not tested (it needs a long wait)"
     rules: [auth.totp.window]
 
   - id: "V6.6.1"
@@ -799,14 +800,15 @@ requirements:
 
   - id: "V6.6.2"
     title: "Out-of-band authentication requests, codes, or tokens are bound to the original authentication request for which they were generated and… (L2)"
-    testable: false
-    note: "Not observable from outside: needs out-of-band codes"
+    testable: true
+    note: "Partly covered: with an inbox: auth.email-code.not-bound; codes sent by SMS or push not tested"
+    rules: [auth.email-code.not-bound]
 
   - id: "V6.6.3"
     title: "A code based out-of-band authentication mechanism is protected against brute force attacks by using rate limiting (L2)"
     testable: true
-    note: "Covered: auth.email-code.no-limit (wrong emailed codes at one prompt), auth.totp.no-lockout"
-    rules: [auth.email-code.no-limit, auth.totp.no-lockout]
+    note: "Covered: auth.email-code.no-limit (wrong emailed codes at one prompt), auth.totp.no-lockout, auth.mfa.limit-bypass (codes sent at once, over several sign-ins, or with a made-up client address)"
+    rules: [auth.email-code.no-limit, auth.totp.no-lockout, auth.mfa.limit-bypass]
 
   - id: "V6.8.1"
     title: "Verify that, if the application supports multiple identity providers (IdPs), the user's identity cannot be spoofed via another supported… (L2)"
@@ -860,8 +862,8 @@ requirements:
   - id: "V7.4.3"
     title: "Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… (L2)"
     testable: true
-    note: "Covered: auth.password-reset.sessions-kept, auth.password-change.sessions-kept (another session kept after a change, with no offer to end it)"
-    rules: [auth.password-reset.sessions-kept, auth.password-change.sessions-kept]
+    note: "Covered: auth.password-reset.sessions-kept, auth.password-change.sessions-kept (another session kept after a change, with no offer to end it); auth.mfa.sessions-kept (a second factor turned on)"
+    rules: [auth.password-reset.sessions-kept, auth.password-change.sessions-kept, auth.mfa.sessions-kept]
 
   - id: "V7.4.4"
     title: "All pages that require authentication have easy and visible access to logout functionality (L2)"
@@ -878,8 +880,8 @@ requirements:
   - id: "V7.5.1"
     title: "Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… (L2)"
     testable: true
-    note: "Partly covered: auth.email-change.no-reauth, auth.password-change.no-current, auth.totp.disable-without-reauth; phone number changes not tested"
-    rules: [auth.email-change.no-reauth, auth.password-change.no-current, auth.totp.disable-without-reauth]
+    note: "Partly covered: auth.email-change.no-reauth, auth.password-change.no-current, auth.totp.disable-without-reauth, auth.mfa.setup-no-reauth, auth.mfa.change-before-code; phone number changes not tested"
+    rules: [auth.email-change.no-reauth, auth.password-change.no-current, auth.totp.disable-without-reauth, auth.mfa.setup-no-reauth, auth.mfa.change-before-code]
 
   - id: "V7.5.2"
     title: "Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions (L2)"

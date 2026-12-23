@@ -27,9 +27,9 @@ clean result says yawast found none, not that the requirement is met.
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
 | L1 | 70 | 47 | 12 | 2 | 9 |
-| L2 | 183 | 59 | 27 | 3 | 93 |
+| L2 | 183 | 58 | 30 | 4 | 91 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 137 | 47 | 5 | 155 |
+| All | 345 | 136 | 50 | 6 | 153 |
 
 ## Next
 
@@ -122,7 +122,7 @@ below, so a change here belongs there too.
 | V7.2.1 | Application performs all session token verification using a trusted, backend service | ⛔ | internal implementation, not visible from outside |
 | V7.2.2 | Application uses either self-contained or reference tokens that are dynamically generated for session management, i.e | ⛔ | internal implementation, not visible from outside |
 | V7.2.3 | If reference tokens are used to represent user sessions, they are unique and generated using a cryptographically secure pseudo-random… | ✅ | `auth.session.short` (under 64 bits), `auth.session.under-128-bits` (under 128), `auth.session.predictable` |
-| V7.2.4 | Application generates a new session token on user authentication, including re-authentication, and terminates the current session token | ✅ | `auth.session.fixation` |
+| V7.2.4 | Application generates a new session token on user authentication, including re-authentication, and terminates the current session token | ✅ | `auth.session.fixation`; `auth.mfa.session-not-rotated` (at the second factor) |
 | V7.4.1 | When session termination is triggered (such as logout or expiration), the application disallows any further use of the session | ✅ | `auth.session.logout`, `auth.session.websocket-after-sign-out` (the site's WebSockets too) |
 | V7.4.2 | Application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company) | ✅ | with `register:` and an inbox: `auth.session.kept-after-delete` (self-service deletion); with an account with `role: admin` too, `auth.session.kept-after-disable` (an administrator disabling or deleting the account); both on accounts the scan made |
 
@@ -281,17 +281,17 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V6.2.11 | Documented list of context specific words is used to prevent easy to guess passwords being created | ⛔ | documentation or process |
 | V6.2.12 | Passwords submitted during account registration or password changes are checked against a set of breached passwords | 🟡 | `auth.password-policy.common`, `auth.password-change.common-accepted`: the most common breached passwords, at registration and on change; a full breached-password check (as Pwned Passwords does) isn't tried |
 | V6.3.3 | Either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to… | 🟡 | `auth.mfa.not-offered` (tentative, from the signed-in crawl); whether a second factor is required not tested |
-| V6.3.4 | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… | ⛔ | documentation or process |
-| V6.4.3 | A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms | ✅ | `auth.totp.bypass`, `auth.totp.reset-bypass` (with an inbox: a reset through the emailed link that signs in without the code, or turns the second factor off) |
+| V6.3.4 | Verify that, if the application includes multiple authentication pathways, there are no undocumented pathways and that security controls… | 🟡 | `auth.mfa.other-way-in` (the password alone, or an emailed link, gets in where the sign-in page asks for a second factor); whether pathways are documented not tested |
+| V6.4.3 | A secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms | ✅ | `auth.totp.bypass`, `auth.totp.reset-bypass` (with an inbox: a reset through the emailed link that signs in without the code, or turns the second factor off), `auth.mfa.trust-kept` (a remembered device after a reset) |
 | V6.4.4 | If a multi-factor authentication factor is lost, evidence of identity proofing is performed at the same level as during enrollment | ⛔ | process |
-| V6.5.1 | Lookup secrets, out-of-band authentication requests or codes, and time-based one-time passwords (TOTPs) are only successfully usable once | ✅ | `auth.totp.code-reuse`, `.recovery-reuse` (one after the other), `.code-race`, `.recovery-race` (sent by several sessions at once) |
+| V6.5.1 | Lookup secrets, out-of-band authentication requests or codes, and time-based one-time passwords (TOTPs) are only successfully usable once | ✅ | `auth.totp.code-reuse`, `.recovery-reuse` (one after the other), `.code-race`, `.recovery-race` (sent by several sessions at once), `.old-recovery-codes`; `auth.email-code.reusable`, `.superseded` |
 | V6.5.2 | Verify that, when being stored in the application's backend, lookup secrets with less than 112 bits of entropy (19 random alphanumeric… | ⛔ | storage |
 | V6.5.3 | Lookup secrets, out-of-band authentication code, and time-based one-time password seeds, are generated using a Cryptographically Secure… | 🟡 | `auth.totp.weak-secret` |
 | V6.5.4 | Lookup secrets and out-of-band authentication codes have a minimum of 20 bits of entropy (typically 4 random alphanumeric characters or… | ✅ | `auth.totp.weak-secret`, `auth.mfa.weak-code` (emailed sign-in codes, and recovery codes, under 20 bits) |
-| V6.5.5 | Out-of-band authentication requests, codes, or tokens, as well as time-based one-time passwords (TOTPs) have a defined lifetime | ✅ | `auth.totp.window` |
+| V6.5.5 | Out-of-band authentication requests, codes, or tokens, as well as time-based one-time passwords (TOTPs) have a defined lifetime | 🟡 | `auth.totp.window`; how long an emailed code lasts not tested (it needs a long wait) |
 | V6.6.1 | Authentication mechanisms using the Public Switched Telephone Network (PSTN) to deliver One-time Passwords (OTPs) via phone or SMS are… | ⛔ | process |
-| V6.6.2 | Out-of-band authentication requests, codes, or tokens are bound to the original authentication request for which they were generated and… | ⛔ | needs out-of-band codes |
-| V6.6.3 | A code based out-of-band authentication mechanism is protected against brute force attacks by using rate limiting | ✅ | `auth.email-code.no-limit` (wrong emailed codes at one prompt), `auth.totp.no-lockout` |
+| V6.6.2 | Out-of-band authentication requests, codes, or tokens are bound to the original authentication request for which they were generated and… | 🟡 | with an inbox: `auth.email-code.not-bound`; codes sent by SMS or push not tested |
+| V6.6.3 | A code based out-of-band authentication mechanism is protected against brute force attacks by using rate limiting | ✅ | `auth.email-code.no-limit` (wrong emailed codes at one prompt), `auth.totp.no-lockout`, `auth.mfa.limit-bypass` (codes sent at once, over several sign-ins, or with a made-up client address) |
 | V6.8.1 | Verify that, if the application supports multiple identity providers (IdPs), the user's identity cannot be spoofed via another supported… | ⛔ | needs several identity providers |
 | V6.8.2 | Presence and integrity of digital signatures on authentication assertions (for example on JWTs or SAML assertions) are always validated,… | ✅ | `http.jwt.signature-not-verified`, `.none-accepted`; `auth.saml.signature-not-verified`, `.untrusted-key`, `.signature-wrapping` |
 | V6.8.3 | SAML assertions are uniquely processed and used only once within the validity period to prevent replay attacks | ✅ | `auth.saml.replay` |
@@ -306,10 +306,10 @@ Requirements ASVS adds at L2; a level-2 application must also meet the levels be
 | V7.1.3 | All systems that create and manage user sessions as part of a federated identity management ecosystem (such as SSO systems) are… | ⛔ | documentation or process |
 | V7.3.1 | There is an inactivity timeout such that re-authentication is enforced according to risk analysis and documented security decisions | ✅ | `auth.session.idle-timeout` (opt-in `auth.idle-timeout`, which waits out `--idle-timeout`), `http.cookies.session-long-lived`, `http.jwt.long-lived`, `http.jwt.no-expiry` |
 | V7.3.2 | There is an absolute maximum session lifetime such that re-authentication is enforced according to risk analysis and documented security… | 🟡 | `http.cookies.session-long-lived` (over a month), `http.jwt.long-lived` (over a month), `http.jwt.no-expiry`; the server's own absolute limit needs a long wait |
-| V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | ✅ | `auth.password-reset.sessions-kept`, `auth.password-change.sessions-kept` (another session kept after a change, with no offer to end it) |
+| V7.4.3 | Application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor… | ✅ | `auth.password-reset.sessions-kept`, `auth.password-change.sessions-kept` (another session kept after a change, with no offer to end it); `auth.mfa.sessions-kept` (a second factor turned on) |
 | V7.4.4 | All pages that require authentication have easy and visible access to logout functionality | ✅ | `auth.session.no-sign-out` (tentative): no sign-out control on the signed-in pages yawast lands on, in the browser |
 | V7.4.5 | Application administrators are able to terminate active sessions for an individual user or for all users | ✅ | with `register:`, an inbox, and an account with `role: admin`: `auth.admin.session-revoke-ineffective`, `auth.admin.no-session-revoke` (tentative); a control that ends everyone's sessions is noted, not pressed |
-| V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.email-change.no-reauth`, `auth.password-change.no-current`, `auth.totp.disable-without-reauth`; phone number changes not tested |
+| V7.5.1 | Application requires full re-authentication before allowing modifications to sensitive account attributes which may affect… | 🟡 | `auth.email-change.no-reauth`, `auth.password-change.no-current`, `auth.totp.disable-without-reauth`, `auth.mfa.setup-no-reauth`, `auth.mfa.change-before-code`; phone number changes not tested |
 | V7.5.2 | Users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions | ✅ | `auth.session.no-session-list` (tentative, from the signed-in crawl); on the account the scan registers, its other sessions ended from the list (`auth.session.end-ineffective`), and without the password asked again (`auth.session.end-without-reauth`) |
 | V7.6.1 | Session lifetime and termination between Relying Parties (RPs) and Identity Providers (IdPs) behave as documented, requiring… | ⛔ | federation |
 | V7.6.2 | Creation of a session requires either the user's consent or an explicit action, preventing the creation of new application sessions… | ⛔ | federation |

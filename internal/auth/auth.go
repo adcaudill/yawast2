@@ -976,4 +976,7 @@ type TOTPEnrollment struct {
 	Page       string
 	SentTo     []string
 	ShownAgain string
+	// Reauth says setting it up asked for the password again (or another
+	// proof) first.
+	Reauth bool
 }

@@ -1830,10 +1830,12 @@ rules:
     name: Two-Factor Authentication Bypassed
     severity: high
     description: >-
-      After the password, before the one-time code, the session already
-      reached signed-in pages: the site asks for the code but doesn't
-      wait for it. Anyone with the password (phished, reused, or leaked)
-      gets in without the second factor, which is what it exists to stop.
+      After the password, before the second factor (an authenticator's code,
+      an emailed one, or a security key), the browser already reached what
+      only a signed-in user is served: pages, or API calls, with the cookies
+      or a token the site had given it by then. The site asks for the second
+      factor but doesn't wait for it. Anyone with the password (phished,
+      reused, or leaked) gets in without it.
     remediation: >-
       Keep a session that has passed the password but not the second
       factor in a separate, limited state, and allow it only the code
@@ -1946,6 +1948,300 @@ rules:
       - title: OWASP Multifactor Authentication Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
 
+  - id: auth.mfa.code-not-checked
+    name: Second-Factor Code Not Checked
+    severity: high
+    description: >-
+      At the code prompt, a wrong code signed in, or the prompt's request did
+      with the code left out, empty, null, or a list. The site asks for the
+      code without checking it, checks it only when there is one, or compares
+      it in a way those pass. The password alone is then enough.
+    remediation: >-
+      Refuse the sign-in unless the request has a code, as a string, that
+      matches the one expected for the account the sign-in is for. Treat a
+      missing or malformed code as a wrong one.
+    cwe: [287, 303]
+    tags: [auth, 2fa]
+    references:
+      - title: PortSwigger - Vulnerabilities in multi-factor authentication
+        url: https://portswigger.net/web-security/authentication/multi-factor
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.mfa.other-account
+    name: Second Factor of Another Account Accepted
+    severity: high
+    description: >-
+      One account's code completed the sign-in of another: entered at the
+      other's prompt, or sent with the request naming the other account, which
+      it then signed in as. Anyone with an account of their own and a second
+      factor on it gets past everyone else's (and, where the request names the
+      account, past their password too).
+    remediation: >-
+      Keep whose sign-in it is on the server, in the session the password step
+      started, and never read it from the code step's request. Check the code
+      against that account's own secret.
+    cwe: [287, 639]
+    tags: [auth, 2fa, access-control]
+    references:
+      - title: PortSwigger - Vulnerabilities in multi-factor authentication
+        url: https://portswigger.net/web-security/authentication/multi-factor
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.mfa.change-before-code
+    name: Second Factor Changed Before the Code
+    severity: high
+    description: >-
+      Signed in with the password alone, and stopped at the code prompt, the
+      browser could open the account's security settings and turn the
+      authenticator app off, or set up another. Whoever has the password
+      removes the second factor, or replaces it with their own, and then signs
+      in.
+    remediation: >-
+      Until the second factor is given, allow a session the code prompt and
+      nothing else. Ask for a current code, or another registered factor,
+      before changing one.
+    cwe: [306, 287]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+      - title: OWASP ASVS 5.0 - V7.5.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
+  - id: auth.mfa.other-way-in
+    name: Second Factor Not Asked For by Another Way In
+    severity: high
+    description: >-
+      The site's sign-in page asks for a second factor, but another way in
+      took less: the username and password alone over HTTP Basic, an API's
+      sign-in, the OAuth password grant, or XML-RPC; or a sign-in link sent by
+      email. An attacker uses the weakest way in, so the second factor
+      protects nothing.
+    remediation: >-
+      Ask for the second factor wherever a password is taken, or refuse
+      passwords there for accounts that have one, and give API clients tokens
+      of their own, made from a signed-in session. Turn off sign-in methods
+      nobody uses.
+    cwe: [288, 308]
+    tags: [auth, 2fa, api]
+    references:
+      - title: OWASP ASVS 5.0 - V6.3.4
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.mfa.limit-bypass
+    name: Limit on Wrong Codes Got Around
+    severity: medium
+    description: >-
+      The site stops one guess after another at a second-factor code, but not
+      guesses made another way: with a made-up client address in the headers a
+      proxy adds, many sent at once, or a few in each of many sign-ins. With
+      the password, codes can then be guessed without limit.
+    remediation: >-
+      Count wrong codes per account, over all its sign-ins, in one atomic step
+      before the code is checked. Take the client's address from a header only
+      when the site's own proxy set it.
+    cwe: [307, 362]
+    tags: [auth, 2fa, brute-force]
+    references:
+      - title: OWASP ASVS 5.0 - V6.6.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+      - title: PortSwigger - Race conditions
+        url: https://portswigger.net/web-security/race-conditions
+
+  - id: auth.mfa.trust-other-account
+    name: Remembered Device Works for Another Account
+    severity: high
+    description: >-
+      The cookie that "remember this device" set for one account let another
+      account's password sign in without its code. Anyone with an account of
+      their own gets such a cookie, and with it skips the second factor of any
+      account whose password they have.
+    remediation: >-
+      Tie a remembered device to the account it was remembered for: a random
+      token kept on the server with the account, or the account in what the
+      cookie's signature covers. Check it against the account signing in.
+    cwe: [287, 639]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.mfa.trust-kept
+    name: Remembered Device Outlives a Password Reset
+    severity: low
+    description: >-
+      After the password was reset, a device remembered before it still signed
+      in without a code. A password is often reset because someone else got
+      in: a device they had the site remember keeps skipping the second
+      factor.
+    remediation: >-
+      Forget an account's remembered devices when its password is changed or
+      reset, or its second factor changes, and list them in its settings.
+    cwe: [613]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.mfa.setup-no-reauth
+    name: Second Factor Set Up Without the Password
+    severity: low
+    description: >-
+      An authenticator app was set up without the password being asked for
+      again. Whoever gets into a session (an unlocked computer, an XSS flaw)
+      can set up their own, and lock the owner out of the account.
+    remediation: >-
+      Ask for the password, or another factor the account has, before a second
+      factor is added, and email the user when it is.
+    cwe: [306]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP ASVS 5.0 - V7.5.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.mfa.sessions-kept
+    name: Sessions Kept After the Second Factor Is Turned On
+    severity: low
+    description: >-
+      After an authenticator app was set up, a session signed in before it,
+      with the password alone, stayed signed in, and the page offered no way
+      to end it. Someone turning on a second factor because their password
+      leaked keeps whoever used it signed in.
+    remediation: >-
+      When a factor is added, changed, or removed, end the account's other
+      sessions, or offer to.
+    cwe: [613]
+    tags: [auth, 2fa, session]
+    references:
+      - title: OWASP ASVS 5.0 - V7.4.3
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
+  - id: auth.mfa.session-not-rotated
+    name: Session ID Kept Through the Second Factor
+    severity: low
+    description: >-
+      The cookies the browser had at the code prompt, refused until the code
+      was entered, were signed in after it: the site upgraded the session it
+      had instead of starting a new one. Someone who has the password, and
+      gets the user to finish a sign-in they began, shares the session.
+    remediation: >-
+      Start a new session, with a new ID, when the second factor is verified,
+      and end the one from before it.
+    cwe: [384]
+    tags: [auth, 2fa, session]
+    references:
+      - title: OWASP ASVS 5.0 - V7.2.4
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x16-V7-Session-Management.md
+
+  - id: auth.totp.setup-unverified
+    name: Second Factor Turned On Without a Right Code
+    severity: low
+    description: >-
+      While an authenticator app was being set up, a wrong code turned the
+      second factor on. A user whose app didn't take the secret (a key
+      mistyped, a clock that's off) is locked out at the next sign-in, and
+      support then turns second factors off on request.
+    remediation: >-
+      Turn the second factor on only once the user has entered a code that the
+      new secret gives.
+    cwe: [287]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.totp.old-recovery-codes
+    name: Old Recovery Codes Still Work
+    severity: medium
+    description: >-
+      After new recovery codes were made, one of the old ones still signed in.
+      People make new codes because the old ones were lost or seen; those keep
+      getting past the second factor.
+    remediation: >-
+      Void every earlier recovery code in the same step that makes new ones.
+    cwe: [613, 287]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+      - title: OWASP ASVS 5.0 - V6.5.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.email-code.reusable
+    name: Emailed Sign-in Code Works Twice
+    severity: medium
+    description: >-
+      A code the site emailed, and that had signed in once, signed in again in
+      a new sign-in. A code read later in the mailbox, in a log, or over a
+      shoulder is still good.
+    remediation: >-
+      Void a code when it signs in, and all of an account's codes when a new
+      one is sent.
+    cwe: [294]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP ASVS 5.0 - V6.5.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.email-code.not-bound
+    name: Emailed Sign-in Code Not Tied to Its Sign-in
+    severity: low
+    description: >-
+      The code emailed for one sign-in signed in another, begun in another
+      browser. Someone with the password who leaves a sign-in open at the
+      prompt can use a code the user asked for themselves, tricked out of them
+      or seen; the user has no sign that it was used elsewhere.
+    remediation: >-
+      Keep each code with the sign-in it was sent for (its session on the
+      server), and accept it only there.
+    cwe: [287]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP ASVS 5.0 - V6.6.2
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+
+  - id: auth.email-code.superseded
+    name: Emailed Code Works After a New One Is Sent
+    severity: low
+    description: >-
+      After the prompt's "send another code" sent a new one, the code before
+      it still signed in. Each code asked for is one more that a guess can
+      hit, and one a user believes no longer works.
+    remediation: >-
+      Void the earlier codes when a new one is sent.
+    cwe: [613]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP ASVS 5.0 - V6.5.1
+        url: https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x15-V6-Authentication.md
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
+  - id: auth.email-code.in-response
+    name: "Emailed Sign-in Code in the Site's Own Answer"
+    severity: high
+    description: >-
+      The site's answer to the password held the code it had just emailed (in
+      a page, or an API's JSON). Whoever has the password reads the code
+      there, and needs no access to the mailbox: the second factor is no
+      factor.
+    remediation: >-
+      Never send the code to the browser. Keep it on the server, hashed, and
+      compare what the user enters with it there.
+    cwe: [201, 287]
+    tags: [auth, 2fa]
+    references:
+      - title: OWASP Multifactor Authentication Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html
+
   - id: auth.totp.code-race
     name: Authenticator Code Used by Several Sessions at Once
     severity: medium
@@ -2051,10 +2347,11 @@ rules:
     name: Two-Factor Authentication Turned Off Without the Password
     severity: low
     description: >-
-      The authenticator app was turned off from the settings page with
-      neither the password nor a code. Anyone who gets into the session,
-      or a cross-site request where the form isn't protected, can remove
-      the second factor and keep the account with the password alone.
+      The authenticator app was turned off from the settings page with neither
+      the password nor a code, or with a wrong one: the page asked, and the
+      site didn't check. Anyone who gets into the session, or a cross-site
+      request where the form isn't protected, can remove the second factor and
+      keep the account with the password alone.
     remediation: >-
       Ask for the password or a current code before turning off two-factor
       authentication or changing its methods, and email the user when it

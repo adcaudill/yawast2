@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/adcaudill/yawast2/checks/auth"
 	"github.com/adcaudill/yawast2/internal/totp"
 )
 
@@ -12,6 +13,9 @@ import (
 // too little of a step for two sign-ins in one (the code reuse test).
 func TestMain(m *testing.M) {
 	restore := totp.SpeedUp(3)
+	// Enough to pass the limits of the tests' sites: the sound authenticator
+	// app locks after five, the sound emailed-code site after eight.
+	auth.SetWrongCodes(6, 10)
 	code := m.Run()
 	restore()
 	os.Exit(code)

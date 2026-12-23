@@ -6991,7 +6991,7 @@
   {
     "id": "auth.email-code",
     "name": "Emailed sign-in codes",
-    "description": "With an account the scan registered whose sign-in emails a code after the password: enters thirty wrong codes at one code prompt, then the emailed one, and reports it signing in (nothing limits guessing the code). Needs register: and an inbox.",
+    "description": "With an account the scan registered whose sign-in emails a code after the password: looks for the code in the site's answers; enters none, a wrong one, a used one, another sign-in's, and one a newer replaced; tries the password alone by other ways in; and enters thirty wrong codes at one prompt (or, where that ends the sign-in, at once, and over several sign-ins), then the emailed one. Needs register: and an inbox.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -7001,11 +7001,19 @@
       "brute-force"
     ],
     "rules": [
-      "auth.email-code.no-limit"
+      "auth.email-code.no-limit",
+      "auth.email-code.reusable",
+      "auth.email-code.not-bound",
+      "auth.email-code.superseded",
+      "auth.email-code.in-response",
+      "auth.mfa.code-not-checked",
+      "auth.mfa.other-way-in",
+      "auth.mfa.limit-bypass"
     ],
     "after": [
       "auth.sessions",
       "auth.password-reset",
+      "auth.mfa-bypass",
       "auth.totp",
       "auth.account-lifecycle"
     ]
@@ -7066,6 +7074,25 @@
       "auth.password-exact",
       "auth.account-lifecycle",
       "auth.email-code"
+    ]
+  },
+  {
+    "id": "auth.mfa-bypass",
+    "name": "Access before the second factor",
+    "description": "With an account that signs in with a second factor (an authenticator app, an emailed code, or a security key): signs in with the password, stops where the second factor is asked for, and asks for pages and API calls only a signed-in user is served, with the cookies and tokens the site had given by then.",
+    "phase": "final",
+    "intrusiveness": "safe",
+    "tags": [
+      "auth",
+      "browser",
+      "2fa"
+    ],
+    "rules": [
+      "auth.totp.bypass"
+    ],
+    "after": [
+      "auth.sessions",
+      "auth.password-reset"
     ]
   },
   {
@@ -7192,7 +7219,7 @@
   {
     "id": "auth.totp",
     "name": "Two-factor authentication (TOTP)",
-    "description": "Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, with one code (and one recovery code) in several sessions at once, after a password reset; and checks the secret, the recovery codes, and turning the app off. Needs register: {totp: true}.",
+    "description": "Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, with one code (and one recovery code) in several sessions at once, after a password reset; with no code, or another account's; by other ways in (HTTP Basic, an API, an emailed link); and checks the secret, the recovery codes, \"remember this device\", the limit on wrong codes, and setting up and turning off the app. Registers one more account for what takes two. Needs register: {totp: true}.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -7201,7 +7228,6 @@
       "2fa"
     ],
     "rules": [
-      "auth.totp.bypass",
       "auth.totp.code-reuse",
       "auth.totp.window",
       "auth.totp.no-lockout",
@@ -7213,10 +7239,23 @@
       "auth.mfa.weak-code",
       "auth.totp.reset-bypass",
       "auth.totp.code-race",
-      "auth.totp.recovery-race"
+      "auth.totp.recovery-race",
+      "auth.mfa.code-not-checked",
+      "auth.mfa.session-not-rotated",
+      "auth.totp.old-recovery-codes",
+      "auth.mfa.other-way-in",
+      "auth.mfa.trust-other-account",
+      "auth.mfa.trust-kept",
+      "auth.mfa.other-account",
+      "auth.mfa.change-before-code",
+      "auth.mfa.setup-no-reauth",
+      "auth.totp.setup-unverified",
+      "auth.mfa.sessions-kept",
+      "auth.mfa.limit-bypass"
     ],
     "after": [
-      "auth.password-reset"
+      "auth.password-reset",
+      "auth.mfa-bypass"
     ]
   },
   {

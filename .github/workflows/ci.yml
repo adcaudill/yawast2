@@ -104,12 +104,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Split in two, each well under -timeout: the account lifecycle
+        # Split in three, each well under -timeout: the account lifecycle
         # tests (19 registrations, each waiting on mail) and the admin
-        # tests, then everything else, so a new test lands in the second.
+        # tests; the second factor's (minutes each, waiting for fresh
+        # codes, so more of them at once than there are CPUs); then
+        # everything else, so a new test lands in the last.
         part:
           - {name: lifecycle, args: "-run '^(TestAccountLifecycle|TestAdminSessions)$'"}
-          - {name: others, args: "-skip '^(TestAccountLifecycle|TestAdminSessions)$'"}
+          - {name: second-factor, args: "-parallel 6 -run '^(TestMFAFlaws|TestTOTPChecks|TestEmailCodeFlaws)$'"}
+          - {name: others, args: "-skip '^(TestAccountLifecycle|TestAdminSessions|TestMFAFlaws|TestTOTPChecks|TestEmailCodeFlaws)$'"}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

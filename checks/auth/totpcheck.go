@@ -2,16 +2,14 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
-	"fmt"
 	"math"
-	"math/big"
 	"net/http"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/chromedp/cdproto/network"
 
 	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
@@ -46,8 +44,9 @@ var maxWrongCodes = 30
 // set up an authenticator app on (register.totp), signing in again and
 // again in sessions of its own:
 //
-//   - signed in with the password, the session reaches signed-in pages
-//     before the code is entered (bypass);
+//   - any code signs in, or none: a wrong one, the field left out, empty,
+//     null, or a list;
+//   - the session ID from before the code is the signed-in one after it;
 //   - a code that signed in once signs in again (RFC 6238 section 5.2), or,
 //     where it doesn't, signs in several sessions sending it at once (as
 //     can a recovery code);
@@ -61,7 +60,18 @@ var maxWrongCodes = 30
 //     twice;
 //   - a password reset (with an inbox) that signs the browser in, or turns
 //     the second factor off, without the code (ASVS V6.4.3);
-//   - the app can be removed without the password or a code.
+//   - old recovery codes still sign in once new ones are made;
+//   - the password alone gets in another way: HTTP Basic, an API's sign-in,
+//     the OAuth password grant, XML-RPC, an emailed link;
+//   - "remember this device" works for another account, or outlives a new
+//     password;
+//   - a limit on wrong codes lifted by a made-up client address, or beaten
+//     by codes sent at once;
+//   - the app can be set up, or removed, without the password or a code, or
+//     with a wrong one.
+//
+// With register:, it makes a second account, for what takes two (see
+// testSecond).
 //
 // It runs last, and only on an account the scan made: thirty wrong codes
 // may lock it, and the last test turns its second factor off.
@@ -74,16 +84,19 @@ func (TOTPChecks) Meta() engine.Meta {
 		Description: "Signs in again and again with an account the scan registered and set up an authenticator app on " +
 			"(register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, with one code " +
 			"(and one recovery code) in several sessions at once, after a " +
-			"password reset; and checks the secret, the recovery codes, and turning the app off. Needs register: {totp: true}.",
+			"password reset; with no code, or another account's; by other ways in (HTTP Basic, an API, an emailed link); and " +
+			"checks the secret, the recovery codes, \"remember this device\", the limit on wrong codes, and setting up and " +
+			"turning off the app. Registers one more account for what takes two. Needs register: {totp: true}.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
 		// After the reset check, which may reset the same account's
 		// password: never both at once.
-		After: []string{"auth.password-reset"},
+		After: []string{"auth.password-reset", "auth.mfa-bypass"},
 		Tags:  []string{"auth", "browser", "2fa"},
-		Rules: []string{rule2FABypass, rule2FAReuse, rule2FAWindow, rule2FANoLockout, rule2FAWeakSecret, rule2FASecretLeak,
+		Rules: []string{rule2FAReuse, rule2FAWindow, rule2FANoLockout, rule2FAWeakSecret, rule2FASecretLeak,
 			rule2FARecovery, rule2FADisable, rule2FASecretShown, rule2FAWeakRecovery, rule2FAResetBypass, rule2FACodeRace,
-			rule2FARecoveryRace},
+			rule2FARecoveryRace, ruleCodeNotChecked, ruleNotRotated, ruleOldRecovery, ruleOtherWayIn, ruleTrustOther, ruleTrustKept,
+			ruleOtherAccount, ruleChangeBeforeCode, ruleSetupNoReauth, ruleSetupUnverified, ruleMFASessionsKept, ruleLimitBypass},
 	}
 }
 
@@ -112,16 +125,30 @@ func (TOTPChecks) Run(ctx context.Context, env *engine.Env) error {
 		env.Note("two-factor authentication not tested: signing in with the code failed (" + problem + ")")
 		return nil
 	}
-	o := t.crossSessionOracle(ctx, full)
-	t.o = o
-	t.testBypass(ctx, o)
+	t.o = t.crossSessionOracle(ctx, full)
+	t.testRotation(ctx, full)
+	if t.testWrongCode(ctx) {
+		// Any code signs in: which ones do says nothing.
+		if !t.testReset(ctx) {
+			t.testDisable(ctx)
+		}
+		return nil
+	}
 	t.testReuse(ctx)
 	t.testCodeRace(ctx)
 	t.testWindow(ctx)
 	t.testRecovery(ctx)
 	t.testRecoveryRace(ctx)
+	t.testOldRecovery(ctx)
+	t.testWaysIn(ctx, full)
+	t.testCodeStep(ctx)
+	t.testSecond(ctx)
+	password := t.acct.Password()
 	if t.testReset(ctx) {
 		return nil // the second factor is off: what's left tests it
+	}
+	if t.acct.Password() != password {
+		t.testTrustKept(ctx)
 	}
 	if !t.testLockout(ctx) {
 		t.testDisable(ctx)
@@ -170,6 +197,41 @@ type totpTester struct {
 	// reused and recoveryReused say a code, or a recovery code, signed in
 	// twice one after the other: racing them then shows nothing more.
 	reused, recoveryReused bool
+	// digits is how long a code is, for an account whose codes are emailed
+	// (it has no key).
+	digits int
+	// trust are the cookies "remember this device" set, once they're seen
+	// to stand in for the code.
+	trust []*network.CookieParam
+	// second is another account with an app, made for these tests.
+	second *totpTester
+	// refused counts the codes refused since the last sign-in that worked:
+	// see room.
+	refused int
+}
+
+// maxRefused is how many refused codes in a row the tests leave an account
+// with, before the one that means to lock it: many sites stop at five.
+const maxRefused = 4
+
+// room signs in, which clears a site's count of wrong codes, when n more
+// would take the account past maxRefused: locked, or slowed down, it would
+// look sound to every test after.
+func (t *totpTester) room(ctx context.Context, n int) {
+	if t.refused > 0 && t.refused+n > maxRefused {
+		_, _ = t.signIn(ctx, nil)
+	}
+}
+
+// code is the app's current code, one no sign-in has used.
+func (t *totpTester) code(ctx context.Context) (string, error) { return currentCode(ctx, t.key) }
+
+// wrong is a code that isn't right now, nor near now.
+func (t *totpTester) wrong() string {
+	if len(t.key.Secret) == 0 {
+		return randomDigits(t.digits)
+	}
+	return wrongCodeFor(t.key)
 }
 
 // signIn signs in apart with the code code gives (nil: the current one).
@@ -182,12 +244,18 @@ func (t *totpTester) signIn(ctx context.Context, code func(context.Context) (str
 		ctx = withCode(ctx, code)
 	}
 	in, problem := signInAccount(ctx, t.env, t.acct, signInApart)
-	if problem == "" && code != nil && t.o != nil {
+	if problem != "" {
+		t.refused++
+		return in, problem
+	}
+	if code != nil && t.o != nil {
 		if ex, err := t.o.get(ctx, t.env, in.session); err != nil || !t.o.isSignedIn(ex) {
+			t.refused++
 			return nil, "signing in ended on " + in.landing + ", which isn't signed in: " + codeRefused
 		}
 	}
-	return in, problem
+	t.refused = 0
+	return in, ""
 }
 
 func (t *totpTester) location() finding.Location {
@@ -209,6 +277,12 @@ func (t *totpTester) checkSecret() {
 			"how": "the authenticator's secret is " + strconv.Itoa(bits) + " bits; RFC 4226 asks for at least 128"})
 	}
 	if e := t.acct.TOTPEnrollment; e != nil {
+		if !e.Reauth {
+			t.env.Emit(finding.Finding{RuleID: ruleSetupNoReauth, Confidence: finding.ConfidenceFirm, Location: finding.Location{URL: e.Page},
+				Evidence: finding.Evidence{Data: map[string]string{"account": t.acct.Name, "page": e.Page,
+					"how": "an authenticator app was set up from " + e.Page + " without the password being asked for again, in a session " +
+						"that had just signed in (a site that asks again only for older sessions behaves this way too)"}}})
+		}
 		for _, host := range e.SentTo {
 			t.emit(rule2FASecretLeak, host, map[string]string{"to": host,
 				"how": "setting up the authenticator app, the page sent its secret to " + host + " (a QR code drawn by a web service)"})
@@ -220,25 +294,6 @@ func (t *totpTester) checkSecret() {
 	}
 }
 
-// halfSignIn signs in with the password only, stopping at the code prompt:
-// the browser's session then, or nil.
-func (t *totpTester) halfSignIn(ctx context.Context) *httpx.Session {
-	tab, err := t.pool.NewIsolatedTab(ctx, nil)
-	if err != nil {
-		return nil
-	}
-	defer tab.Close()
-	var half *httpx.Session
-	stop := errors.New("stopped at the code prompt")
-	_, _ = signInWith(withCode(ctx, func(context.Context) (string, error) {
-		if c, _, err := tab.Cookies(t.env.Target); err == nil && c != "" {
-			half = &httpx.Session{Cookie: c, Secrets: cookieValues(c)}
-		}
-		return "", stop
-	}), t.env, tab, t.acct, t.acct.User(), t.acct.Password(), false)
-	return half
-}
-
 func cookieValues(header string) []string {
 	var out []string
 	for _, p := range strings.Split(header, ";") {
@@ -247,27 +302,6 @@ func cookieValues(header string) []string {
 		}
 	}
 	return out
-}
-
-// testBypass: the session after the password, before the code, on the page
-// that tells signed in from not.
-func (t *totpTester) testBypass(ctx context.Context, o *oracle) {
-	if o == nil {
-		t.env.Note("two-factor bypass not tested: no page tells signed in from not (set the account's check url)")
-		return
-	}
-	half := t.halfSignIn(ctx)
-	if half == nil {
-		return
-	}
-	ex, err := o.get(ctx, t.env, half)
-	if err != nil || !o.isSignedIn(ex) {
-		return
-	}
-	ev := ex.Evidence()
-	ev.Data = map[string]string{"account": t.acct.Name, "checked_at": o.url,
-		"how": "signed in with the password, the session reached a signed-in page without the code"}
-	t.env.Emit(finding.Finding{RuleID: rule2FABypass, Confidence: finding.ConfidenceCertain, Location: t.location(), Evidence: ev})
 }
 
 // waitFreshStep waits for a time step no sign-in has used a code from, with
@@ -320,6 +354,7 @@ func (t *totpTester) testReuse(ctx context.Context) {
 
 // testWindow signs in with codes well before and after now.
 func (t *totpTester) testWindow(ctx context.Context) {
+	t.room(ctx, 4)
 	var accepted []string
 	for _, off := range []int{-10, -totpWindowOffsetStep, totpWindowOffsetStep, 10} {
 		if ctx.Err() != nil {
@@ -366,21 +401,8 @@ func (t *totpTester) testRecovery(ctx context.Context) {
 // testLockout enters maxWrongCodes wrong codes, then the right one; it
 // reports whether the account is locked out after.
 func (t *totpTester) testLockout(ctx context.Context) bool {
-	wrong := func(context.Context) (string, error) {
-		step := t.key.Step(totp.Now())
-		near := []string{t.key.Code(step - 1), t.key.Code(step), t.key.Code(step + 1)}
-		for {
-			n, _ := rand.Int(rand.Reader, big.NewInt(1000000))
-			c := fmt.Sprintf("%0*d", t.key.Digits, n.Int64())
-			if t.key.Digits == 8 {
-				m, _ := rand.Int(rand.Reader, big.NewInt(100000000))
-				c = fmt.Sprintf("%08d", m.Int64())
-			}
-			if !slices.Contains(near, c) {
-				return c, nil
-			}
-		}
-	}
+	wrong := func(context.Context) (string, error) { return t.wrong(), nil }
+	t.room(ctx, maxWrongCodes) // so that what's counted is the site's limit
 	refused := 0
 	for range maxWrongCodes {
 		if ctx.Err() != nil {
@@ -396,7 +418,7 @@ func (t *totpTester) testLockout(ctx context.Context) bool {
 		refused++
 	}
 	// The right code, once (a refusal now is the answer).
-	_, problem := t.signIn(ctx, func(ctx context.Context) (string, error) { return currentCode(ctx, t.key) })
+	_, problem := t.signIn(ctx, t.code)
 	if problem == "" && refused == maxWrongCodes {
 		t.emit(rule2FANoLockout, "", map[string]string{"wrong_codes": strconv.Itoa(refused),
 			"how": strconv.Itoa(refused) + " wrong codes in a row, then the right one signed in"})
@@ -405,6 +427,10 @@ func (t *totpTester) testLockout(ctx context.Context) bool {
 	if problem != "" {
 		t.env.Note("after " + strconv.Itoa(refused) + " wrong codes, " + t.acct.Name + " no longer signs in (" + problem +
 			"): the site limits them; turning the app off not tested")
+		t.testLimitAddress(ctx, refused)
+		if t.second != nil {
+			t.second.testLimitRace(ctx, refused)
+		}
 		return true
 	}
 	return false
@@ -435,8 +461,16 @@ func (t *totpTester) testDisable(ctx context.Context) {
 		t.env.Log.Debug("totp: no control to turn the app off on its page", "page", e.Page, "controls", truncate(ctrls, 2500))
 		return
 	}
+	how := "without the password or a code, in a session " +
+		"that had just signed in (a site that asks again only for older sessions behaves this way too)"
+	confidence := finding.ConfidenceFirm
 	if asked {
-		return // it asked for the password or a code: as it should
+		// It asks: does it check the answer?
+		if !tab.AnswerReauth(ctx, randomPassword(), t.wrong()) {
+			return
+		}
+		how = "with a wrong password (or code): the page asks for one, and the site doesn't check it"
+		confidence = finding.ConfidenceCertain
 	}
 	// Turned off? Signing in no longer asks for a code.
 	in, problem := signInAccount(ctx, t.env, t.acct, signInApart)
@@ -447,10 +481,9 @@ func (t *totpTester) testDisable(ctx context.Context) {
 	// Firm, not certain: the session had just signed in, and a site that
 	// asks again only for older sessions (a "recent sign-in" rule) passes
 	// this way too.
-	t.env.Emit(finding.Finding{RuleID: rule2FADisable, Confidence: finding.ConfidenceFirm, Location: t.location(),
+	t.env.Emit(finding.Finding{RuleID: rule2FADisable, Confidence: confidence, Location: t.location(),
 		Evidence: finding.Evidence{Data: map[string]string{"account": t.acct.Name, "page": e.Page,
-			"how": "the authenticator app was turned off from " + e.Page + " without the password or a code, in a session " +
-				"that had just signed in (a site that asks again only for older sessions behaves this way too)"}}})
+			"how": "the authenticator app was turned off from " + e.Page + " " + how}}})
 }
 
 // crossSessionOracle finds the page that tells signed in from not, and

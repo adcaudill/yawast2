@@ -223,6 +223,23 @@ with gozxing). The account gets `Form.TOTP`, `Recovery`, and
 page sent the secret to while a Tap watched, and whether that page shows
 the secret again).
 
+Second factor, before the code (done): `auth.mfa-bypass`
+(checks/auth/mfabypass.go, final, safe) runs on up to two accounts with a
+second factor, configured ones included. `halfSignIn` (mfastate.go) signs in
+with the password and leaves the tab at the prompt, returning the cookies
+and any bearer tokens in the answers so far; `testBypass` compares private
+pages and API calls (`privatePages`) signed in, half signed in, and
+signed out (`reached`). The other tests are methods of `totpTester`, run by
+`auth.totp` and, with emailed codes (`digits` set), by `auth.email-code`:
+the code step's request edited (mfastep.go), remembered devices
+(mfatrust.go), a second account registered for the purpose (mfasecond.go),
+and other ways in (mfaways.go). A sign-in with a TOTP code waits for a fresh
+step, so tests share sign-ins, or spend a recovery code, where they can;
+`totpTester.room` signs in before more than four codes are refused in a
+row, since a locked account looks sound to every test after. Not tested:
+SMS and push, an emailed code's lifetime, and changing the password or email
+address before the code other than as pages reached.
+
 Two-factor checks (done): `auth.totp` (checks/auth/totpcheck.go, final,
 intrusive). `totpAccount` picks a registered account with an app, not the
 scan's own nor the reset check's when there's a choice. Sign-ins choose
