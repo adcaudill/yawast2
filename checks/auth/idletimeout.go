@@ -59,49 +59,48 @@ func (IdleTimeout) Run(ctx context.Context, env *engine.Env) error {
 	}
 	wait := timeout + idleMargin
 	// Beside checks that attack the site as the same account, any of which
-	// may end the session: one still there says the same, but one that
-	// ended is tried again when they're done.
+	// may end the session: one still there says the same, but anything else
+	// is tried again when they're done.
 	beside := !env.Last()
-	ended := leaveUnused(ctx, env, acct, wait)
-	if ended && beside {
+	why := leaveUnused(ctx, env, acct, wait)
+	if why != "" && beside {
+		env.Log.Debug("the idle session test is tried again after the other checks", "why", why)
 		env.AwaitLast(ctx)
-		ended = leaveUnused(ctx, env, acct, wait)
+		why = leaveUnused(ctx, env, acct, wait)
 	}
-	if ended {
-		env.Note(fmt.Sprintf("the session ended after %s unused", wait.Round(time.Second)))
+	if why != "" && ctx.Err() == nil {
+		env.Note(why)
 	}
 	return nil
 }
 
-// leaveUnused signs in, leaves the session unused for wait, and reports
-// whether it ended; it reports one that didn't as a finding.
-func leaveUnused(ctx context.Context, env *engine.Env, acct *auth.Account, wait time.Duration) bool {
+// leaveUnused signs in, leaves the session unused for wait, and reports it
+// if it's still signed in; otherwise it returns what happened.
+func leaveUnused(ctx context.Context, env *engine.Env, acct *auth.Account, wait time.Duration) string {
 	// A session of its own: the scan's other checks use, and end, theirs.
 	in, problem := signInAccount(ctx, env, acct, signInApart)
 	if problem != "" {
-		env.Note("the idle session test couldn't sign in (" + problem + ")")
-		return false
+		return "the idle session test couldn't sign in (" + problem + ")"
 	}
 	o := findOracle(ctx, env, in)
 	if o == nil {
-		env.Note("the idle session test found no page that shows whether a request is signed in (set --login-check-url)")
-		return false
+		return "the idle session test found no page that shows whether a request is signed in (set --login-check-url)"
 	}
 	env.Log.Info("waiting with an unused session, to see whether it ends", "for", wait.Round(time.Second))
 	if env.Rest(ctx, wait, "the session test's idle time") != nil {
-		return false
+		return "the idle session test was interrupted"
 	}
 	ex, err := o.get(ctx, env, in.session)
 	if err != nil {
-		return false
+		return "the idle session test got no answer after its wait (" + err.Error() + ")"
 	}
 	if !o.isSignedIn(ex) {
-		return true
+		return fmt.Sprintf("the session ended after %s unused", wait.Round(time.Second))
 	}
 	ev := ex.Evidence()
 	ev.Data = map[string]string{"idle": wait.Round(time.Second).String(), "checked_at": o.url,
 		"how": "a session of the scan's own, signed in and then left unused, was still signed in"}
 	env.Emit(finding.Finding{RuleID: ruleIdleTimeout, Confidence: finding.ConfidenceFirm,
 		Location: finding.Location{URL: o.url, Method: "GET"}, Evidence: ev})
-	return false
+	return ""
 }

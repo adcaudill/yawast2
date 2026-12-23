@@ -19,21 +19,20 @@ import (
 
 // endsSessions ends every session of the site while the idle one rests, as
 // an attack check that signs out everywhere may.
-type endsSessions struct{ do func() }
+type endsSessions struct{ do func() bool } // whether it did, or is to be asked again
 
 func (endsSessions) Meta() engine.Meta {
 	return engine.Meta{ID: "test.ends-sessions", Name: "test", Description: "test fixture", Phase: engine.PhaseActive}
 }
 
 func (c endsSessions) Run(ctx context.Context, _ *engine.Env) error {
-	for range 20 { // once the idle session is there, and unused
+	for !c.do() {
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-time.After(100 * time.Millisecond):
+		case <-time.After(50 * time.Millisecond):
 		}
 	}
-	c.do()
 	return nil
 }
 
@@ -42,21 +41,25 @@ func TestIdleTimeout(t *testing.T) {
 	for _, tt := range []struct {
 		name     string
 		timeout  time.Duration // the site's; 0: none
-		attacked bool          // another check ends the first session
+		attacked bool          // another check ends every session,
+		after    int           // once so many were made (the scan's is the first),
+		quiet    time.Duration // and none was used for so long
 		want     bool
 	}{
-		{"never ends", 0, false, true},
-		{"never ends, but another check ended it", 0, true, true},
-		{"ends", 3 * time.Second, false, false},
+		{"never ends", 0, false, 0, 0, true},
+		{"never ends, but another check ended it", 0, true, 2, 2 * time.Second, true},
+		{"never ends, but another check ended it at once", 0, true, 2, 0, true},
+		{"ends", 3 * time.Second, false, 0, 0, false},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			var mu sync.Mutex
-			sessions, n := map[string]time.Time{}, 0
+			sessions, n, last := map[string]time.Time{}, 0, time.Now()
 			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "text/html")
 				mu.Lock()
 				defer mu.Unlock()
+				last = time.Now()
 				if r.URL.Path == "/login" && r.Method == http.MethodPost && r.FormValue("username") == "ann" && r.FormValue("password") == "Ann-pass-12345" {
 					n++
 					id := fmt.Sprintf("session-%032d", n)
@@ -86,7 +89,15 @@ func TestIdleTimeout(t *testing.T) {
 				Password: authcfg.NewSecret("Ann-pass-12345"), URL: srv.URL + "/login"}}}}
 			checks := []engine.Check{recon.Root{}, auth.Login{}, auth.IdleTimeout{}}
 			if tt.attacked {
-				checks = append(checks, endsSessions{do: func() { mu.Lock(); clear(sessions); mu.Unlock() }})
+				checks = append(checks, endsSessions{do: func() bool {
+					mu.Lock()
+					defer mu.Unlock()
+					if n < tt.after || time.Since(last) < tt.quiet {
+						return false
+					}
+					clear(sessions)
+					return true
+				}})
 			}
 			rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{Browsers: passkeyPool(t), Auth: accounts, IdleTimeout: 4 * time.Second}, checks...)
 			if got := len(enginetest.Find(rep, "auth.session.idle-timeout")) == 1; got != tt.want {
