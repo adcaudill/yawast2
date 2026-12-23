@@ -322,7 +322,7 @@ At `--level intrusive`, `auth.totp` then tests a registered account's authentica
 | `auth.mfa.session-not-rotated` | the cookies from the code prompt, after the code |
 | `auth.totp.code-reuse` | the same code twice, within its 30 seconds |
 | `auth.totp.window` | codes two and five minutes old, and ahead |
-| `auth.totp.no-lockout` | thirty wrong codes, then the right one |
+| `auth.totp.no-lockout` | thirty wrong codes, then the right one; if that signs in, up to ten more (or, where the page says it holds codes back, twice a few more) and the right one again, so that a delay that grows with each wrong code, and had just run out, isn't taken for no limit |
 | `auth.totp.recovery-reuse` | a recovery code twice (one kept when the app was set up) |
 | `auth.totp.old-recovery-codes` | an old recovery code, after new ones were made |
 | `auth.mfa.weak-code` | the recovery codes kept when the app was set up, under 20 bits each (an emailed sign-in code is judged too, by `auth.login`) |

@@ -42,5 +42,22 @@ func currentCode(ctx context.Context, k totp.Key) (string, error) {
 	}
 }
 
+// waitUnused waits until the current time step's code is one no sign-in has
+// entered, without taking it: a code asked for later comes at once.
+func waitUnused(ctx context.Context, k totp.Key) error {
+	for {
+		step := k.Step(totp.Now())
+		usedMu.Lock()
+		used := usedSteps[keyID(k)] >= step
+		usedMu.Unlock()
+		if !used {
+			return nil
+		}
+		if err := totp.Sleep(ctx, k.StepEnds(step).Sub(totp.Now())+100*time.Millisecond); err != nil {
+			return err
+		}
+	}
+}
+
 // keyID identifies an authenticator secret in usedSteps.
 func keyID(k totp.Key) [32]byte { return sha256.Sum256(k.Secret) }
