@@ -183,7 +183,7 @@ mostly in their separate AI pentest products.
 | Default credentials | ✅ per product and generic, under lockout limits | ❌ | ✅ | ❌ | ✅ | ✅ | ❔ | – |
 | Account lockout | ✅ also races and header bypasses | ❌ | ❔ | ❌ | ❔ | 🟡 AI pentest | ❔ | – |
 | Password reset | ✅ token reuse, races, rate limits, Host poisoning, notifications | 🟡 Host poisoning (BApp) | ❔ | ❌ | ❔ | ❌ | ❔ | – |
-| Two-factor flaws | ✅ bypass, reuse, races, weak codes, reset bypass | ❌ | ❔ | ❌ | ❔ | 🟡 AI pentest | ❔ | – |
+| Two-factor flaws | ✅ bypass (pages, API, other ways in, another account's code), reuse, races, limits, remembered devices, emailed codes, reset bypass | ❌ | ❔ | ❌ | ❔ | 🟡 AI pentest | ❔ | – |
 | OAuth and OpenID Connect | ✅ redirect URIs, state, PKCE, grants, client registration, full flows | 🟡 BApp | ❔ | ❌ | ❔ | 🟡 AI pentest | ❔ | – |
 | Email changes, registration, account deletion | ✅ on accounts the scan registers | ❌ | ❔ | ❌ | ❔ | ❔ | ❔ | – |
 

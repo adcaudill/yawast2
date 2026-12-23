@@ -105,6 +105,7 @@ func (Login) Run(ctx context.Context, env *engine.Env) error {
 	if u, err := url.Parse(in.adminLanding); err == nil && in.adminLanding != "" && strings.EqualFold(u.Host, env.Target.Host) {
 		info.AdminLanding = u
 	}
+	info.CodeEmailed = in.codeSent && in.codeSource == "email"
 	engine.Set(env.KB, facts.Session, info)
 	if guard := sessionGuard(ctx, env, acct, in); guard != nil {
 		env.HTTP.SetSessionGuard(guard)
@@ -675,6 +676,9 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 			}
 		}
 	}
+	if out, ok := ctx.Value(attemptKey{}).(**browser.LoginAttempt); ok {
+		*out = attempt
+	}
 	// A second factor: the code the account's authenticator shows now, or
 	// the one the site emails.
 	codeFrom, emailed := "", ""
@@ -1057,6 +1061,11 @@ type codeOverrideKey struct{}
 func withCode(ctx context.Context, f func(context.Context) (string, error)) context.Context {
 	return context.WithValue(ctx, codeOverrideKey{}, f)
 }
+
+// attemptKey carries, in a context, where a sign-in leaves its attempt as
+// it stands after the password: what the second factor's checks read at
+// the prompt.
+type attemptKey struct{}
 
 // recoveryKey marks, in a context, a sign-in whose chosen code is a
 // recovery code: the code prompt's link to enter one is pressed first.

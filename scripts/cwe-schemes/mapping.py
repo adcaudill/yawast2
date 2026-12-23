@@ -73,7 +73,7 @@ TOP25_UNTESTABLE = {
 # test, with why.
 API = {
     "API1": (["auth.access.idor"], "objects of one account reached by another (a second account, or IDs in requests)"),
-    "API2": (["auth.api.*", "auth.lockout.*", "auth.session.*", "auth.totp.*", "auth.email-code.*", "auth.default-credentials",
+    "API2": (["auth.api.*", "auth.lockout.*", "auth.session.*", "auth.totp.*", "auth.mfa.*", "auth.email-code.*", "auth.default-credentials",
               "auth.password-reset.*", "auth.oauth.*", "auth.saml.*", "auth.user-enum.*", "http.jwt.*", "auth.password.*",
               "http.mcp.unauthenticated*", "http.mcp.fake-token-accepted", "http.mcp.session-*", "http.mcp.auth-metadata-*",
               "http.grpc.unauthenticated*", "http.grpc.fake-token-accepted", "http.grpc.gateway-auth-bypass",
@@ -89,7 +89,8 @@ API = {
               "http.methods.*"],
              "functions reached without the session, past a 403, or by method"),
     "API6": (["auth.lockout.race", "auth.lockout.header-bypass", "auth.password-reset.no-rate-limit",
-              "auth.password-reset.token-race", "auth.totp.code-race", "auth.totp.recovery-race", "auth.email-code.no-limit"],
+              "auth.password-reset.token-race", "auth.totp.code-race", "auth.totp.recovery-race", "auth.email-code.no-limit",
+              "auth.mfa.limit-bypass"],
              "sign-in, reset, and second-factor flows used in bursts or without limit; the site's own business flows need its rules"),
     "API7": (["inject.ssrf*", "http.open-proxy", "http.host-header.routing", "app.apache.cve-2021-40438"], "server-side request forgery"),
     "API8": (["http.headers.*", "http.cors.*", "http.https.*", "http.errors.*", "http.debug.*", "http.methods.*",

@@ -1,6 +1,7 @@
 # Sign-in, sign-up, reset, settings, and second-factor abuse, for
 # auth.lockout, auth.password-reset, auth.account-lifecycle,
-# auth.login-redirect, auth.email-code, and auth.totp; see README.md.
+# auth.login-redirect, auth.email-code, auth.mfa-bypass, and auth.totp;
+# see README.md.
 #   docker compose -f test/labs/auth-abuse/compose.yaml up -d
 x-app: &app
   image: python:3.13-slim
@@ -43,3 +44,9 @@ services:
     <<: *app
     environment: {VULN: "0"}
     ports: ["127.0.0.1:9648:80"]
+  # Weak, but ten wrong codes lock the account: a limit counted late,
+  # and by a client address the client chooses.
+  latelimit-totp:
+    <<: *app
+    environment: {VULN: "1", LATELIMIT: "1"}
+    ports: ["127.0.0.1:9649:80"]

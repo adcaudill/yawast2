@@ -123,7 +123,7 @@ Things the apps needed:
 ### Two-factor checks
 
 ```sh
-yawast scan --config register.yaml --checks 'auth.login,auth.totp' --level intrusive   # register: {count: 1, totp: true}
+yawast scan --config register.yaml --checks 'auth.login,auth.mfa-bypass,auth.totp' --level intrusive   # register: {count: 1, totp: true}
 ```
 
 | App | Found | Notes |
@@ -139,6 +139,26 @@ No app let the session after the password reach signed-in pages
 (`bypass`). WordPress's admin pages differ in each session (nonces), so
 there it's judged by status: `wp-admin/` redirects a visitor without a
 session and answers a signed-in one 200.
+
+A later pass, with the checks around the code step (other ways in, a code
+step without its code, another account's, remembered devices, setting up,
+limits on codes got around), found on the same apps:
+
+| App | Also found | Notes |
+|---|---|---|
+| Gitea 1.24 | `setup-no-reauth`, `sessions-kept` | |
+| BookStack 24.12 | `setup-no-reauth`, `sessions-kept`, `recovery-race` | It reads the backup codes, checks the one entered, then writes the list back without it: two of four sign-ins at once got in with one code. |
+| Redmine 6.0 | `setup-no-reauth` | It ends the account's other sessions. |
+| WordPress 6.8, Two Factor 0.14.1 | `setup-no-reauth` | |
+| Joomla 5.3 | `setup-no-reauth`, `session-not-rotated` | The session from the password step is marked as having passed the second factor, and keeps its ID. |
+| Keycloak 26.4 | `setup-no-reauth`, `sessions-kept` | |
+
+None let the password alone in by another way, took a code step without
+its code, or took another account's. The first run lost WordPress's
+`window`: the new tests' wrong codes added up, and its growing delay
+refused every code after. The scan now signs in properly before it has had
+more than four codes refused in a row, so its own guesses don't lock the
+account it's testing.
 
 Turning the app off: Gitea, Redmine, and BookStack asked again or kept a
 second factor (BookStack's backup codes). Keycloak removed it from the

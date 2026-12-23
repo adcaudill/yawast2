@@ -20,17 +20,34 @@ weak; VULN=0, the same site done right:
 - changing the account's address: VULN takes the new one at once; done
   right, once a link sent to it is followed. Both tell the old address.
 - EMAILCODE=1: after the password, a code is emailed and asked for. VULN
-  takes any number of wrong codes; done right, five void it.
+  takes any number of wrong codes, a used code, one emailed for another
+  sign-in, and one "send another" replaced, and has the code in the
+  prompt's page; done right, ten wrong codes lock the account's sign-in,
+  and a code is good once, for its own sign-in, until the next is sent.
 - an authenticator app (TOTP) and recovery codes, set up from
   /account/security: VULN checks a code, then records it used a moment
   later (a race); done right, under a lock.
+- the code step: VULN signs in without a code field, and signs in the
+  account the form names; done right, neither.
+- the session ID: VULN keeps the one from before the code; done right, a
+  new one.
+- the security page: VULN works before the code, sets an app up without the
+  password, turns it on with a wrong code, keeps other sessions and the old
+  recovery codes, and removes the app with any password; done right, none.
+- "Remember this device": VULN's cookie is good for any account, and after
+  a new password; done right, for its account and password.
+- /api/me: VULN takes HTTP Basic, and tokens /api/login gives for the
+  password alone; done right, /api/login refuses accounts with an app.
+- LATELIMIT=1 (with VULN): ten wrong codes lock the account, counted a
+  moment after they're checked, and by X-Forwarded-For.
 
 Mail goes to SMTP_HOST:1025 (Mailpit)."""
-import base64, hashlib, hmac, html, http.server, os, secrets, smtplib, struct, threading, time, urllib.parse
+import base64, hashlib, hmac, html, http.server, json, os, secrets, smtplib, struct, threading, time, urllib.parse
 from email.message import EmailMessage
 
 VULN = os.environ.get("VULN") == "1"
 EMAILCODE = os.environ.get("EMAILCODE") == "1"
+LATELIMIT = os.environ.get("LATELIMIT") == "1"
 SMTP = os.environ.get("SMTP_HOST", "mail")
 LIMIT, LOCK_FOR = 5, 15 * 60
 
@@ -41,6 +58,10 @@ resets = {}     # token -> {"key", "used"}
 emails = {}     # token -> (address key, new address): address changes waiting for their link
 sessions = {}   # sid -> address key
 pending = {}    # pre-session -> {"key", "code" (emailed) or None (authenticator), "wrong"}
+used_codes = {} # address key -> emailed codes used or replaced
+code_fails = {} # address key (LATELIMIT: and client address) -> wrong codes in a row
+devices = {}    # token -> (address key, password): remembered devices
+tokens = {}     # API token -> address key
 fails = {}      # lockout key -> (count, first time)
 asked = {}      # address -> [times reset emails were asked for]
 
@@ -80,7 +101,10 @@ def login_form(nxt=""):
 
 
 CODE_FORM = ('<form method="post" action="/login/code"><label>Code <input name="code" autocomplete="one-time-code" '
-             'inputmode="numeric"></label><button type="submit">Verify</button></form>')
+             'inputmode="numeric"></label><label><input type="checkbox" name="remember" value="1"> Remember this device for 30 days</label>'
+             '<button type="submit">Verify</button></form>')
+RESEND = '<form method="post" action="/login/resend"><button type="submit">Send another code</button></form>'
+CODE_LIMIT = 10
 FORMS = {
     "register": '<form method="post" action="/register"><label>Name <input name="name" autocomplete="name"></label>'
                 '<label>Email <input type="email" name="email" required></label>'
@@ -123,20 +147,57 @@ class App(http.server.BaseHTTPRequestHandler):
                 return v
         return None
 
+    def half(self):
+        """Who is at the code prompt, where that's enough (VULN)."""
+        p = pending.get(self.cookie("sid") or "")
+        return p["key"] if VULN and p else None
+
     def user(self):
         return sessions.get(self.cookie("sid") or "")
 
     def form(self):
         n = int(self.headers.get("Content-Length") or 0)
-        return {k: v[0] for k, v in urllib.parse.parse_qs(self.rfile.read(n).decode()).items()}
+        return {k: v[0] for k, v in urllib.parse.parse_qs(self.rfile.read(n).decode(), keep_blank_values=True).items()}
 
     def base(self):
         return "http://" + self.headers.get("Host", "localhost")
 
-    def signed_in(self, k, nxt):
-        sid = secrets.token_urlsafe(24)
+    def signed_in(self, k, nxt, sid=None, more=()):
+        sid = sid or secrets.token_urlsafe(24)
         sessions[sid] = k
-        return self.redirect(safe_next(nxt), [f"sid={sid}; Path=/; HttpOnly", "pre=; Path=/; Max-Age=0"])
+        return self.redirect(safe_next(nxt), [f"sid={sid}; Path=/; HttpOnly", *more])
+
+    def json(self, status, doc):
+        b = json.dumps(doc).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def api_user(self):
+        a = self.headers.get("Authorization", "")
+        if a.startswith("Bearer "):
+            return tokens.get(a[7:])
+        if VULN and a.startswith("Basic "):
+            try:
+                name, _, pw = base64.b64decode(a[6:]).decode().partition(":")
+            except ValueError:
+                return None
+            k = key(name)
+            return k if k in users and users[k]["pw"] == pw else None
+        return self.user()
+
+    def code_form(self):
+        p = pending.get(self.cookie("sid") or "")
+        f = CODE_FORM
+        if p and p["code"] is not None:
+            f += RESEND
+            if VULN:
+                f += f'<script>window.debug = {{"code": "{p["code"]}"}}</script>'
+        elif p and VULN:
+            f = f.replace("<label>", f'<input type="hidden" name="user" value="{html.escape(p["key"], quote=True)}"><label>', 1)
+        return f
 
     def do_GET(self):
         u = urllib.parse.urlparse(self.path)
@@ -151,7 +212,7 @@ class App(http.server.BaseHTTPRequestHandler):
         if u.path in ("/register", "/forgot"):
             return self.send(200, page(u.path[1:].title(), FORMS[u.path[1:]]))
         if u.path == "/login/code":
-            return self.send(200, page("Enter your code", CODE_FORM))
+            return self.send(200, page("Enter your code", self.code_form()))
         if u.path == "/account":
             if not me:
                 return self.redirect("/login?next=/account")
@@ -164,11 +225,19 @@ class App(http.server.BaseHTTPRequestHandler):
                 '<form method="post" action="/account/email"><label>Email <input type="email" name="email" value="'
                 + html.escape(users[me]["email"], quote=True) + '"></label><label>Current password <input type="password" '
                 'name="current" autocomplete="current-password"></label><button type="submit">Save</button></form>'))
+        if u.path == "/api/me":
+            k = self.api_user()
+            return self.json(200, {"email": users[k]["email"], "plan": "free"}) if k in users else self.json(401, {"error": "sign in"})
         if u.path == "/account/security":
+            me = me or self.half()
             if not me:
                 return self.redirect("/login?next=/account/security")
             if users[me].get("totp"):
-                return self.send(200, page("Security", "<p>Two-factor authentication is on.</p>"))
+                return self.send(200, page("Security", "<p>Two-factor authentication is on.</p>"
+                    '<form method="post" action="/account/security/disable"><label>Password <input type="password" name="password">'
+                    '</label><button type="submit">Disable two-factor authentication</button></form>'
+                    '<section><h2>Recovery codes</h2><form method="post" action="/account/security/renew">'
+                    '<button type="submit">Generate new recovery codes</button></form></section>'))
             return self.send(200, page("Security", '<p>Two-factor authentication is off.</p><form method="post" '
                 'action="/account/security/start"><button type="submit">Enable two-factor authentication</button></form>'))
         if u.path == "/logout":
@@ -212,6 +281,17 @@ class App(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urllib.parse.urlparse(self.path)
+        if u.path == "/api/login":
+            try:
+                f = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)))
+                k = key(str(f.get("email") or f.get("username") or ""))
+            except (ValueError, AttributeError):
+                return self.json(400, {"error": "bad request"})
+            if k not in users or users[k]["pw"] != f.get("password") or ((users[k].get("totp") or EMAILCODE) and not VULN):
+                return self.json(401, {"error": "refused"})
+            t = secrets.token_urlsafe(24)
+            tokens[t] = k
+            return self.json(200, {"access_token": t})
         f = self.form()
         email = f.get("email", "").strip()
         me = self.user()
@@ -240,7 +320,28 @@ class App(http.server.BaseHTTPRequestHandler):
         if u.path == "/login":
             return self.login(email, f.get("password", ""), f.get("next", ""))
         if u.path == "/login/code":
-            return self.code(f.get("code", "").strip())
+            return self.code(f)
+        if u.path == "/login/resend":
+            p = pending.get(self.cookie("sid") or "")
+            if p and p["code"] is not None:
+                used_codes.setdefault(p["key"], set()).add(p["code"])
+                p["code"] = "%06d" % secrets.randbelow(1000000)
+                mail(users[p["key"]]["email"], "Your sign-in code", f"Your sign-in code is {p['code']}. It expires in 10 minutes.")
+            return self.redirect("/login/code")
+        if u.path in ("/account/security/disable", "/account/security/renew"):
+            me = me or self.half()
+            if not me or not users[me].get("totp"):
+                return self.redirect("/login")
+            if u.path.endswith("disable"):
+                if not VULN and f.get("password") != users[me]["pw"]:
+                    return self.send(200, page("Security", "<p>Wrong password.</p>"))
+                users[me].pop("totp", None)
+                return self.send(200, page("Security", "<p>Two-factor authentication is off.</p>"))
+            codes = {"%05d-%05d" % (secrets.randbelow(100000), secrets.randbelow(100000)) for _ in range(8)}
+            with lock:
+                users[me]["recovery"] = codes | (users[me]["recovery"] if VULN else set())
+            return self.send(200, page("Security", "<h2>Recovery codes</h2><p>Keep these new recovery codes somewhere safe.</p><ul>"
+                + "".join(f"<li>{c}</li>" for c in codes) + "</ul>"))
         if u.path == "/account/email":
             if not me:
                 return self.redirect("/login")
@@ -265,6 +366,9 @@ class App(http.server.BaseHTTPRequestHandler):
         if u.path == "/account/security/start":
             if not me:
                 return self.redirect("/login")
+            if not VULN and f.get("password") != users[me]["pw"]:
+                return self.send(200, page("Confirm your password", '<form method="post" action="/account/security/start">'
+                    '<label>Password <input type="password" name="password"></label><button type="submit">Confirm</button></form>'))
             raw = secrets.token_bytes(20)
             users[me]["pending_totp"] = raw
             k = base64.b32encode(raw).decode().rstrip("=")
@@ -278,12 +382,15 @@ class App(http.server.BaseHTTPRequestHandler):
                 return self.redirect("/login")
             raw = users[me].get("pending_totp")
             step = int(time.time() // 30)
-            if not raw or f.get("otp", "") not in (totp_at(raw, step + d) for d in (-1, 0, 1)):
+            if not raw or not VULN and f.get("otp", "") not in (totp_at(raw, step + d) for d in (-1, 0, 1)):
                 return self.send(200, page("Set up your authenticator app", "<p>That code didn't work.</p>"))
             codes = ["%05d-%05d" % (secrets.randbelow(100000), secrets.randbelow(100000)) for _ in range(8)]
             with lock:
                 users[me].update(totp=raw, last_step=step, recovery=set(codes))
                 users[me].pop("pending_totp", None)
+                if not VULN:  # sessions from before end
+                    for s in [s for s, v in sessions.items() if v == me and s != self.cookie("sid")]:
+                        sessions.pop(s, None)
             return self.send(200, page("Security", "<p>Two-factor authentication is enabled.</p><h2>Recovery codes</h2>"
                 "<p>Keep these somewhere safe. Each works once.</p><ul>" + "".join(f"<li>{c}</li>" for c in codes) + "</ul>"))
         if u.path == "/forgot":
@@ -367,36 +474,69 @@ class App(http.server.BaseHTTPRequestHandler):
             return self.send(200, page("Sign in", "<p>Please confirm your email address first.</p>" + login_form(nxt)))
         with lock:
             fails.pop(lk, None)
-        if users[k].get("totp") or EMAILCODE:
+        d = devices.get(self.cookie("device") or "")
+        remembered = d and (VULN or d == (k, users[k]["pw"]))
+        if (users[k].get("totp") or EMAILCODE) and not remembered:
+            if EMAILCODE and not VULN and code_fails.get(k, 0) >= CODE_LIMIT:
+                return self.send(200, page("Sign in", "<p>Your account is locked after too many wrong codes.</p>" + login_form(nxt)))
             pre = secrets.token_urlsafe(24)
             code = None
             if not users[k].get("totp"):
                 code = "%06d" % secrets.randbelow(1000000)
                 mail(users[k]["email"], "Your sign-in code", f"Your sign-in code is {code}. It expires in 10 minutes.")
             pending[pre] = {"key": k, "code": code, "wrong": 0, "next": nxt}
-            return self.redirect("/login/code", [f"pre={pre}; Path=/; HttpOnly"])
+            return self.redirect("/login/code", [f"sid={pre}; Path=/; HttpOnly"])
         return self.signed_in(k, nxt)
 
-    def code(self, code):
-        pre = self.cookie("pre") or ""
+    def code(self, f):
+        pre = self.cookie("sid") or ""
         p = pending.get(pre)
         if not p:
             return self.send(200, page("Sign in", "<p>Sign in first.</p>" + login_form()))
-        u = users.get(p["key"])
+        k, code = p["key"], f.get("code", "").strip()
+        u = users.get(k)
+
+        def done(k):
+            pending.pop(pre, None)
+            more = []
+            if f.get("remember"):
+                t = secrets.token_urlsafe(24)
+                devices[t] = (k, users[k]["pw"])
+                more = [f"device={t}; Path=/; HttpOnly"]
+            return self.signed_in(k, p["next"], pre if VULN else None, more)
+
+        def again():
+            return self.send(200, page("Enter your code", "<p>That code didn't work.</p>" + self.code_form()))
+
         if p["code"] is not None:  # an emailed code
-            if code == p["code"]:
-                pending.pop(pre, None)
-                return self.signed_in(p["key"], p["next"])
-            p["wrong"] += 1
-            if not VULN and p["wrong"] >= 5:
-                pending.pop(pre, None)
-                return self.send(200, page("Sign in", "<p>Too many wrong codes. Sign in again.</p>" + login_form()))
-            return self.send(200, page("Enter your code", "<p>That code didn't work.</p>" + CODE_FORM))
-        ok = self.totp_ok(u, code)
-        if not ok:
-            return self.send(200, page("Enter your code", "<p>That code didn't work.</p>" + CODE_FORM))
-        pending.pop(pre, None)
-        return self.signed_in(p["key"], p["next"])
+            good = code == p["code"]
+            if VULN:
+                good = good or code in used_codes.get(k, ()) or any(code == x["code"] for x in pending.values() if x["key"] == k)
+            if good:
+                used_codes.setdefault(k, set()).add(code)
+                code_fails.pop(k, None)
+                return done(k)
+            if not VULN:
+                with lock:
+                    code_fails[k] = code_fails.get(k, 0) + 1
+                    if code_fails[k] >= CODE_LIMIT:
+                        for x in [x for x, v in pending.items() if v["key"] == k]:
+                            pending.pop(x)
+                        return self.send(200, page("Sign in", "<p>Your account is locked after too many wrong codes.</p>" + login_form()))
+            return again()
+        ck = (k, self.headers.get("X-Forwarded-For", "")) if LATELIMIT else k
+        if (LATELIMIT or not VULN) and code_fails.get(ck, 0) >= CODE_LIMIT:
+            return again()
+        if VULN and not LATELIMIT and "code" not in f and "remember" not in f:
+            return done(k)  # nothing to check, so nothing wrong
+        if not self.totp_ok(u, code):
+            if LATELIMIT:
+                time.sleep(0.5)
+            with lock:
+                code_fails[ck] = code_fails.get(ck, 0) + 1
+            return again()
+        code_fails.pop(ck, None)
+        return done(f["user"] if VULN and f.get("user") in users else k)
 
     def totp_ok(self, u, code):
         """An authenticator code (once per step) or a recovery code (once)."""

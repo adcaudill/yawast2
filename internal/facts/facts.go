@@ -254,6 +254,9 @@ type SessionInfo struct {
 	// holds it ("" when the cookie has none: a script's document.cookie
 	// sets none, and no Set-Cookie header shows it).
 	SameSite map[string]string
+	// CodeEmailed says the site emailed a code to sign in with, after the
+	// password.
+	CodeEmailed bool
 }
 
 // WebSocketEndpoint is a WebSocket as the site's page opens it: its URL

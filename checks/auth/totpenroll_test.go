@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base32"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/color"
@@ -67,6 +68,26 @@ type enrollOpts struct {
 	recoveryLink  bool // the code prompt takes recovery codes on a page of their own ("Use a recovery code")
 	plainDelete   bool // the app is removed with a plain "Delete" in its section (as Keycloak)
 	nonces        bool // the account page differs on every load: signed in is told by status
+
+	// Flaws of the code step and what's around it.
+	anyCode      bool // any code signs in
+	noCode       bool // a code step without the field signs in
+	otherCode    bool // any account's code signs in
+	userParam    bool // the code step names the account, and signs in the one it names
+	keepSID      bool // the session ID from before the code is the signed-in one
+	keepSessions bool // turning the second factor on leaves other sessions signed in
+	unverified   bool // a wrong code turns the second factor on
+	earlyChange  bool // the security page works before the code
+	uncheckedOff bool // turning the app off asks for the password, and takes any
+	addressLimit bool // wrong codes are counted by client address, from X-Forwarded-For
+	raceLimit    bool // wrong codes are counted a moment after they're checked
+	oldCodes     bool // old recovery codes work after new ones are made
+	basic        bool // the API takes HTTP Basic with the password alone
+	apiLogin     bool // the API's sign-in gives a token for the password alone
+	earlyToken   bool // the sign-in page's script gets the API's token before the code
+	magic        bool // an emailed link signs in without the code
+	trustAny     bool // a remembered device is remembered for every account
+	trustKept    bool // a remembered device outlives a new password
 }
 
 type enrollUser struct {
@@ -77,6 +98,7 @@ type enrollUser struct {
 	lastStep        int64  // the last step whose code signed in
 	wrong           int    // wrong codes in a row
 	recovery        map[string]bool
+	devices         map[string]string // remembered devices, and the password they were remembered with
 }
 
 // qrPNG draws an otpauth URI as a QR code, as a data URI.
@@ -144,7 +166,18 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 	}
 	// loginCode checks a code at sign-in (mu held): a recovery code, or the
 	// app's code, as the flaws say.
+	byAddress := map[string]int{}
 	loginCode := func(u *enrollUser, code string) bool {
+		if o.anyCode {
+			return code != ""
+		}
+		if o.otherCode {
+			for _, x := range users {
+				if x.secret != nil && x != u && valid(key(x), code) {
+					return true
+				}
+			}
+		}
 		if !o.noLockout && u.wrong >= 5 {
 			return false
 		}
@@ -176,7 +209,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		}
 		mu.Lock()
 		defer mu.Unlock()
-		if u := half[c.Value]; u != nil && o.bypass {
+		if u := half[c.Value]; u != nil && (o.bypass || (o.earlyChange && strings.HasPrefix(r.URL.Path, "/account/security"))) {
 			return u, c.Value
 		}
 		return sids[c.Value], c.Value
@@ -264,7 +297,8 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			page(w, `<p>Your password was changed. <a href="/login">Sign in</a></p>`)
 		})
 	}
-	codeForm := `<h1>Two-factor authentication</h1><form method="post" action="/login/code"><label>Authentication code <input name="code" autocomplete="one-time-code"></label><button>Verify</button></form>`
+	loginForm += `<p><a href="/login/magic">Email me a sign-in link</a></p>`
+	codeForm := `<h1>Two-factor authentication</h1><form method="post" action="/login/code"><label>Authentication code <input name="code" autocomplete="one-time-code"></label><label><input type="checkbox" name="remember"> Remember this device for 30 days</label><button>Verify</button></form>`
 	if o.recoveryLink {
 		codeForm += `<p><a href="/login/recovery">Use a recovery code</a></p>`
 	}
@@ -276,6 +310,13 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		ok := u != nil && u.active && u.password == r.FormValue("password")
 		sid := sessionID()
 		twoFactor := ok && u.secret != nil
+		if c, err := r.Cookie("device"); err == nil && twoFactor {
+			for _, x := range users {
+				if pw, known := x.devices[c.Value]; known && (x == u || o.trustAny) && (pw == x.password || o.trustKept) {
+					twoFactor = false
+				}
+			}
+		}
 		if ok && twoFactor {
 			half[sid] = u
 		} else if ok {
@@ -293,7 +334,105 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		}
 		http.Redirect(w, r, "/account", http.StatusSeeOther)
 	})
-	mux.HandleFunc("GET /login/code", func(w http.ResponseWriter, _ *http.Request) { page(w, codeForm) })
+	// signIn gives the browser a new session for u (mu held), or keeps the
+	// one it had before the code.
+	signIn := func(w http.ResponseWriter, old string, u *enrollUser) {
+		delete(half, old)
+		sid := old
+		if !o.keepSID {
+			sid = sessionID()
+			http.SetCookie(w, &http.Cookie{Name: "sid", Value: sid, Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		}
+		sids[sid] = u
+	}
+	tokens := map[string]*enrollUser{}
+	mux.HandleFunc("POST /api/login", func(w http.ResponseWriter, r *http.Request) {
+		var f struct{ Email, Password string }
+		_ = json.NewDecoder(r.Body).Decode(&f)
+		mu.Lock()
+		defer mu.Unlock()
+		u := users[f.Email]
+		if u == nil || u.password != f.Password || (u.secret != nil && !o.apiLogin) {
+			http.Error(w, `{"error":"refused"}`, http.StatusUnauthorized)
+			return
+		}
+		tok := sessionID()
+		tokens[tok] = u
+		fmt.Fprintf(w, `{"access_token":%q}`, tok)
+	})
+	// early gives the token before the code, to the sign-in's own page.
+	mux.HandleFunc("GET /api/early", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if c, err := r.Cookie("sid"); err == nil && o.earlyToken && half[c.Value] != nil {
+			tok := sessionID()
+			tokens[tok] = half[c.Value]
+			fmt.Fprintf(w, `{"access_token":%q}`, tok)
+			return
+		}
+		http.Error(w, `{}`, http.StatusUnauthorized)
+	})
+	mux.HandleFunc("GET /api/me", func(w http.ResponseWriter, r *http.Request) {
+		u, _ := signedIn(r)
+		mu.Lock()
+		defer mu.Unlock()
+		if tok, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok {
+			u = tokens[tok]
+		}
+		if name, pw, ok := r.BasicAuth(); ok && o.basic && users[name] != nil && users[name].password == pw {
+			u = users[name]
+		}
+		if u == nil {
+			http.Error(w, `{"error":"sign in"}`, http.StatusUnauthorized)
+			return
+		}
+		fmt.Fprintf(w, `{"email":%q,"plan":"free"}`, u.email)
+	})
+	links := map[string]*enrollUser{}
+	magicForm := `<h1>Sign in by email</h1><form method="post" action="/login/magic"><label>Email <input name="email" type="email"></label><button>Email me a sign-in link</button></form>`
+	mux.HandleFunc("GET /login/magic", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		u := links[r.URL.Query().Get("t")]
+		if u == nil {
+			page(w, magicForm)
+			return
+		}
+		delete(links, r.URL.Query().Get("t"))
+		sid := sessionID()
+		http.SetCookie(w, &http.Cookie{Name: "sid", Value: sid, Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+		if u.secret != nil && !o.magic {
+			half[sid] = u
+			http.Redirect(w, r, "/login/code", http.StatusSeeOther)
+			return
+		}
+		sids[sid] = u
+		http.Redirect(w, r, "/account", http.StatusSeeOther)
+	})
+	mux.HandleFunc("POST /login/magic", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		u, tok := users[r.FormValue("email")], sessionID()
+		links[tok] = u
+		mu.Unlock()
+		if u != nil {
+			mailTo(t, box, u.email, "Your sign-in link", `<p><a href="`+srv.URL+`/login/magic?t=`+tok+`">Sign in</a></p>`)
+		}
+		page(w, "<p>Check your email for a link to sign in.</p>")
+	})
+	mux.HandleFunc("GET /login/code", func(w http.ResponseWriter, r *http.Request) {
+		f := codeForm
+		if o.userParam {
+			mu.Lock()
+			if c, err := r.Cookie("sid"); err == nil && half[c.Value] != nil {
+				f = strings.Replace(f, "<label>", `<input type="hidden" name="user" value="`+half[c.Value].email+`"><label>`, 1)
+			}
+			mu.Unlock()
+		}
+		if o.earlyToken {
+			f += `<script>fetch('/api/early').then(r => r.json())</script>`
+		}
+		page(w, f)
+	})
 	mux.HandleFunc("GET /login/recovery", func(w http.ResponseWriter, _ *http.Request) { page(w, recoveryForm) })
 	mux.HandleFunc("POST /login/recovery", func(w http.ResponseWriter, r *http.Request) {
 		c, err := r.Cookie("sid")
@@ -310,8 +449,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		ok := known && (!used || o.reRecovery)
 		if ok {
 			u.recovery[code] = true
-			sids[c.Value] = u
-			delete(half, c.Value)
+			signIn(w, c.Value, u)
 		}
 		mu.Unlock()
 		if !ok {
@@ -328,7 +466,31 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			u = half[c.Value]
 		}
 		var ok bool
+		_ = r.ParseForm()
+		addr := r.Header.Get("X-Forwarded-For")
+		if u != nil {
+			addr += " " + u.email
+		}
+		named := r.PostForm.Get("user")
 		switch {
+		case u != nil && o.noCode && !r.PostForm.Has("code"):
+			ok = true
+		case u != nil && o.addressLimit:
+			u.wrong = byAddress[addr]
+			ok = loginCode(u, r.FormValue("code"))
+			byAddress[addr] = u.wrong
+		case u != nil && o.raceLimit:
+			// The count is read, the code checked, then the count raised.
+			snap := *u
+			ok = loginCode(&snap, r.FormValue("code"))
+			if ok {
+				u.wrong, u.lastStep = 0, snap.lastStep
+				break
+			}
+			mu.Unlock()
+			time.Sleep(500 * time.Millisecond)
+			mu.Lock()
+			u.wrong++
 		case u != nil && o.race:
 			// Checked on a copy, recorded after a pause.
 			snap := *u
@@ -345,8 +507,18 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			ok = u != nil && loginCode(u, r.FormValue("code"))
 		}
 		if ok {
-			sids[c.Value] = u
-			delete(half, c.Value)
+			if x := users[named]; o.userParam && x != nil {
+				u = x
+			}
+			if r.PostForm.Get("remember") != "" {
+				tok := sessionID()
+				if u.devices == nil {
+					u.devices = map[string]string{}
+				}
+				u.devices[tok] = u.password
+				http.SetCookie(w, &http.Cookie{Name: "device", Value: tok, Path: "/", HttpOnly: true}) //nolint:gosec // a test app
+			}
+			signIn(w, c.Value, u)
 		}
 		mu.Unlock()
 		if !ok {
@@ -423,6 +595,9 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			if o.plainDelete {
 				body += `</section>`
 			}
+			if o.recovery && !o.recoveryApart {
+				body += `<section><h2>Recovery codes</h2><form method="post" action="/account/security/renew"><button>Generate new recovery codes</button></form></section>`
+			}
 			if o.recoveryApart {
 				body += `<section><h2>Backup codes</h2><p>Codes to sign in with if you lose your phone.</p><form method="post" action="/account/security/backup"><button>Generate backup codes</button></form></section>`
 			}
@@ -446,7 +621,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		}
 		_ = r.ParseForm()
 		mu.Lock()
-		ok := o.easyDisable || r.PostForm.Get("password") == u.password
+		ok := o.easyDisable || o.uncheckedOff || r.PostForm.Get("password") == u.password
 		if ok {
 			u.secret = nil
 		}
@@ -456,6 +631,25 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			return
 		}
 		page(w, `<h1>Security</h1><p>Two-factor authentication is off.</p>`)
+	})
+	mux.HandleFunc("POST /account/security/renew", func(w http.ResponseWriter, r *http.Request) {
+		u, _ := signedIn(r)
+		if u == nil {
+			http.Redirect(w, r, "/login", http.StatusFound)
+			return
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if !o.oldCodes {
+			u.recovery = map[string]bool{}
+		}
+		body := `<h1>Recovery codes</h1><p>Keep these recovery codes somewhere safe. The old ones no longer work.</p><ul>`
+		for range 8 {
+			c := sessionID()[:5] + "-" + sessionID()[:5]
+			u.recovery[c] = false
+			body += "<li>" + c + "</li>"
+		}
+		page(w, body+"</ul>")
 	})
 	mux.HandleFunc("POST /account/security/backup", func(w http.ResponseWriter, r *http.Request) {
 		u, _ := signedIn(r)
@@ -506,7 +700,7 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		page(w, setup(u))
 	})
 	mux.HandleFunc("POST /account/security/totp", func(w http.ResponseWriter, r *http.Request) {
-		u, _ := signedIn(r)
+		u, sid := signedIn(r)
 		if u == nil {
 			http.Redirect(w, r, "/login", http.StatusFound)
 			return
@@ -514,8 +708,18 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 		mu.Lock()
 		ok := u.pending != nil && valid(totp.Key{Secret: u.pending, Digits: map[bool]int{true: 8, false: 6}[o.sha256], Period: 30 * time.Second,
 			Algo: map[bool]string{true: "SHA256", false: "SHA1"}[o.sha256]}, r.FormValue("otp"))
+		if o.unverified && u.pending != nil {
+			ok = true
+		}
 		var codes []string
 		if ok {
+			if !o.keepSessions {
+				for k, x := range sids {
+					if x == u && k != sid {
+						delete(sids, k)
+					}
+				}
+			}
 			u.secret, u.pending = u.pending, nil
 			u.lastStep = totp.Now().Unix() / 30
 			u.recovery = map[string]bool{}
@@ -635,7 +839,6 @@ func TestTOTPChecks(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
-	auth.SetMaxWrongCodes(t, 6) // the sound app locks after five
 	all := enrollOpts{recovery: true, bypass: true, reuse: true, wide: true, noLockout: true, reRecovery: true, easyDisable: true,
 		weak: true, leakQR: true, showAgain: true, reset: true, resetSignsIn: true}
 	for _, tt := range []struct {
@@ -666,7 +869,7 @@ func TestTOTPChecks(t *testing.T) {
 			t.Cleanup(in.Close)
 			accounts := &authcfg.Config{Inbox: cfg, Register: &authcfg.Register{TOTP: true}}
 			rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Browsers: passkeyPool(t), Auth: accounts, Inbox: in},
-				recon.Root{}, auth.Login{}, auth.TOTPChecks{})
+				recon.Root{}, auth.Login{}, auth.MFABypass{}, auth.TOTPChecks{})
 			var got []string
 			for _, r := range append(slices.Clone(totpRules), totpRaceRules...) {
 				if len(enginetest.Find(rep, r)) > 0 {
@@ -678,6 +881,80 @@ func TestTOTPChecks(t *testing.T) {
 			}
 			if tt.o.reset && strings.Contains(notes(rep), "two-factor authentication on not tested") {
 				t.Errorf("the reset wasn't tested: %s", notes(rep))
+			}
+		})
+	}
+}
+
+// mfaRules are the second factor's rules besides totpRules and
+// totpRaceRules.
+var mfaRules = []string{"auth.mfa.code-not-checked", "auth.mfa.session-not-rotated", "auth.totp.old-recovery-codes",
+	"auth.mfa.other-way-in", "auth.mfa.trust-other-account", "auth.mfa.trust-kept", "auth.mfa.other-account",
+	"auth.mfa.change-before-code", "auth.mfa.setup-no-reauth", "auth.totp.setup-unverified", "auth.mfa.sessions-kept",
+	"auth.mfa.limit-bypass"}
+
+// Each flaw around the code step alone, on an app sound otherwise; and
+// nothing on the sound app.
+func TestMFAFlaws(t *testing.T) {
+	t.Parallel()
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	sound := enrollOpts{password: true, recovery: true, reset: true}
+	for _, tt := range []struct {
+		name string
+		flaw func(*enrollOpts)
+		want []string // rules, with a finding's key after a space
+	}{
+		{"sound", func(*enrollOpts) {}, nil},
+		{"any code", func(o *enrollOpts) { o.anyCode = true }, []string{"auth.mfa.code-not-checked wrong"}},
+		{"no code, and any code of another account's", func(o *enrollOpts) { o.noCode, o.otherCode = true, true },
+			[]string{"auth.mfa.code-not-checked changed", "auth.mfa.other-account code"}},
+		{"the account named, the session ID and the old codes kept", func(o *enrollOpts) { o.userParam, o.keepSID, o.oldCodes = true, true, true },
+			[]string{"auth.mfa.session-not-rotated ", "auth.totp.old-recovery-codes ", "auth.mfa.other-account user"}},
+		{"setting up", func(o *enrollOpts) { o.password, o.unverified, o.keepSessions = false, true, true },
+			[]string{"auth.mfa.setup-no-reauth ", "auth.totp.setup-unverified ", "auth.mfa.sessions-kept "}},
+		{"turned off before the code", func(o *enrollOpts) { o.earlyChange = true }, []string{"auth.totp.bypass ", "auth.mfa.change-before-code disable"}},
+		{"a password asked for and not checked", func(o *enrollOpts) { o.uncheckedOff, o.noLockout = true, true },
+			[]string{"auth.totp.no-lockout ", "auth.totp.disable-without-reauth "}},
+		{"a limit by address", func(o *enrollOpts) { o.addressLimit = true }, []string{"auth.mfa.limit-bypass address"}},
+		{"a limit counted late", func(o *enrollOpts) { o.raceLimit = true }, []string{"auth.mfa.limit-bypass together"}},
+		{"HTTP Basic, an API's sign-in, and an emailed link", func(o *enrollOpts) { o.basic, o.apiLogin, o.magic = true, true, true },
+			[]string{"auth.mfa.other-way-in api", "auth.mfa.other-way-in basic", "auth.mfa.other-way-in email-link"}},
+		{"a token before the code", func(o *enrollOpts) { o.earlyToken = true }, []string{"auth.totp.bypass "}},
+		{"remembered devices", func(o *enrollOpts) { o.trustAny, o.trustKept = true, true },
+			[]string{"auth.mfa.trust-other-account ", "auth.mfa.trust-kept "}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			o := sound
+			tt.flaw(&o)
+			box, port := mailLab(t)
+			srv, _ := enrollApp(t, box, o)
+			cfg := &authcfg.Inbox{Address: "scan@example.com", Wait: 10 * time.Second,
+				IMAP: &authcfg.MailServer{Host: "127.0.0.1", Port: port, User: "scan@example.com", Password: authcfg.NewSecret("inbox-pass-1"), TLS: authcfg.MailTLSNone}}
+			in, err := inbox.New(cfg, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(in.Close)
+			accounts := &authcfg.Config{Inbox: cfg, Register: &authcfg.Register{TOTP: true}}
+			rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Browsers: passkeyPool(t), Auth: accounts, Inbox: in},
+				recon.Root{}, auth.Login{}, auth.MFABypass{}, auth.TOTPChecks{})
+			var got []string
+			for _, r := range slices.Concat(mfaRules, totpRules, totpRaceRules) {
+				for _, f := range enginetest.Find(rep, r) {
+					got = append(got, r+" "+f.Key)
+				}
+			}
+			want := slices.Clone(tt.want)
+			slices.Sort(got)
+			slices.Sort(want)
+			if !slices.Equal(got, want) {
+				t.Errorf("findings %q\nwant %q\nnotes: %s", got, want, notes(rep))
+			}
+			if strings.Contains(notes(rep), "second account not done") {
+				t.Errorf("notes: %s", notes(rep))
 			}
 		})
 	}

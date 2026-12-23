@@ -3,7 +3,6 @@ package auth
 import (
 	"bytes"
 	"context"
-	"net/http"
 	"strconv"
 	"sync"
 	"time"
@@ -86,7 +85,7 @@ func (t *totpTester) raceCode(ctx context.Context, code string, recovery bool) (
 	// password alone reaches signed-in pages (auth.totp.bypass) would
 	// count every one.
 	for _, h := range helds {
-		if ex, err := t.o.get(ctx, t.env, &httpx.Session{Cookie: h.Cookie, Secrets: cookieValues(h.Cookie)}); err != nil || t.o.isSignedIn(ex) {
+		if t.heldSignedIn(ctx, h) {
 			return 0, 0
 		}
 	}
@@ -95,7 +94,7 @@ func (t *totpTester) raceCode(ctx context.Context, code string, recovery bool) (
 		return 0, 0
 	}
 	helds = helds[:n]
-	sessions := make([]*httpx.Session, n)
+	sessions := make([][]*httpx.Session, n)
 	var wg sync.WaitGroup
 	start := make(chan struct{})
 	for i, h := range helds {
@@ -103,29 +102,16 @@ func (t *totpTester) raceCode(ctx context.Context, code string, recovery bool) (
 		go func() {
 			defer wg.Done()
 			<-start
-			req, err := http.NewRequestWithContext(httpx.Anonymous(tctx), h.Method, h.URL, bytes.NewReader(h.Body))
-			if err != nil {
-				return
+			_, got, err := sendHeld(tctx, t.env, h, h.URL, h.Cookie, h.Body)
+			if err == nil {
+				sessions[i] = got
 			}
-			req.Header = h.Header.Clone()
-			if h.Cookie != "" {
-				req.Header.Set("Cookie", h.Cookie)
-			}
-			ex, err := t.env.HTTP.Do(req)
-			if err != nil {
-				return
-			}
-			c := mergeCookies(h.Cookie, ex.Response.Header.Values("Set-Cookie"))
-			sessions[i] = &httpx.Session{Cookie: c, Secrets: cookieValues(c)}
 		}()
 	}
 	close(start)
 	wg.Wait()
 	for _, s := range sessions {
-		if s == nil {
-			continue
-		}
-		if ex, err := t.o.get(ctx, t.env, s); err == nil && t.o.isSignedIn(ex) {
+		if t.anySignedIn(ctx, s) != nil {
 			signedIn++
 		}
 	}
@@ -147,6 +133,7 @@ func (t *totpTester) testCodeRace(ctx context.Context) {
 	code := t.key.Code(step)
 	t.markUsed(step)
 	in, sent := t.raceCode(ctx, code, false)
+	t.refused += sent - in
 	if in < 2 {
 		return
 	}
@@ -164,9 +151,11 @@ func (t *totpTester) testRecoveryRace(ctx context.Context) {
 	if t.o == nil || t.recoveryReused || len(t.acct.Recovery) == 0 {
 		return
 	}
+	t.room(ctx, 3)
 	code := t.acct.Recovery[len(t.acct.Recovery)-1]
 	t.acct.Recovery = t.acct.Recovery[:len(t.acct.Recovery)-1]
 	in, sent := t.raceCode(ctx, code, true)
+	t.refused += sent - in
 	if in < 2 {
 		return
 	}

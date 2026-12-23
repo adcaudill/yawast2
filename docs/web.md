@@ -305,23 +305,36 @@ With `register: {totp: true}`, yawast sets up an authenticator app (TOTP) on eac
 
 The account then signs in with its codes, and the scan says so. An account whose app didn't take signs in with just its password, as before. Accounts you give the scan are never changed.
 
-At `--level intrusive`, `auth.totp` then tests that account's second factor, signing in again and again in sessions of its own:
+Whether a site waits for the second factor is tested at every level, on the accounts you gave the scan as well as those it registered: `auth.mfa-bypass` signs in with the password, stops at the prompt (an authenticator's code, an emailed one, or a passkey), and requests what only a signed-in user is served, with the cookies and any token the browser holds by then. A page or an API's answer that comes back as it does signed in is `auth.totp.bypass`.
+
+At `--level intrusive`, `auth.totp` then tests a registered account's authenticator app, signing in again and again in sessions of its own:
 
 | Finding | What it tried |
 |---|---|
-| `auth.totp.bypass` | the session after the password, before the code, on a page that tells signed in from not |
+| `auth.mfa.code-not-checked` | a wrong code; the code step's request with the code left out, empty, null, or a list |
+| `auth.mfa.other-account` | another account's code; the code step's request with the other account's name or ID in place of this one's |
+| `auth.mfa.change-before-code` | signed in with the password alone, turning the app off, or setting up another |
+| `auth.mfa.other-way-in` | the password alone over HTTP Basic, the API's sign-in, the OAuth password grant, and XML-RPC; an emailed sign-in link |
+| `auth.mfa.limit-bypass` | where wrong codes lock the account: guesses with a made-up `X-Forwarded-For`, and many at once |
+| `auth.mfa.trust-other-account`, `auth.mfa.trust-kept` | a device the site was asked to remember: for another account, and after the password was reset |
+| `auth.mfa.setup-no-reauth`, `auth.totp.setup-unverified` | setting up an app without the password being asked for, and with a wrong code |
+| `auth.mfa.sessions-kept` | a session from before the app was set up, afterwards |
+| `auth.mfa.session-not-rotated` | the cookies from the code prompt, after the code |
 | `auth.totp.code-reuse` | the same code twice, within its 30 seconds |
 | `auth.totp.window` | codes two and five minutes old, and ahead |
 | `auth.totp.no-lockout` | thirty wrong codes, then the right one |
 | `auth.totp.recovery-reuse` | a recovery code twice (one kept when the app was set up) |
+| `auth.totp.old-recovery-codes` | an old recovery code, after new ones were made |
 | `auth.mfa.weak-code` | the recovery codes kept when the app was set up, under 20 bits each (an emailed sign-in code is judged too, by `auth.login`) |
 | `auth.totp.reset-bypass` | with an inbox, a password reset through the emailed link: the reset page signing in without the code, or the new password alone signing in |
 | `auth.totp.weak-secret` | the secret under 128 bits |
 | `auth.totp.secret-leaked` | the secret sent to another site while setting up (a QR code drawn by a web service) |
 | `auth.totp.secret-shown-again` | the secret still shown on the settings page afterwards |
-| `auth.totp.disable-without-reauth` | the app turned off from its settings page without the password or a code |
+| `auth.totp.disable-without-reauth` | the app turned off from its settings page without the password or a code, or with wrong ones |
 
-The reset runs after the password reset check, before the wrong codes, and the account keeps the new password; if the reset turned the second factor off, the tests that need it are skipped. The thirty wrong codes may lock the account; if they do, the scan notes it and doesn't try turning the app off. Turning it off is last, and the account signs in with its password alone afterwards. The check uses a registered account other than the scan's own and the password reset check's when there are enough (`count: 3`).
+The reset runs after the password reset check, before the wrong codes, and the account keeps the new password; if the reset turned the second factor off, the tests that need it are skipped. The thirty wrong codes may lock the account; if they do, the scan notes it and doesn't try turning the app off. Turning it off is last, and the account signs in with its password alone afterwards. The check uses a registered account other than the scan's own and the password reset check's when there are enough (`count: 3`), and registers one more for the tests that need two, which the report names. Each sign-in waits for a fresh code, so the check takes several minutes.
+
+Where the site emails a code after the password, `auth.email-code` tests a registered account's (it needs the inbox): `auth.email-code.in-response` (the code is in the site's own answer), `auth.email-code.reusable` (a used code signs in again), `auth.email-code.not-bound` (one sign-in's code works in another), `auth.email-code.superseded` (a code still works once "send another" replaced it), and `auth.email-code.no-limit` (thirty wrong codes, then the right one). It also tries the code step, the other ways in, and the limit on wrong codes as above, the last over several sign-ins too. Codes sent by text message or push aren't tested.
 
 #### Password reset
 

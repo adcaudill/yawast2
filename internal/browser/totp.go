@@ -292,6 +292,12 @@ func (t *Tab) DisableTOTP(ctx context.Context) (asked, pressed bool) {
 	if ok, _ := Evaluate[bool](t, find); !ok {
 		return false, false
 	}
+	// The control's own form has the password to fill in: pressed with it
+	// empty, a site may answer with an error and no form.
+	if ok, _ := Evaluate[bool](t, `(() => { const f = document.querySelector('[data-yawast=totpoff]').form;
+  return !!f && Array.from(f.querySelectorAll('input')).some(e => e.getClientRects().length && !e.value && (e.type === 'password' || e.getAttribute('autocomplete') === 'one-time-code')); })()`); ok {
+		return true, true
+	}
 	if !t.clickMarked(ctx, "totpoff") {
 		return false, false
 	}

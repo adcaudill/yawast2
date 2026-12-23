@@ -201,7 +201,7 @@ requirements:
     title: Invalid authentication attempts lock the account after no more than 10 attempts, for at least 30 minutes
     testable: true
     note: An account the scan registered, signed in after 11 wrong passwords; more than 10 checked when sent at once; a lock lifted by a client address header; second factors without a lockout.
-    rules: [auth.lockout.missing, auth.lockout.race, auth.lockout.header-bypass, auth.totp.no-lockout, auth.email-code.no-limit]
+    rules: [auth.lockout.missing, auth.lockout.race, auth.lockout.header-bypass, auth.totp.no-lockout, auth.email-code.no-limit, auth.mfa.limit-bypass]
 
   - id: "8.3.6"
     title: Passwords are at least 12 characters long (8 where a system can't), with letters and numbers

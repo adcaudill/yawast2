@@ -44,7 +44,7 @@ var enrolledWords = regexp.MustCompile(`(?i)(two.?factor|2fa|mfa|multi.?factor|a
 // type in by hand, or the QR code), and enters the current code. On
 // success acct carries the secret (and any recovery codes), and signs in
 // with it from then on.
-func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth.Account, configured string) string {
+func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth.Account, configured string, probe *enrollProbe) string {
 	tab, err := pool.NewIsolatedTab(ctx, nil)
 	if err != nil {
 		return "the headless browser could not start (" + err.Error() + ")"
@@ -70,6 +70,23 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 			}
 		}
 	}
+	return enrollOn(ctx, env, tab, acct, queue, probe)
+}
+
+// enrollProbe has setting up an app tested on the way (the second factor's
+// checks, on an account made for it).
+type enrollProbe struct {
+	// wrongFirst enters a wrong code before the right one; takenWrong is
+	// asked then whether the site turned the second factor on with it.
+	wrongFirst bool
+	takenWrong func() bool
+	unverified bool   // it did
+	text       string // what the page said once it was set up
+}
+
+// enrollOn sets up an app on acct from the pages in queue, on a tab whose
+// session is signed in (or, to test that, half signed in).
+func enrollOn(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *auth.Account, queue []string, probe *enrollProbe) string {
 	site := env.Target.Hostname()
 	tab.SetScope(func(host string) bool { return strings.EqualFold(host, site) })
 	// Everything the pages send while setting up: a secret sent to another
@@ -132,6 +149,28 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 			env.Log.Debug("totp enrollment: entering the code", "secret_from", k.from)
 			started() // the secret was on the first page reached
 			setupPage := settings
+			if probe != nil && probe.wrongFirst {
+				probe.wrongFirst = false
+				if err := tab.SubmitTOTP(ctx, wrongCodeFor(k.key), "yawast"); err != nil {
+					return "entering a wrong code failed (" + err.Error() + ")"
+				}
+				if after, _ := tab.FindTOTPSetup(); !after.Code && probe.takenWrong() {
+					probe.unverified = true
+					acct.Form.TOTP = ptr(auth.NewSecret(k.raw))
+					env.HTTP.AddSecrets(k.raw)
+					acct.TOTPEnrollment = &auth.TOTPEnrollment{Page: setupPage, Reauth: passwordGiven > 0}
+					return ""
+				}
+				// Refused, as it should be: from the start again, since the
+				// page may show a new secret, or none.
+				queue = append([]string{setupPage}, queue...)
+				visited, actions, reread = map[string]bool{}, map[string]int{}, map[string]bool{}
+				if !navigate() {
+					return "the settings page didn't load again after a wrong code"
+				}
+				step = -1 // the wrong code's steps don't count
+				continue
+			}
 			if err := tab.SubmitTOTP(ctx, code, "yawast"); err != nil {
 				return "entering the code failed (" + err.Error() + ")"
 			}
@@ -141,7 +180,10 @@ func enrollTOTP(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *
 			if !after.Code || enrolledWords.MatchString(text) {
 				acct.Form.TOTP = ptr(auth.NewSecret(k.raw))
 				env.HTTP.AddSecrets(k.raw)
-				acct.TOTPEnrollment = &auth.TOTPEnrollment{Page: setupPage}
+				acct.TOTPEnrollment = &auth.TOTPEnrollment{Page: setupPage, Reauth: passwordGiven > 0}
+				if probe != nil {
+					probe.text = text
+				}
 				if tap != nil {
 					acct.TOTPEnrollment.SentTo = sentSecret(tap.Drain(), site, k.key)
 				}
@@ -281,7 +323,7 @@ func ptr[T any](v T) *T { return &v }
 // it, noting what happened; an account whose app didn't take signs in as
 // before.
 func enrollAndCheck(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth.Account, configured string) {
-	if problem := enrollTOTP(ctx, env, pool, acct, configured); problem != "" {
+	if problem := enrollTOTP(ctx, env, pool, acct, configured, nil); problem != "" {
 		env.Note("setting up an authenticator app on " + acct.Name + " failed: " + problem)
 		return
 	}
