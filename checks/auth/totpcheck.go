@@ -42,6 +42,16 @@ const (
 // tests).
 var maxWrongCodes = 30
 
+// The rounds that confirm nothing limits wrong codes (see confirmNoLimit):
+// how many codes one enters at most, how many the site may hold back in a
+// row before the right one is entered, and how many rounds there are where
+// the site said it held some back.
+const (
+	confirmCodes    = 10
+	confirmHeld     = 3
+	confirmHeldRuns = 2
+)
+
 // TOTPChecks tests the second factor of an account the scan registered and
 // set up an authenticator app on (register.totp), signing in again and
 // again in sessions of its own:
@@ -54,7 +64,8 @@ var maxWrongCodes = 30
 //     can a recovery code);
 //   - codes two and five minutes old, or ahead, sign in (a wide window);
 //   - after thirty wrong codes, the right one still signs in (no lockout
-//     or slowing down: six digits can be guessed);
+//     or slowing down: six digits can be guessed), confirmed by more, for
+//     a delay that had just run out (confirmNoLimit);
 //   - the secret is under 128 bits (RFC 4226), was sent to another site
 //     when it was set up (a QR code drawn by a web service), or is shown
 //     again on the settings page afterwards;
@@ -587,35 +598,113 @@ func (t *totpTester) testRecovery(ctx context.Context) {
 	}
 }
 
+// wrongCode signs in with a wrong code. refused says the site refused it at
+// the code prompt; held, that the page said it holds codes back (lockWords).
+func (t *totpTester) wrongCode(ctx context.Context) (refused, held bool, problem string) {
+	var text string
+	_, problem = t.signIn(context.WithValue(ctx, refusalKey{}, &text), func(context.Context) (string, error) { return t.wrong(), nil })
+	return strings.Contains(problem, codeRefused), lockWords.MatchString(text), problem
+}
+
+// confirmNoLimit, after the right code signed in behind many wrong ones,
+// makes sure that wasn't the moment a limit had just run out. A limit may be
+// a delay that grows with each wrong code (WordPress's Two Factor plugin: 2
+// seconds, 4, 8, to 15 minutes), during which every code is refused, the
+// right one too, and that any one try may miss. So it enters wrong codes
+// again, and the right one while a delay would still run:
+//
+//   - where the page says codes are held back (saysHeld: it did so before,
+//     and not at the first wrong code), just after the next code it judges,
+//     whose delay is the longest yet, or after confirmHeld held in a row (a
+//     lock for a fixed time);
+//   - otherwise after confirmCodes of them, by when a growing delay is
+//     longer than the time between two.
+//
+// It returns the right code's refusal ("" when it signed in each time), and
+// how many wrong codes it entered; ok is false when that can't be told.
+func (t *totpTester) confirmNoLimit(ctx context.Context, saysHeld bool) (problem string, entered int, ok bool) {
+	rounds := 1
+	if saysHeld {
+		rounds = confirmHeldRuns
+	}
+	for range rounds {
+		// The right code mustn't have to wait for the next time step: the
+		// delay might run out meanwhile.
+		if waitUnused(ctx, t.key) != nil {
+			return "", entered, false
+		}
+		heldNow := 0
+		for range confirmCodes {
+			refused, held, problem := t.wrongCode(ctx)
+			if problem == "" || ctx.Err() != nil {
+				return "", entered, false
+			}
+			entered++
+			if !refused {
+				break // no code prompt any more
+			}
+			if !saysHeld {
+				continue
+			}
+			if held {
+				if heldNow++; heldNow >= confirmHeld {
+					break
+				}
+			} else if heldNow > 0 {
+				break // judged, after some were held back
+			}
+		}
+		if _, problem = t.signIn(ctx, t.code); problem != "" {
+			return problem, entered, ctx.Err() == nil
+		}
+	}
+	return "", entered, true
+}
+
 // testLockout enters maxWrongCodes wrong codes, then the right one; it
-// reports whether the account is locked out after.
+// reports whether the account is locked out after. The right one signing in
+// is confirmed (confirmNoLimit).
 func (t *totpTester) testLockout(ctx context.Context) bool {
-	wrong := func(context.Context) (string, error) { return t.wrong(), nil }
 	t.room(ctx, maxWrongCodes) // so that what's counted is the site's limit
 	refused := 0
+	always, saysHeld := false, false // the page's words at any wrong code, and at later ones only
 	for range maxWrongCodes {
 		if ctx.Err() != nil {
 			return false
 		}
-		_, problem := t.signIn(ctx, wrong)
+		atPrompt, held, problem := t.wrongCode(ctx)
 		if problem == "" {
 			return false // a wrong code signed in: something else is wrong; not this test's to say
 		}
-		if !strings.Contains(problem, codeRefused) {
+		if !atPrompt {
 			break // no code prompt any more: locked, or slowed down
 		}
+		if refused == 0 {
+			always = held
+		}
+		saysHeld = saysHeld || (held && !always)
 		refused++
 	}
 	// The right code, once (a refusal now is the answer).
 	_, problem := t.signIn(ctx, t.code)
+	stopped := "the site limits them"
 	if problem == "" && refused == maxWrongCodes {
-		t.emit(rule2FANoLockout, "", map[string]string{"wrong_codes": strconv.Itoa(refused),
-			"how": strconv.Itoa(refused) + " wrong codes in a row, then the right one signed in"})
-		return false
+		again, entered, ok := t.confirmNoLimit(ctx, saysHeld)
+		if !ok {
+			return false
+		}
+		if again == "" {
+			t.emit(rule2FANoLockout, "", map[string]string{"wrong_codes": strconv.Itoa(refused + entered),
+				"how": strconv.Itoa(refused) + " wrong codes in a row, then the right one signed in; " + strconv.Itoa(entered) +
+					" more, and it signed in again"})
+			return false
+		}
+		problem = again
+		stopped = "the site limits them for a time (the right code had signed in once that ran out)"
 	}
 	if problem != "" {
 		t.env.Note("after " + strconv.Itoa(refused) + " wrong codes, " + t.acct.Name + " no longer signs in (" + problem +
-			"): the site limits them")
+			"): " + stopped)
 		t.testLimitAddress(ctx, refused)
 		if t.second != nil {
 			t.second.testLimitRace(ctx, refused)

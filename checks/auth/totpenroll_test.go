@@ -81,13 +81,17 @@ type enrollOpts struct {
 	uncheckedOff bool // turning the app off asks for the password, and takes any
 	addressLimit bool // wrong codes are counted by client address, from X-Forwarded-For
 	raceLimit    bool // wrong codes are counted a moment after they're checked
-	oldCodes     bool // old recovery codes work after new ones are made
-	basic        bool // the API takes HTTP Basic with the password alone
-	apiLogin     bool // the API's sign-in gives a token for the password alone
-	earlyToken   bool // the sign-in page's script gets the API's token before the code
-	magic        bool // an emailed link signs in without the code
-	trustAny     bool // a remembered device is remembered for every account
-	trustKept    bool // a remembered device outlives a new password
+	// growingDelay refuses every code for a time after a wrong one, longer
+	// each time (as WordPress's Two Factor): here for the next 1, 3, 7...
+	// codes, so that the tests' seventh is judged. quietDelay doesn't say so.
+	growingDelay, quietDelay bool
+	oldCodes                 bool // old recovery codes work after new ones are made
+	basic                    bool // the API takes HTTP Basic with the password alone
+	apiLogin                 bool // the API's sign-in gives a token for the password alone
+	earlyToken               bool // the sign-in page's script gets the API's token before the code
+	magic                    bool // an emailed link signs in without the code
+	trustAny                 bool // a remembered device is remembered for every account
+	trustKept                bool // a remembered device outlives a new password
 }
 
 type enrollUser struct {
@@ -97,6 +101,7 @@ type enrollUser struct {
 	pending         []byte // shown, not yet confirmed
 	lastStep        int64  // the last step whose code signed in
 	wrong           int    // wrong codes in a row
+	hold            int    // codes still refused unjudged (growingDelay)
 	recovery        map[string]bool
 	devices         map[string]string // remembered devices, and the password they were remembered with
 }
@@ -178,7 +183,11 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 				}
 			}
 		}
-		if !o.noLockout && u.wrong >= 5 {
+		if o.growingDelay && u.hold > 0 {
+			u.hold--
+			return false
+		}
+		if !o.noLockout && !o.growingDelay && u.wrong >= 5 {
 			return false
 		}
 		if used, ok := u.recovery[code]; ok && !o.recoveryLink && (!used || o.reRecovery) {
@@ -200,6 +209,9 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			}
 		}
 		u.wrong++
+		if o.growingDelay {
+			u.hold = 1<<u.wrong - 1
+		}
 		return false
 	}
 	signedIn := func(r *http.Request) (*enrollUser, string) {
@@ -520,7 +532,12 @@ func enrollApp(t *testing.T, box *imapmemserver.User, o enrollOpts) (*httptest.S
 			}
 			signIn(w, c.Value, u)
 		}
+		held := o.growingDelay && !o.quietDelay && u != nil && !ok && u.hold != 1<<u.wrong-1
 		mu.Unlock()
+		if held {
+			page(w, "<p>Too many invalid codes, you can try again in a while.</p>"+codeForm)
+			return
+		}
 		if !ok {
 			page(w, "<p>Wrong code.</p>"+codeForm)
 			return
@@ -917,6 +934,13 @@ func TestMFAFlaws(t *testing.T) {
 		{"turned off before the code", func(o *enrollOpts) { o.earlyChange = true }, []string{"auth.totp.bypass ", "auth.mfa.change-before-code disable"}},
 		{"a password asked for and not checked", func(o *enrollOpts) { o.uncheckedOff, o.noLockout = true, true },
 			[]string{"auth.totp.no-lockout ", "auth.totp.disable-without-reauth "}},
+		// Without recovery codes, whose race leaves the delay running: the
+		// wrong codes start from none, and the right one after them comes
+		// just as a delay has run out.
+		{"a delay that grows", func(o *enrollOpts) { o.growingDelay, o.recovery, o.reset = true, false, false }, nil},
+		{"a delay that grows, unsaid", func(o *enrollOpts) {
+			o.growingDelay, o.quietDelay, o.recovery, o.reset = true, true, false, false
+		}, nil},
 		{"a limit by address", func(o *enrollOpts) { o.addressLimit = true }, []string{"auth.mfa.limit-bypass address"}},
 		{"a limit counted late", func(o *enrollOpts) { o.raceLimit = true }, []string{"auth.mfa.limit-bypass together"}},
 		{"HTTP Basic, an API's sign-in, and an emailed link", func(o *enrollOpts) { o.basic, o.apiLogin, o.magic = true, true, true },

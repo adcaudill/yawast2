@@ -705,6 +705,9 @@ func signInWith(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *au
 			return nil, "entering the one-time code at " + page.String() + " failed (" + err.Error() + ")"
 		}
 		if attempt.CodeAsked {
+			if out, ok := ctx.Value(refusalKey{}).(*string); ok {
+				*out, _ = browser.Evaluate[string](tab, "document.body ? document.body.innerText.slice(0, 4000) : ''")
+			}
 			why := "check the totp secret, and this machine's clock"
 			if source == "email" {
 				why = "the emailed code didn't work"
@@ -1064,6 +1067,10 @@ func withCode(ctx context.Context, f func(context.Context) (string, error)) cont
 // it stands after the password: what the second factor's checks read at
 // the prompt.
 type attemptKey struct{}
+
+// refusalKey carries, in a context, where a sign-in leaves the text of the
+// page that refused its code.
+type refusalKey struct{}
 
 // recoveryKey marks, in a context, a sign-in whose chosen code is a
 // recovery code: the code prompt's link to enter one is pressed first.
