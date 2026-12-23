@@ -104,7 +104,8 @@ type soRun struct {
 	env   *engine.Env
 	store *storing.Store
 	subs  []*soSub
-	strip []string // every value stored, to leave out of comparisons
+	strip []string                  // every value stored, to leave out of comparisons
+	shown map[string]*regexp.Regexp // each marker's value as pages show it (withoutSeeds)
 	// restored says the edit forms were put back (once).
 	restored bool
 }
@@ -442,7 +443,7 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 		if s1[u] == nil || b1[u] == nil || s2[u] == nil || b2[u] == nil {
 			continue
 		}
-		cmp := inject.NewComparer(b1[u], b2[u], r.stripAll()...)
+		cmp := r.comparer(b1[u], b2[u])
 		if !cmp.Same(b1[u], b2[u]) || !r.sameKind(cmp, s1[u], s2[u]) {
 			continue
 		}
@@ -450,9 +451,9 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 			follows = append(follows, u)
 			continue
 		}
-		if !cmp.Same(s1[u], b1[u]) && !onlyScanContent(s1[u], b1[u], r.stripAll()) {
+		if !cmp.Same(s1[u], b1[u]) && !cmp.onlyScanContent(s1[u], b1[u]) {
 			third()
-			if s3[u] != nil && b3[u] != nil && cmp.Same(b3[u], b1[u]) && !cmp.Same(s3[u], b3[u]) && !onlyScanContent(s3[u], b3[u], r.stripAll()) {
+			if s3[u] != nil && b3[u] != nil && cmp.Same(b3[u], b1[u]) && !cmp.Same(s3[u], b3[u]) && !cmp.onlyScanContent(s3[u], b3[u]) {
 				follows = append(follows, u)
 			}
 		}
@@ -475,8 +476,8 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 			got := fetch(follows[:1])
 			u := follows[0]
 			if ex := got[u]; ex != nil {
-				cmp := inject.NewComparer(b1[u], b2[u], r.stripAll()...)
-				if newError(ex, b1[u]) || !cmp.Same(ex, b1[u]) {
+				cmp := r.comparer(b1[u], b2[u])
+				if newError(ex, b1[u]) || (!cmp.Same(ex, b1[u]) && !cmp.onlyScanContent(ex, b1[u])) {
 					culprits = append(culprits, sd)
 				}
 			}
@@ -521,13 +522,13 @@ func (r *soRun) differs(seeded, bal, base *httpx.Exchange) bool {
 	if base == nil {
 		return false
 	}
-	cmp := inject.NewComparer(base, bal, r.stripAll()...)
+	cmp := r.comparer(base, bal)
 	return cmp.Same(base, bal) && !cmp.Same(seeded, bal)
 }
 
 // sameKind reports whether two responses with the seed stored agree: the
 // same error, or the same page.
-func (r *soRun) sameKind(cmp *inject.Comparer, a, b *httpx.Exchange) bool {
+func (r *soRun) sameKind(cmp soComparer, a, b *httpx.Exchange) bool {
 	ha, hb := match(a.Body), match(b.Body)
 	if (ha == nil) != (hb == nil) {
 		return false
@@ -536,6 +537,61 @@ func (r *soRun) sameKind(cmp *inject.Comparer, a, b *httpx.Exchange) bool {
 		return ha.dbms == hb.dbms && a.Response.StatusCode == b.Response.StatusCode
 	}
 	return cmp.Same(a, b)
+}
+
+// soComparer compares pages without the values the check stored in them,
+// however the page writes those.
+type soComparer struct {
+	r   *soRun
+	cmp *inject.Comparer
+}
+
+func (r *soRun) comparer(a, b *httpx.Exchange) soComparer {
+	return soComparer{r, inject.NewComparer(r.withoutSeeds(a), r.withoutSeeds(b), r.stripAll()...)}
+}
+
+// Same is inject.Comparer's.
+func (c soComparer) Same(a, b *httpx.Exchange) bool {
+	return c.cmp.Same(c.r.withoutSeeds(a), c.r.withoutSeeds(b))
+}
+
+func (c soComparer) onlyScanContent(a, b *httpx.Exchange) bool {
+	return onlyScanContent(c.r.withoutSeeds(a), c.r.withoutSeeds(b), c.r.stripAll())
+}
+
+// withoutSeeds is ex with each stored value cut to its marker, whatever
+// the page made of the quotes in it: curly ones (WordPress shows a single
+// quote as \u2019, but two as one \u201d, so the doubled value isn't the
+// seed with more of the same), escaped, or dropped. Left in, the page
+// would differ with the quotes doubled without any SQL.
+func (r *soRun) withoutSeeds(ex *httpx.Exchange) *httpx.Exchange {
+	body := inject.PlainEntities(string(ex.Body))
+	for _, ss := range r.subs {
+		for _, sd := range ss.seeds {
+			if !strings.Contains(body, sd.marker) {
+				continue
+			}
+			re := r.shown[sd.marker]
+			if re == nil {
+				re = shownSeed(sd.marker)
+				if r.shown == nil {
+					r.shown = map[string]*regexp.Regexp{}
+				}
+				r.shown[sd.marker] = re
+			}
+			body = re.ReplaceAllLiteralString(body, sd.marker)
+		}
+	}
+	out := *ex
+	out.Body = []byte(body)
+	return &out
+}
+
+// shownSeed matches a marker repeated with only quotes between, as pages
+// write them: themselves, entities (&#8217; &rsquo; &amp;#39;), escapes
+// (\' \u0027 %27), curly, or nothing.
+func shownSeed(marker string) *regexp.Regexp {
+	return regexp.MustCompile(marker + `(?:(?:['"\\\x60\x{00B4}\x{2018}-\x{201F}\x{2032}\x{2033}]|&(?:amp;)*(?:#\w{2,6}|[a-z]{4,5});|\\u[0-9a-fA-F]{4}|%(?:25)*2[27]){0,8}` + marker + `)+`)
 }
 
 // stripAll is every value stored, in its JSON-escaped form too.

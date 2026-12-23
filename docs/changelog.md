@@ -119,7 +119,7 @@ The generic checks now find many more real-world flaws on their own, without a p
 * `inject.ldap` confirms a condition six more times, in random order: a page that shows what another check last sent it could answer the first ones by chance.
 * `auth.activation.reusable` needs the link to work a third time: on a slow site, the second use could be the first to go through.
 * Access control: links that differ only in paging or sorting, links the reader's own pages show, and members' public profiles.
-* Injection: a redirect to the URL given (SSRF); values echoed twice encoded, or escaped as Rails escapes them; page lists of the scan's own records, relative times, and counts (second-order SQL injection, which also confirms a third time).
+* Injection: a redirect to the URL given (SSRF); values echoed twice encoded, or escaped as Rails escapes them; page lists of the scan's own records, relative times, and counts (second-order SQL injection, which also confirms a third time); stored text whose quotes a page makes curly, and email addresses scrambled differently at each load (WordPress), which also hid real second-order SQL injection.
 * Sessions and cookies: a pass-through page after signing in; CSRF cookies taken for sessions; short marker cookies.
 * Content: password policy settings and post passwords taken for passwords shown; example values and SVG path data taken for internal addresses; placeholders taken for detailed errors; Laravel's long redirect URLs taken for pages; scripts taken for personal pages; GET forms with an anti-forgery token taken for forgeable state changes.
 * Password changes: an administrator's add-user and edit-user forms.
