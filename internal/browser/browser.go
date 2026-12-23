@@ -200,6 +200,9 @@ type Tab struct {
 	scope    func(host string) bool // nil: every host
 	inflight map[network.RequestID]bool
 	last     time.Time // last network activity
+	// sending are the requests in flight that send something (not a GET),
+	// and when each began.
+	sending  map[network.RequestID]time.Time
 	requests []Request
 	// loaded are the files the pages loaded by GET in scope: frames'
 	// documents, scripts, and stylesheets (Loaded).
@@ -254,7 +257,7 @@ func (p *Pool) newTab(ctx context.Context, onEvent func(any), isolated bool, opt
 		return nil, err
 	}
 	tctx, cancel := chromedp.NewContext(p.browserCtx, opts...)
-	t := &Tab{ctx: tctx, cancel: cancel, pool: p, inflight: map[network.RequestID]bool{}, isolated: isolated}
+	t := &Tab{ctx: tctx, cancel: cancel, pool: p, inflight: map[network.RequestID]bool{}, sending: map[network.RequestID]time.Time{}, isolated: isolated}
 	stop := context.AfterFunc(ctx, cancel)
 	t.cancel = func() { stop(); cancel() }
 	// The first command creates the tab's target, which lives as long as
@@ -330,6 +333,12 @@ func (t *Tab) observe(ev any) {
 			return
 		}
 		t.inflight[e.RequestID] = true
+		// A redirect keeps the request's ID: its GET is no longer sending.
+		if m := e.Request.Method; m == "GET" || m == "HEAD" || m == "OPTIONS" {
+			delete(t.sending, e.RequestID)
+		} else {
+			t.sending[e.RequestID] = time.Now()
+		}
 		t.last = time.Now()
 		switch e.Type {
 		case "Script", "Stylesheet", "Document":
@@ -403,11 +412,13 @@ func (t *Tab) observe(ev any) {
 			}
 		}
 	case *network.EventLoadingFinished:
+		delete(t.sending, e.RequestID)
 		if t.inflight[e.RequestID] {
 			delete(t.inflight, e.RequestID)
 			t.last = time.Now()
 		}
 	case *network.EventLoadingFailed:
+		delete(t.sending, e.RequestID)
 		if t.inflight[e.RequestID] {
 			delete(t.inflight, e.RequestID)
 			t.last = time.Now()
@@ -458,6 +469,38 @@ func (t *Tab) Settle(ctx context.Context) {
 			return
 		}
 		time.Sleep(100 * time.Millisecond)
+	}
+}
+
+// MaxAnswer bounds the wait for a form's answer (settleAnswer).
+var MaxAnswer = 15 * time.Second
+
+// settleAnswer settles after a form is submitted (since then), however
+// long the site takes to answer it, up to MaxAnswer: Settle gives up on a
+// request open longer than LongRequest, and a form still shown while the
+// site is busy would pass for a refusal. A page that has moved on isn't
+// waited for.
+func (t *Tab) settleAnswer(ctx context.Context, since time.Time) {
+	from, _ := Evaluate[string](t, "location.href")
+	t.Settle(ctx)
+	waited := false
+	for deadline := since.Add(MaxAnswer); time.Now().Before(deadline) && ctx.Err() == nil; time.Sleep(100 * time.Millisecond) {
+		t.mu.Lock()
+		busy := false
+		for _, began := range t.sending {
+			busy = busy || !began.Before(since)
+		}
+		t.mu.Unlock()
+		if !busy {
+			break
+		}
+		if now, err := Evaluate[string](t, "location.href"); err == nil && now != from {
+			break
+		}
+		waited = true
+	}
+	if waited {
+		t.Settle(ctx) // what the page does with it
 	}
 }
 

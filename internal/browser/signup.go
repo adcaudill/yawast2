@@ -8,16 +8,19 @@ import (
 	"time"
 
 	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
 )
 
 // SignupField is a sign-up form's input, and what it asks for.
 type SignupField struct {
 	Index    int      `json:"i"`
-	Role     string   `json:"role"` // email, email2, username, password, first, last, name, text, terms, select, radio, date, tel, number, url
+	Role     string   `json:"role"` // email, email2, username, password, first, last, name, text, terms, select, radio, date, tel, number, url; on an invitation form, sendmail
 	Name     string   `json:"name"`
+	Label    string   `json:"label,omitempty"` // on an invitation form
 	Required bool     `json:"required"`
 	Options  []string `json:"options,omitempty"` // a select's values
 	Value    string   `json:"value,omitempty"`   // a select's value as the page set it
+	Chip     bool     `json:"chip,omitempty"`    // an input that takes several values, each ended by Enter
 }
 
 // PasswordRules are what a sign-up form says of its password: its input's
@@ -41,6 +44,20 @@ type SignupForm struct {
 	Passwordless bool   `json:"passwordless"`
 	TermsOnly    bool   `json:"terms_only"`
 	Action       string `json:"action"`
+	// Roles is an invitation form's choice of role, and how it's made:
+	// "select", "radio", "checkbox", or "combobox" (a custom control, whose
+	// one role here is the current one; see OpenRoles).
+	Roles       []RoleOption `json:"roles,omitempty"`
+	RoleControl string       `json:"role_control,omitempty"`
+	// Admin is an administrator's role the invitation form shows as its
+	// current choice, "" for none.
+	Admin string `json:"admin,omitempty"`
+}
+
+// RoleOption is a role an invitation form offers.
+type RoleOption struct {
+	Label  string `json:"label"`
+	Chosen bool   `json:"chosen"`
 }
 
 // Has reports whether the form has a field of role.
@@ -63,7 +80,11 @@ func (f SignupForm) Has(role string) bool {
 // Each input gets a role from its type, name, label, placeholder, and
 // autocomplete. A CAPTCHA on the page is reported: the scan can't solve
 // one.
-const findSignupJS = `(() => {
+//
+// mode is "signup", or "accept" for the page an invitation's link opens:
+// there a form with a new password needs no address (the site knows it),
+// nor words that say it signs up.
+const findSignupJS = `((mode) => {
   const vis = e => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   // A honeypot: an input a person can't see or reach (hidden from
   // assistive tech, out of the tab order, a pixel wide, off the page, or
@@ -151,10 +172,11 @@ const findSignupJS = `(() => {
     const pws = inputs.filter(e => e.type === 'password' && vis(e));
     const email = inputs.find(e => e.type === 'email' || /e-?mail/.test(hintOf(e)) && ['text', 'email', ''].includes(e.type));
     const user = inputs.find(e => ['text', ''].includes(e.type) && /user|login|handle|nick/.test(hintOf(e)));
-    if (!pws.length || !(email || user)) continue;
+    if (!pws.length || !(email || user || mode === 'accept')) continue;
     const btns = Array.from(f.querySelectorAll('button, input[type=submit]')).filter(vis);
     const s = says(f, btns);
-    if (!(pws.length >= 2 || pws.some(p => (p.getAttribute('autocomplete') || '') === 'new-password') || words.test(s))) continue;
+    if (mode === 'accept' && pws.length < 2 && /(^|\/)(log|sign)[-_]?in\/?$/i.test(location.pathname)) continue; // the sign-in page
+    if (!(mode === 'accept' || pws.length >= 2 || pws.some(p => (p.getAttribute('autocomplete') || '') === 'new-password') || words.test(s))) continue;
     // One password and a button that signs in (and doesn't say it signs
     // up) is a sign-in form, whatever the page's title says.
     const bt = btns.map(btnText).join(' ');
@@ -181,11 +203,13 @@ const findSignupJS = `(() => {
     if (boxes.length && !typed.length && f !== document.body) return result(f, inputs, 'terms');
   }
   return JSON.stringify({found: false, captcha: captcha});
-})()`
+})`
 
 // FindSignup looks for a sign-up form (or a step of one) on the page.
-func (t *Tab) FindSignup() (SignupForm, error) {
-	raw, err := Evaluate[string](t, findSignupJS)
+func (t *Tab) FindSignup() (SignupForm, error) { return t.findForm(findSignupJS + `('signup')`) }
+
+func (t *Tab) findForm(js string) (SignupForm, error) {
+	raw, err := Evaluate[string](t, js)
 	if err != nil {
 		return SignupForm{}, err
 	}
@@ -215,7 +239,12 @@ var ErrNoSignup = errors.New("browser: no sign-up form on the page")
 // waits for the page to settle. value is given each field and returns ""
 // to leave it alone.
 func (t *Tab) SubmitSignup(ctx context.Context, value func(SignupField) string) (*LoginAttempt, error) {
-	f, err := t.FindSignup()
+	return t.submitForm(ctx, t.FindSignup, value)
+}
+
+// submitForm is SubmitSignup, for the form find marks.
+func (t *Tab) submitForm(ctx context.Context, find func() (SignupForm, error), value func(SignupField) string) (*LoginAttempt, error) {
+	f, err := find()
 	if err != nil {
 		return nil, err
 	}
@@ -235,7 +264,7 @@ func (t *Tab) SubmitSignup(ctx context.Context, value func(SignupField) string) 
 		sel := fmt.Sprintf(`[data-yawast-su="%d"]`, field.Index)
 		js, _ := json.Marshal(v)
 		switch field.Role {
-		case "terms":
+		case "terms", "sendmail":
 			if _, err := Evaluate[bool](t, `(() => { const e = document.querySelector('`+sel+`'); if (e && !e.checked) e.click(); return true; })()`); err != nil {
 				return nil, err
 			}
@@ -268,10 +297,27 @@ func (t *Tab) SubmitSignup(ctx context.Context, value func(SignupField) string) 
 		if err != nil {
 			return nil, fmt.Errorf("browser: filling %s: %w", field.Name, err)
 		}
+		if field.Chip {
+			// An input that takes several addresses holds each one once
+			// Enter is pressed (Mattermost's, Metabase's), or its suggestion,
+			// which may come from the server, is taken.
+			for deadline := time.Now().Add(2500 * time.Millisecond); time.Now().Before(deadline) && ctx.Err() == nil; {
+				if ok, _ := Evaluate[bool](t, `((v) => Array.from(document.querySelectorAll('[role=option], [id*=option]')).some(e => (e.textContent || '').includes(v)))(`+string(js)+`)`); ok {
+					break
+				}
+				time.Sleep(200 * time.Millisecond)
+			}
+			tctx, cancel := context.WithTimeout(t.ctx, 5*time.Second)
+			_ = chromedp.Do(tctx, chromedp.KeyEvent(kb.Enter))
+			cancel()
+			time.Sleep(500 * time.Millisecond)
+		}
 	}
+	t.waitEnabled(ctx, "susubmit", 3*time.Second)
+	submitted := time.Now()
 	t.mu.Lock()
 	t.captureDocuments = true
-	t.last = time.Now()
+	t.last = submitted
 	t.mu.Unlock()
 	defer func() { t.mu.Lock(); t.captureDocuments = false; t.mu.Unlock() }()
 	if t.pool.cfg.Account != nil {
@@ -287,7 +333,7 @@ func (t *Tab) SubmitSignup(ctx context.Context, value func(SignupField) string) 
 	t.mu.Lock()
 	t.last = time.Now()
 	t.mu.Unlock()
-	t.Settle(ctx)
+	t.settleAnswer(ctx, submitted)
 	a := &LoginAttempt{Requests: t.Requests(), Steps: 1, Filled: []string{first}}
 	t.observeEnd(a)
 	return a, nil

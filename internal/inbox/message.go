@@ -207,7 +207,7 @@ func (m *Message) Code() string {
 var (
 	hrefRe    = regexp.MustCompile(`(?i)href\s*=\s*["']([^"']+)["']`)
 	urlRe     = regexp.MustCompile(`https?://[^\s<>"'\)\]]+`)
-	linkWords = regexp.MustCompile(`(?i)verif|confirm|activat|magic|sign[-_ ]?in|log[-_ ]?in|auth|token|reset|validate|invite|session`)
+	linkWords = regexp.MustCompile(`(?i)verif|confirm|activat|magic|sign[-_ ]?in|log[-_ ]?in|auth|token|reset|validate|invit|session`)
 	notLinks  = regexp.MustCompile(`(?i)unsubscribe|optout|opt-out|privacy|terms|preferences|\.(png|jpe?g|gif|svg|css|js|ico)(\?|$)`)
 )
 

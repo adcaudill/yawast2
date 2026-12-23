@@ -157,6 +157,25 @@ with `SubmitPassword` if an activation page asks again. A sign-in with
 `signInAccount(signInApart)`, by email then by username, decides whether
 the account is kept. `Config.Add` appends the kept accounts.
 
+Invitation (done): `register.invite` (`auth.Invite`: `by`, `url`, `role`)
+has `registerOne` call `inviteOne` (`checks/auth/invite.go`) instead of
+signing up. `Config.Inviter` picks who invites, only among the scan's
+chosen accounts, so `--account` and the MCP server's limits hold. One
+invitation is sent at a time (`inviting`, kept in the scan's KB with the
+form's page once found); each is then taken up in the account's own tab.
+`open` looks for the form from the page signing in led to
+(`browser.InviteControls`, `UserAdminLinks`), then its menus, then
+`invitePaths` and `userListPaths`, at most `maxInvitePages` pages; a page
+whose form brought no invitation is set aside (`bad`). `findInviteJS`
+classifies the form's fields and reads its roles from selects, radios, and
+custom controls. `SignupForm.Admin` is an administrator's role any control
+shows as the current choice: while it's set and `role` isn't, nothing is
+sent. A form that fails or comes back blank is sent again with the same
+address, so no second account is left. `passOn` waits for the email, or
+reads a link or password shown to the inviter; `signup.accept` and
+`replaceGiven` take it up. The account is kept only if it signs in.
+Shared links aren't judged as tokens. Lab: `test/labs/invite`.
+
 `signup.fill` loops over the form and the steps after it (at most
 `maxSignupSteps`). When the same form shape comes back after submitting,
 the site refused it, and the page's text says why: a password (the next of

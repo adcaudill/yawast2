@@ -1,0 +1,109 @@
+# Apps whose accounts are made by invitation: none has sign-up open. Their
+# mail goes to Mailpit, whose POP3 mailbox reads every message (so
+# plus-addresses reach it). See README.md.
+name: invite
+services:
+  mail:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_POP3_AUTH: "scan:Scan-mail-12345"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+      MP_MAX_MESSAGES: "5000"
+    ports:
+      - "127.0.0.1:8027:8025"   # web
+      - "127.0.0.1:1111:1110"   # POP3
+
+  ghost:
+    image: ghost:5.80.0
+    environment:
+      NODE_ENV: development # SQLite
+      url: http://127.0.0.1:9041
+      database__client: sqlite3
+      database__connection__filename: /var/lib/ghost/content/data/ghost.db
+      mail__transport: SMTP
+      mail__from: ghost@lab.test
+      mail__options__host: mail
+      mail__options__port: "1025"
+      mail__options__secure: "false"
+    ports: ["127.0.0.1:9041:2368"]
+
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SERVER_ROOT_URL: http://127.0.0.1:9042/
+      GF_SECURITY_ADMIN_USER: siteadmin
+      GF_SECURITY_ADMIN_PASSWORD: Siteadmin-pass-12345
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SMTP_ENABLED: "true"
+      GF_SMTP_HOST: mail:1025
+      GF_SMTP_FROM_ADDRESS: grafana@lab.test
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    ports: ["127.0.0.1:9042:3000"]
+
+  metabase:
+    image: metabase/metabase:v0.62.9
+    environment:
+      MB_SITE_URL: http://127.0.0.1:9043
+      MB_ANON_TRACKING_ENABLED: "false"
+      MB_CHECK_FOR_UPDATES: "false"
+      # Empty: Metabase then shows the inviter a temporary password.
+      MB_EMAIL_SMTP_HOST: ${METABASE_SMTP_HOST-mail}
+      MB_EMAIL_SMTP_PORT: "1025"
+      MB_EMAIL_FROM_ADDRESS: metabase@lab.test
+    ports: ["127.0.0.1:9043:3000"]
+
+  directus:
+    image: directus/directus:10.8.3
+    environment:
+      KEY: lab-only-key-0b8f0c4e
+      SECRET: lab-only-secret-6d2a91f3
+      DB_CLIENT: sqlite3
+      DB_FILENAME: /directus/database/data.db
+      ADMIN_EMAIL: siteadmin@example.com # it refuses .test
+      ADMIN_PASSWORD: Siteadmin-pass-12345
+      PUBLIC_URL: http://127.0.0.1:9044
+      TELEMETRY: "false"
+      EMAIL_TRANSPORT: smtp
+      EMAIL_FROM: directus@lab.test
+      EMAIL_SMTP_HOST: mail
+      EMAIL_SMTP_PORT: "1025"
+      EMAIL_SMTP_IGNORE_TLS: "true"
+    volumes: ["directus:/directus/database"]
+    ports: ["127.0.0.1:9044:8055"]
+
+  n8n:
+    image: vulhub/n8n:1.65.0
+    environment:
+      N8N_HOST: 127.0.0.1
+      N8N_EDITOR_BASE_URL: http://127.0.0.1:9045
+      N8N_SECURE_COOKIE: "false"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_EMAIL_MODE: smtp
+      N8N_SMTP_HOST: mail
+      N8N_SMTP_PORT: "1025"
+      N8N_SMTP_SSL: "false"
+      N8N_SMTP_STARTTLS: "false"
+      N8N_SMTP_SENDER: n8n@lab.test
+    ports: ["127.0.0.1:9045:5678"]
+
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:v1.12.0
+    environment:
+      BASE_URL: http://127.0.0.1:9046
+      ALLOW_SIGNUP: "false"
+      DB_ENGINE: sqlite
+      TZ: UTC
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_FROM_EMAIL: mealie@lab.test
+      SMTP_AUTH_STRATEGY: NONE
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+    ports: ["127.0.0.1:9046:9000"]
+
+volumes:
+  directus:

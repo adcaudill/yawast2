@@ -6,6 +6,8 @@ import (
 	"net/mail"
 	"strings"
 	"time"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // Inbox is a mailbox the scan reads the target's email in: codes it sends
@@ -162,6 +164,85 @@ type Register struct {
 	TOTP bool `yaml:"totp,omitempty" json:"totp,omitempty"`
 	// TOTPURL is the page that sets one up (default: found).
 	TOTPURL string `yaml:"totp_url,omitempty" json:"totp_url,omitempty"`
+	// Invite makes the accounts by invitation, on a site without sign-up
+	// of its own.
+	Invite *Invite `yaml:"invite,omitempty" json:"invite,omitempty"`
+}
+
+// Invite has an account given to the scan (an administrator's, or any
+// user's who may) invite the accounts Register makes: through the site's
+// own form that invites or adds a user. Each invitation is then taken up:
+// the link the site emails (or shows) followed and a password set, or the
+// password it was given signed in with.
+//
+//	register:
+//	  invite: true              # by the account with role: admin
+//	  invite:
+//	    by: carol               # the account that invites
+//	    url: /settings/members  # the page that invites (default: found)
+//	    role: Viewer            # the role to give (default: an ordinary one)
+type Invite struct {
+	By   string `yaml:"by,omitempty" json:"by,omitempty"`
+	URL  string `yaml:"url,omitempty" json:"url,omitempty"`
+	Role string `yaml:"role,omitempty" json:"role,omitempty"`
+	off  bool   // invite: false
+}
+
+// UnmarshalYAML reads invite: true (or false), or its settings, strictly:
+// a node's own decoding doesn't refuse unknown keys.
+func (v *Invite) UnmarshalYAML(n *yaml.Node) error {
+	if n.Kind == yaml.ScalarNode {
+		var on bool
+		if err := n.Decode(&on); err != nil {
+			return errors.New("invite: is true, or has by, url, and role")
+		}
+		v.off = !on
+		return nil
+	}
+	if n.Kind == yaml.MappingNode {
+		for i := 0; i < len(n.Content); i += 2 {
+			switch k := n.Content[i].Value; k {
+			case "by", "url", "role":
+			default:
+				return fmt.Errorf("invite: unknown key %q (it has by, url, and role)", k)
+			}
+		}
+	}
+	type plain Invite
+	return n.Decode((*plain)(v))
+}
+
+// Inviter returns the account that invites the ones the scan registers:
+// the one register.invite names; or the first administrator given; or the
+// only account given. An error says why there's none.
+func (c *Config) Inviter() (*Account, error) {
+	if c == nil || c.Register == nil || c.Register.Invite == nil {
+		return nil, errors.New("no invitations are set up")
+	}
+	if by := c.Register.Invite.By; by != "" {
+		switch a := c.Find(by); {
+		case a == nil:
+			return nil, fmt.Errorf("%q isn't one of the scan's accounts", by)
+		case !a.Browser():
+			return nil, fmt.Errorf("%s doesn't sign in through the browser, which inviting needs", by)
+		default:
+			return a, nil
+		}
+	}
+	var given []*Account
+	for _, a := range c.Accounts {
+		if a == nil || a.Registered || !a.Browser() {
+			continue
+		}
+		if a.RoleName() == RoleAdmin {
+			return a, nil
+		}
+		given = append(given, a)
+	}
+	if len(given) == 1 {
+		return given[0], nil
+	}
+	return nil, errors.New("name the account that invites (by), or give one role: admin; it must sign in through the browser")
 }
 
 // MaxRegister bounds the accounts a scan makes.

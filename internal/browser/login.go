@@ -244,7 +244,8 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 	}
 	cookiesBefore, _ := Evaluate[string](t, "document.cookie")
 	t.mu.Lock()
-	t.last = time.Now() // the submission's requests start after this: wait at least QuietTime
+	submitted := time.Now()
+	t.last = submitted // the submission's requests start after this: wait at least QuietTime
 	t.mu.Unlock()
 	if err := chromedp.Do(t.ctx, steps...); err != nil {
 		return nil, err
@@ -252,7 +253,7 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 	t.mu.Lock()
 	t.last = time.Now()
 	t.mu.Unlock()
-	t.Settle(ctx)
+	t.settleAnswer(ctx, submitted)
 	sent := t.Requests()
 	// Nothing sent and still here: the click landed on something over the
 	// button (a welcome dialog, a cookie banner: Juice Shop shows both).
@@ -263,7 +264,7 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 			t.mu.Lock()
 			t.last = time.Now()
 			t.mu.Unlock()
-			t.Settle(ctx)
+			t.settleAnswer(ctx, submitted)
 			sent = t.Requests()
 		}
 	}
@@ -284,7 +285,8 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 				steps = append(steps, chromedp.SendKeys(chromedp.CSS(`[data-yawast=pass]`), "\r"))
 			}
 			t.mu.Lock()
-			t.last = time.Now()
+			submitted = time.Now()
+			t.last = submitted
 			t.mu.Unlock()
 			if err := chromedp.Do(t.ctx, steps...); err != nil {
 				return nil, err
@@ -292,7 +294,7 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 			t.mu.Lock()
 			t.last = time.Now()
 			t.mu.Unlock()
-			t.Settle(ctx)
+			t.settleAnswer(ctx, submitted)
 			a.Requests = append(a.Requests, t.Requests()...)
 			a.PasswordSent, a.Steps = true, 2
 		}

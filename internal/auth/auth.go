@@ -716,6 +716,14 @@ func (c *Config) Validate() error {
 		case r.Count < 0 || r.Count > MaxRegister:
 			errs = append(errs, fmt.Errorf("register: count is 1 to %d", MaxRegister))
 		}
+		if r.Invite != nil && r.Invite.off {
+			r.Invite = nil
+		}
+		if r.Invite != nil {
+			if _, err := c.Inviter(); err != nil {
+				errs = append(errs, fmt.Errorf("register: invite: %w", err))
+			}
+		}
 	}
 	for i, a := range c.Accounts {
 		if a == nil {
