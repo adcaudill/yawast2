@@ -35,6 +35,10 @@ on:
       - go.sum
       - 'cmd/**'
       - 'internal/**'
+      # The update-versions workflow tests this file itself, and merges its
+      # pull request at once: CI's run, held for approval as a bot's are,
+      # would be left with no branch, and fail.
+      - '!internal/versions/software.json'
       - 'checks/**'
       - 'pkg/**'
       - 'scripts/**'
