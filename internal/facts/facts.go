@@ -336,12 +336,42 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 }
 
 // Records' own paths: a position where five or more paths with the same
-// prefix differ (/books/<slug>, each book's) holds a record's name, and
-// the same input under each record is one route's, tested on a few.
+// prefix differ by what names a record (/books/12, /books/book-12) holds a
+// record's name, and the same input under each record is one route's,
+// tested on a few. Words alone are pages of their own, however many there
+// are and though they share an input (/api/users?q=, /api/orders?q=): each
+// has its own code. Words joined by hyphens may be either (/posts/my-trip,
+// /reports/sales-summary), and are records from twenty.
 const (
 	recordChildren = 5
+	slugChildren   = 20
 	perRouteKept   = 3
 )
+
+// recordName is a path segment that names a record: it holds a digit (an ID,
+// a date, a numbered slug), or a marker of the scan's own records.
+// recordSlug is one that may: words joined together. pageFile is a file
+// that runs, a page whatever its name.
+var (
+	recordName = regexp.MustCompile(`\d|yw[a-z]{6,}`)
+	recordSlug = regexp.MustCompile(`[-_+]|%20`)
+	pageFile   = regexp.MustCompile(`(?i)\.(?:php\d?|aspx?|ashx|asmx|jspx?|jsf|do|action|cgi|pl|py|rb|cfm|html?|json|xml)$`)
+	apiVersion = regexp.MustCompile(`(?i)^v\d+(?:\.\d+)*$`)
+)
+
+// recordKind is how a path segment reads: 2 a record's name, 1 perhaps
+// one, 0 a page's.
+func recordKind(seg string) int {
+	switch {
+	case pageFile.MatchString(seg), apiVersion.MatchString(seg):
+		return 0
+	case recordName.MatchString(seg):
+		return 2
+	case recordSlug.MatchString(seg):
+		return 1
+	}
+	return 0
+}
 
 // perRoute keeps, of the points on records' own paths, perRouteKept a
 // route: a wiki of fifty books (BookStack's, a scan's own among them) has
@@ -366,18 +396,29 @@ func perRoute(pts []inject.Point) []inject.Point {
 	// chapters of every book are children of /books/{}/chapter. The first
 	// segment stays: the site's sections aren't records.
 	for i := 2; i < maxLen; i++ {
-		children := map[string]map[string]bool{}
+		children := map[string]map[string]bool{} // what may name records
+		ids := map[string]map[string]bool{}      // what does
 		for _, ep := range paths {
-			if g := gen[ep]; len(g) > i && g[i] != "" {
-				k := strings.Join(g[:i], "/")
-				if children[k] == nil {
-					children[k] = map[string]bool{}
-				}
-				children[k][g[i]] = true
+			g := gen[ep]
+			if len(g) <= i || recordKind(g[i]) == 0 {
+				continue
+			}
+			k := strings.Join(g[:i], "/")
+			if children[k] == nil {
+				children[k], ids[k] = map[string]bool{}, map[string]bool{}
+			}
+			children[k][g[i]] = true
+			if recordKind(g[i]) == 2 {
+				ids[k][g[i]] = true
 			}
 		}
 		for _, ep := range paths {
-			if g := gen[ep]; len(g) > i && g[i] != "" && len(children[strings.Join(g[:i], "/")]) >= recordChildren {
+			g := gen[ep]
+			if len(g) <= i {
+				continue
+			}
+			kind, k := recordKind(g[i]), strings.Join(g[:i], "/")
+			if (kind == 2 && len(ids[k]) >= recordChildren) || (kind > 0 && len(children[k]) >= slugChildren) {
 				g[i] = "{}"
 			}
 		}
