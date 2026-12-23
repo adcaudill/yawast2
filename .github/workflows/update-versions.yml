@@ -6,8 +6,8 @@ name: update-versions
 # on main is never a week old, even when one run fails.
 #
 # A new version or the end of a line is merged at once: the job runs the
-# tests that read the data first, as pull requests created with GITHUB_TOKEN
-# don't start CI. A change a release doesn't explain, or a failed test,
+# tests that read the data first, and ci.yml leaves pull requests that change
+# only the data alone. A change a release doesn't explain, or a failed test,
 # leaves the pull request open for review, and fails the run. So does a
 # source that didn't answer; the others' changes are merged all the same.
 #
@@ -55,6 +55,7 @@ jobs:
             Automated update of `internal/versions/software.json` from the sources in `sources.yaml`. [The run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) lists what changed, and anything that needs review.
 
             It's merged by itself unless it needs review or a test failed.
+            To run all of CI on it: Actions → ci → Run workflow, on `auto/update-versions`.
           add-paths: internal/versions/software.json
       - name: Merge
         if: steps.pr.outputs.pull-request-number != '' && steps.pr.outputs.pull-request-operation != 'closed' && steps.update.outputs.review == 'false' && steps.test.outcome == 'success'
