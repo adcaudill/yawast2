@@ -175,6 +175,15 @@ func (PasswordReset) Run(ctx context.Context, env *engine.Env) error {
 	}
 	r.testPoisoning(ctx)
 	r.testOtherAddress(ctx)
+	if r.useLater {
+		env.AwaitLast(ctx)
+		r.mu.Lock()
+		r.waited, r.retries = 0, 0
+		r.mu.Unlock()
+		if r.testUse(ctx) {
+			r.testRace(ctx)
+		}
+	}
 	if acct.Registered && acct.Form != nil {
 		r.testRateLimit(ctx)
 	}
@@ -220,6 +229,8 @@ type resetter struct {
 	page  *url.URL
 	field string // the reset form's input
 	again func() // the race of one link's uses, to try again last
+	// useLater: a link couldn't be had to use beside the other checks.
+	useLater bool
 	// via is the page the form was reached from: its link (followed again
 	// for a fresh one, when the form's own address is bound to the
 	// session that found it: Keycloak's), or, with viaClick, its control
@@ -1056,6 +1067,13 @@ func (r *resetter) testUse(ctx context.Context) bool {
 	}
 	older, problem := r.request(ctx, nil, nil, r.in.Timeout())
 	if problem != "" || older.link == "" {
+		if problem != "" && !r.env.Last() {
+			// Other checks ask for this page too, and a limit counts
+			// theirs (BookStack's, by address).
+			r.useLater = true
+			r.env.Log.Debug("reset links are used when the other checks are done", "problem", problem)
+			return false
+		}
 		r.env.Note("password reset links not used: " + firstNonEmpty(problem, "the reset email had no link"))
 		return false
 	}

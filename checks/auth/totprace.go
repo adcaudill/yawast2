@@ -144,22 +144,32 @@ func (t *totpTester) testCodeRace(ctx context.Context) {
 
 // testRecoveryRace enters one recovery code in several sessions at once,
 // where a recovery code used once is refused after: more than one session
-// signed in is the code used more than once (auth.totp.recovery-race). It
-// spends a recovery code.
+// signed in is the code used more than once (auth.totp.recovery-race). A
+// server with few processes free may still take them in turn, so it tries
+// up to recoveryRaceTries times, and spends a recovery code each.
 func (t *totpTester) testRecoveryRace(ctx context.Context) {
-	if t.o == nil || t.recoveryReused || len(t.acct.Recovery) == 0 {
+	if t.o == nil || t.recoveryReused {
 		return
 	}
-	t.room(ctx, 3)
-	code := t.acct.Recovery[len(t.acct.Recovery)-1]
-	t.acct.Recovery = t.acct.Recovery[:len(t.acct.Recovery)-1]
-	in, sent := t.raceCode(ctx, code, true)
-	t.refused.Add(int64(sent - in))
-	if in < 2 {
+	for try := range recoveryRaceTries {
+		if len(t.acct.Recovery) == 0 || (try > 0 && len(t.acct.Recovery) < 3) || ctx.Err() != nil {
+			return
+		}
+		t.room(ctx, 3)
+		code := t.acct.Recovery[len(t.acct.Recovery)-1]
+		t.acct.Recovery = t.acct.Recovery[:len(t.acct.Recovery)-1]
+		in, sent := t.raceCode(ctx, code, true)
+		t.refused.Add(int64(sent - in))
+		if in < 2 {
+			continue
+		}
+		t.emit(rule2FARecoveryRace, "", map[string]string{"sessions": strconv.Itoa(sent), "signed_in": strconv.Itoa(in),
+			"how": strconv.Itoa(sent) + " sessions, each signed in with the password and held at the code prompt, sent one " +
+				"recovery code at once: " + strconv.Itoa(in) + " were signed in after, where a recovery code used once " +
+				"is refused after"})
 		return
 	}
-	t.emit(rule2FARecoveryRace, "", map[string]string{"sessions": strconv.Itoa(sent), "signed_in": strconv.Itoa(in),
-		"how": strconv.Itoa(sent) + " sessions, each signed in with the password and held at the code prompt, sent one " +
-			"recovery code at once: " + strconv.Itoa(in) + " were signed in after, where a recovery code used once " +
-			"is refused after"})
 }
+
+// recoveryRaceTries is how many recovery codes the race tries.
+const recoveryRaceTries = 4

@@ -194,19 +194,17 @@ func (s *session) like(ctx context.Context, value string, ref *httpx.Exchange) (
 // found an entry still do (unlike the random value, which still finds
 // nothing), and those that found nothing still don't. A server whose
 // answers change for reasons of its own (its state, under the scan's other
-// requests) fails it.
+// requests) fails it: they're sent twice each, in random order, so that a
+// page that changes once, or by turns, doesn't answer like a filter.
 func (s *session) holds(ctx context.Context, hits, misses []string) bool {
 	random := s.t.send(ctx, "yw"+strings.ToLower(inject.Letters(10)))
 	if random == nil || !s.same(random, s.miss.ex) {
 		return false
 	}
-	for _, v := range hits {
-		if ex := s.t.send(ctx, v); ex == nil || s.same(ex, random) {
-			return false
-		}
-	}
-	for _, v := range misses {
-		if ex := s.t.send(ctx, v); ex == nil || !s.same(ex, random) {
+	all := slices.Concat(hits, misses, hits, misses)
+	rand.Shuffle(len(all), func(i, j int) { all[i], all[j] = all[j], all[i] })
+	for _, v := range all {
+		if ex := s.t.send(ctx, v); ex == nil || s.same(ex, random) != slices.Contains(misses, v) {
 			return false
 		}
 	}
