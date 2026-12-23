@@ -3,6 +3,7 @@ package sqli_test
 import (
 	"fmt"
 	"html"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -166,5 +167,106 @@ func TestSecondOrder(t *testing.T) {
 	joined := strings.Join(notes, "\n")
 	if !strings.Contains(joined, "/stats") || strings.Contains(joined, "/inbox,") {
 		t.Errorf("notes: %v", notes)
+	}
+}
+
+// TestSecondOrderTypography: a comment is edited and shown with
+// parameters, as WordPress shows one: quotes made curly (\' is \u2019, but
+// \'\' one \u201d), a link without its double quotes, and an email address
+// with random letters written as entities at each load. The page differs
+// with the quotes doubled, and by itself, and neither is SQL. Beside it a
+// page with the same decoration does put the value in SQL.
+func TestSecondOrderTypography(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	author, link, sig := "Alice", "", "Cheers"
+	texturize := strings.NewReplacer("''", "&#8221;", "'", "&#8217;", `"`, "&#8221;")
+	mail := func() string {
+		var b strings.Builder
+		for _, c := range "siteadmin@lab.test" {
+			if rand.IntN(2) == 0 { //nolint:gosec // decoration, not a secret
+				fmt.Fprintf(&b, "&#%03d;", c)
+			} else {
+				b.WriteRune(c)
+			}
+		}
+		return b.String()
+	}
+	list := func() string {
+		var b strings.Builder
+		for i := range 4 {
+			m := mail()
+			fmt.Fprintf(&b, "<li id=\"c%d\"><a href=\"mailto:%s\">%s</a>\n<p>Comment number %d</p></li>\n", i, m, m, i)
+		}
+		return b.String()
+	}
+	var items strings.Builder
+	for i := range 80 {
+		fmt.Fprintf(&items, "<p>Menu item %c%c</p>\n", 'a'+i/26, 'a'+i%26)
+	}
+	menu := items.String()
+	page := func(w http.ResponseWriter, body string) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, "<!doctype html><html><body><nav><a href='/'>home</a></nav>\n"+menu+body+"\n<footer>Lab</footer></body></html>")
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		page(w, `<a href="/edit">Edit</a> <a href="/comments">Comments</a> <a href="/sig">Signature</a> <a href="/digest">Digest</a>`)
+	})
+	mux.HandleFunc("/edit", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.Method == http.MethodPost {
+			author, link = r.PostFormValue("author"), r.PostFormValue("link")
+			http.Redirect(w, r, "/comments", http.StatusSeeOther)
+			return
+		}
+		page(w, fmt.Sprintf(`<form method="post" action="/edit"><input name="author" value="%s"><input name="link" value="%s"><button>Save</button></form>`,
+			html.EscapeString(author), html.EscapeString(link)))
+	})
+	mux.HandleFunc("/comments", func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		row := "<li id=\"mine\">\n<strong>" + texturize.Replace(author) + "</strong>\n<a href=\"http://" +
+			strings.NewReplacer(`"`, "", "'", "&#039;").Replace(link) + "\">link</a>\n<p>Hello</p></li>\n"
+		// Sorted by author, the others' being siteadmin.
+		rows := row + list()
+		if strings.ToLower(author) > "siteadmin" {
+			rows = list() + row
+		}
+		page(w, "<h1>Comments</h1><ul>\n"+rows+"</ul>")
+	})
+	mux.HandleFunc("/sig", func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.Method == http.MethodPost {
+			sig = r.PostFormValue("signature")
+			http.Redirect(w, r, "/sig", http.StatusSeeOther)
+			return
+		}
+		page(w, fmt.Sprintf(`<form method="post" action="/sig"><input name="signature" value="%s"><button>Save</button></form>`, html.EscapeString(sig)))
+	})
+	mux.HandleFunc("/digest", func(w http.ResponseWriter, _ *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		body := "<h1>Digest of " + texturize.Replace(sig) + "</h1><ul>\n" + list() + "</ul>"
+		if _, bad := breaks(sig); !bad {
+			body += "<ul>\n<li>Monday: 3 posts</li>\n<li>Tuesday: 1 post</li></ul>"
+		}
+		page(w, body)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{}, sqli.SecondOrder{})
+	found := false
+	for _, f := range enginetest.Find(rep, "inject.sqli.second-order") {
+		if f.Location.Parameter == "signature" && strings.HasSuffix(f.Evidence.Data["used_at"], "/digest") {
+			found = true
+			continue
+		}
+		t.Errorf("false finding: %s %+v", f.Location.Parameter, f.Evidence.Data)
+	}
+	if !found {
+		t.Error("the digest's use of the signature wasn't found")
 	}
 }

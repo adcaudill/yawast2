@@ -28,3 +28,16 @@ func TestComparerClone(t *testing.T) {
 		t.Error("learning on the clone changed the original")
 	}
 }
+
+func TestPlainEntities(t *testing.T) {
+	for in, want := range map[string]string{
+		"&#115;ite&#97;dmin&#064;lab&#46;te&#x73;t": "siteadmin@lab.test",
+		"a &#39;b&#039; &#34; &#60;c&#x3e; &#8217;": "a &#39;b&#039; &#34; &#60;c&#x3e; &#8217;", // quotes and brackets
+		"&#999; &#; &amp;":                          "&#999; &#; &amp;",
+		"plain":                                     "plain",
+	} {
+		if got := PlainEntities(in); got != want {
+			t.Errorf("PlainEntities(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

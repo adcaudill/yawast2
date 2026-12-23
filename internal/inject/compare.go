@@ -192,7 +192,7 @@ func (c *Comparer) Same(x, y *httpx.Exchange, extra ...string) bool {
 // ordered splits a body into lines and tag boundaries, after removing
 // injected values in their common encodings.
 func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
-	body := string(ex.Body)
+	body := PlainEntities(string(ex.Body))
 	for _, v := range append(append([]string{}, c.strip...), extra...) {
 		if v == "" {
 			continue
@@ -219,6 +219,35 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 		}
 	}
 	return out
+}
+
+// plainEntity is a letter, digit, or an address's punctuation written as a
+// numeric entity, which none of them needs.
+var plainEntity = regexp.MustCompile(`&#(?:0*(\d{2,3})|[xX]0*([0-9a-fA-F]{2}));`)
+
+// PlainEntities writes letters, digits, and "@.-_+:" given as numeric
+// entities as themselves. WordPress hides email addresses from harvesters
+// so (antispambot), choosing the characters at random at each load: the
+// same address, and the same page. Quotes and angle brackets are left.
+func PlainEntities(body string) string {
+	if !strings.Contains(body, "&#") {
+		return body
+	}
+	return plainEntity.ReplaceAllStringFunc(body, func(m string) string {
+		sub := plainEntity.FindStringSubmatch(m)
+		digits, base := sub[1], 10
+		if digits == "" {
+			digits, base = sub[2], 16
+		}
+		n, err := strconv.ParseUint(digits, base, 8)
+		if err != nil || n >= unicode.MaxASCII {
+			return m
+		}
+		if c := rune(n); unicode.IsLetter(c) || unicode.IsDigit(c) || strings.ContainsRune("@.-_+:", c) {
+			return string(c)
+		}
+		return m
+	})
 }
 
 // quoteEscapes rewrite Go's escaped quotes (&#34; &#39;) as other
