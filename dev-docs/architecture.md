@@ -128,6 +128,8 @@ the scan as a whole. What keeps it busy:
 - **The site changes meanwhile.** A check running beside others can't take
   a page's change for its own doing: compare with a page fetched now
   (`oracle.sameNow` in `checks/auth`), or repeat in random order.
+  Races need a quiet server, one that isn't working through the attack
+  checks' requests: after `env.AwaitLast`.
 - **Parts of a check** that don't share an account or a tab run with
   `env.Together`.
 

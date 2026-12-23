@@ -115,6 +115,7 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 **Fewer false positives**
 
+* `auth.totp.disable-without-reauth` no longer says a page asks for the password when it only offers to set an app up again (WordPress, Joomla).
 * `inject.ldap` confirms a condition six more times, in random order: a page that shows what another check last sent it could answer the first ones by chance.
 * `auth.activation.reusable` needs the link to work a third time: on a slow site, the second use could be the first to go through.
 * Access control: links that differ only in paging or sorting, links the reader's own pages show, and members' public profiles.

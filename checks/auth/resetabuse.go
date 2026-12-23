@@ -80,13 +80,27 @@ func (r *resetter) testRace(ctx context.Context) {
 		return
 	}
 
+	beside := !r.env.Last()
+	if !r.raceOnce(ctx, setShape, usedShape) && beside {
+		// Requests sent at once say little when a busy server takes them
+		// in turn: again when the checks that attack the site are done.
+		r.again = func() {
+			r.env.AwaitLast(ctx)
+			r.raceOnce(ctx, setShape, usedShape)
+		}
+	}
+}
+
+// raceOnce sends one fresh link's submission resetRaceCopies times at
+// once, and reports whether more than one was taken.
+func (r *resetter) raceOnce(ctx context.Context, setShape, usedShape string) bool {
 	fresh, problem := r.request(ctx, nil, nil, r.in.Timeout())
 	if problem != "" || fresh.link == "" {
-		return
+		return false
 	}
 	send, ok := r.holdLink(ctx, fresh.link)
 	if !ok {
-		return
+		return false
 	}
 	pws := make([]string, resetRaceCopies)
 	for i := range pws {
@@ -97,7 +111,7 @@ func (r *resetter) testRace(ctx context.Context) {
 	at := make([]time.Time, len(pws))
 	tctx, n, err := r.env.HTTP.Together(ctx, len(pws))
 	if err != nil || n < 2 {
-		return
+		return false
 	}
 	var wg sync.WaitGroup
 	start := make(chan struct{})
@@ -133,10 +147,10 @@ func (r *resetter) testRace(ctx context.Context) {
 	order = append(order, r.acct.Form.Password.Value())
 	if !r.findPassword(ctx, order) {
 		r.env.Note("after reset link submissions sent at once, none of the passwords they set signed " + r.acct.Name + " in")
-		return
+		return false
 	}
 	if len(took) < 2 {
-		return
+		return false
 	}
 	ev := answers[took[0]].Evidence()
 	ev.Data = map[string]string{"email": r.email, "sent_together": strconv.Itoa(n), "accepted": strconv.Itoa(len(took)),
@@ -146,6 +160,7 @@ func (r *resetter) testRace(ctx context.Context) {
 			n, len(took), setShape, usedShape)}
 	r.env.Emit(finding.Finding{RuleID: ruleResetRace, Confidence: finding.ConfidenceFirm,
 		Location: finding.Location{URL: answers[took[0]].Request.URL.String(), Method: answers[took[0]].Request.Method}, Evidence: ev})
+	return true
 }
 
 // holdLink holds a reset link's new-password submission, and returns a

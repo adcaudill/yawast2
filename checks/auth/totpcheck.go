@@ -117,7 +117,7 @@ func (TOTPChecks) Run(ctx context.Context, env *engine.Env) error {
 	if !pool.Available() {
 		return nil
 	}
-	m := &mfaRun{env: env, pool: pool, gate: make(chan struct{}), reuseKnown: make(chan struct{}), paired: make(chan struct{})}
+	m := &mfaRun{env: env, pool: pool, gate: make(chan struct{}), paired: make(chan struct{})}
 	// Each on an account of its own: a site takes one code from each in 30
 	// seconds, and most of the time goes to waiting for the next.
 	env.Together(ctx,
@@ -139,8 +139,6 @@ type mfaRun struct {
 	main, second, third *totpTester
 	mainFull            *signedIn
 	off                 bool // a password reset turned main's second factor off
-	// reuseKnown closes when it's known whether main's code signs in twice.
-	reuseKnown chan struct{}
 	// gate closes when main is known to sign in (sound: with nothing but
 	// the right code), and paired when second no longer needs it.
 	gate   chan struct{}
@@ -238,7 +236,6 @@ func (m *mfaRun) codes(ctx context.Context) {
 	m.sound = true
 	open()
 	m.step(ctx, "code reuse", func() { t.testReuse(ctx) })
-	close(m.reuseKnown)
 	if m.env.Parallel() && m.after(ctx, m.paired) {
 		m.reset(ctx)
 	}
@@ -274,15 +271,9 @@ func (m *mfaRun) recovery(ctx context.Context) {
 
 func (m *mfaRun) recoveryTests(ctx context.Context, t *totpTester, full *signedIn) {
 	m.step(ctx, "recovery code", func() { t.testRecovery(ctx) })
-	m.step(ctx, "recovery code race", func() { t.testRecoveryRace(ctx) })
 	m.step(ctx, "old recovery codes", func() { t.testOldRecovery(ctx) })
 	m.step(ctx, "other ways in", func() { t.testWaysIn(ctx, full) })
 	m.step(ctx, "code step", func() { t.testCodeStep(ctx) })
-	// Here rather than on main, which has enough codes to wait for.
-	if m.after(ctx, m.reuseKnown) {
-		t.reused = m.main.reused
-		m.step(ctx, "code race", func() { t.testCodeRace(ctx) })
-	}
 }
 
 // pairs tests setting an app up, on an account made for it, and that
@@ -344,6 +335,12 @@ func (m *mfaRun) limits(ctx context.Context) {
 		return
 	}
 	t.second = m.second
+	// Several requests at once say nothing when a busy server takes them in
+	// turn: the attack checks are done first.
+	m.env.AwaitLast(ctx)
+	t.reused = t.reused || m.main.reused
+	m.step(ctx, "code race", func() { t.testCodeRace(ctx) })
+	m.step(ctx, "recovery code race", func() { t.testRecoveryRace(ctx) })
 	m.env.AwaitLast(ctx, "auth.sessions", "auth.password-reset", "auth.mfa-bypass")
 	locked := false
 	m.step(ctx, "limit on wrong codes", func() { locked = t.testLockout(ctx) })
@@ -656,7 +653,15 @@ func (t *totpTester) testDisable(ctx context.Context) {
 	how := "without the password or a code, in a session " +
 		"that had just signed in (a site that asks again only for older sessions behaves this way too)"
 	confidence := finding.ConfidenceFirm
-	if asked {
+	// Turned off? Signing in no longer asks for a code.
+	off := func() bool {
+		in, problem := signInAccount(ctx, t.env, t.acct, signInApart)
+		return problem == "" && !in.codeSent
+	}
+	// A page with a field to fill in isn't always asking: with the app off,
+	// it may offer to set one up (WordPress, Joomla).
+	done := off()
+	if !done && asked {
 		// It asks: does it check the answer?
 		if !tab.AnswerReauth(ctx, randomPassword(), t.wrong()) {
 			return
@@ -664,9 +669,7 @@ func (t *totpTester) testDisable(ctx context.Context) {
 		how = "with a wrong password (or code): the page asks for one, and the site doesn't check it"
 		confidence = finding.ConfidenceCertain
 	}
-	// Turned off? Signing in no longer asks for a code.
-	in, problem := signInAccount(ctx, t.env, t.acct, signInApart)
-	if problem != "" || in.codeSent {
+	if !done && (!asked || !off()) {
 		return
 	}
 	t.acct.Form.TOTP = nil

@@ -178,6 +178,9 @@ func (PasswordReset) Run(ctx context.Context, env *engine.Env) error {
 	if acct.Registered && acct.Form != nil {
 		r.testRateLimit(ctx)
 	}
+	if r.again != nil && ctx.Err() == nil {
+		r.again()
+	}
 	r.testTokens() // every link issued, whichever test asked for it
 	return nil
 }
@@ -216,6 +219,7 @@ type resetter struct {
 	email string
 	page  *url.URL
 	field string // the reset form's input
+	again func() // the race of one link's uses, to try again last
 	// via is the page the form was reached from: its link (followed again
 	// for a fresh one, when the form's own address is bound to the
 	// session that found it: Keycloak's), or, with viaClick, its control
