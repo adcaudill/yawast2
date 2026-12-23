@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -26,7 +28,7 @@ const (
 
 // unverifiedTried marks that a registration tried signing in before
 // following its confirmation link: once a scan is enough.
-var unverifiedTried = engine.NewKey[bool]("auth.unverified-tried")
+var unverifiedTried = engine.NewKey[*atomic.Bool]("auth.unverified-tried")
 
 // tryUnverified signs the account just registered in before its emailed
 // confirmation link is followed, once a scan: the site asked for the
@@ -38,10 +40,10 @@ func tryUnverified(ctx context.Context, env *engine.Env, s *signup) (bool, strin
 	if s.passwordless || s.password == "" {
 		return false, ""
 	}
-	if done, _ := engine.Get(env.KB, unverifiedTried); done {
+	// Accounts are registered several at once: the first to come takes it.
+	if engine.GetOrInit(env.KB, unverifiedTried, func() *atomic.Bool { return new(atomic.Bool) }).Swap(true) {
 		return false, ""
 	}
-	engine.Set(env.KB, unverifiedTried, true)
 	for _, user := range []string{s.email, s.username} {
 		if user == "" {
 			continue
@@ -139,10 +141,8 @@ func signupOnce(ctx context.Context, env *engine.Env, pool *browser.Pool, r *aut
 	// nothing about the address: tried again, later, on the form shown
 	// again.
 	for try := 1; try <= maxSignupTrouble && serverTrouble.MatchString(said) && !mailTaken.MatchString(said) && ctx.Err() == nil; try++ {
-		select {
-		case <-ctx.Done():
+		if idle.Sleep(ctx, time.Duration(try)*signupTroubleWait, "the site to take sign-ups") != nil {
 			return "", nil
-		case <-time.After(time.Duration(try) * signupTroubleWait):
 		}
 		if f, err := tab.FindSignup(); err != nil || !f.Found {
 			break

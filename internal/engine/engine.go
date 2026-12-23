@@ -21,6 +21,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/dnsx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/oob"
@@ -201,12 +202,16 @@ const DefaultMaxPages = 1000
 
 // Config configures a scan.
 type Config struct {
-	Settings    Settings
-	Target      *url.URL
-	Checks      []Check // already selected
-	Skipped     []Skip
-	Level       Intrusiveness
-	Concurrency int // checks run in parallel within a phase
+	Settings Settings
+	Target   *url.URL
+	Checks   []Check // already selected
+	Skipped  []Skip
+	Level    Intrusiveness
+	// Concurrency is how many checks run at once. A check waiting for an
+	// email or a timer doesn't count, nor do those on accounts of their own
+	// (Apart), which run beside the others; at 1, nothing runs beside
+	// another.
+	Concurrency int
 	HTTP        *httpx.Client
 	Catalog     *rules.Catalog
 	Tool        finding.Tool
@@ -258,6 +263,7 @@ type Env struct {
 	observe  func(Meta, finding.Observation)
 	oobHit   func(Meta, finding.Finding)
 	reads    *readGate
+	queue    *queue
 }
 
 // readGate holds checks' writes until the checks reading are done: a
@@ -485,6 +491,7 @@ type runner struct {
 	data         []finding.DataSource
 	late         map[string]int // findings added after their check ended (out of band), by check
 	oobStats     *oob.Stats
+	idle         idleTime
 }
 
 func locationKey(u *url.URL) string {
@@ -534,16 +541,28 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 	}
 	checks := slices.Clone(r.cfg.Checks)
 	sortChecks(checks)
+	q := newQueue(r, checks)
+	// stop ends the checks running beside the phases, and waits for them.
+	apartCtx, cancelApart := context.WithCancel(ctx)
+	defer cancelApart()
+	stop := func() { cancelApart(); q.join(false) }
 	for phase := PhaseRecon; phase <= PhaseFinal; phase++ {
-		var batch []Check
-		for _, c := range checks {
-			if c.Meta().Phase == phase {
-				batch = append(batch, c)
+		switch phase {
+		case PhaseStore:
+			// Everything the checks apart read has been collected.
+			q.startApart(apartCtx)
+		case PhaseLoad:
+			// Its probes are timed, on a server doing nothing else.
+			if q.has(phase) {
+				q.join(true)
 			}
+		case PhaseFinal:
+			q.last()
 		}
-		r.runPhase(ctx, batch)
+		q.runPhase(ctx, phase)
 		if err := ctx.Err(); err != nil {
 			rep.Incomplete = "scan interrupted: " + err.Error()
+			stop()
 			r.finishOOB(ctx, -1)
 			return r.finish(rep), err
 		}
@@ -552,10 +571,12 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 		r.mu.Unlock()
 		if fatal != nil {
 			rep.Incomplete = fatal.Error()
+			stop()
 			r.finishOOB(ctx, -1)
 			return r.finish(rep), fatal
 		}
 	}
+	q.join(false)
 	r.finishOOB(ctx, r.cfg.Settings.OOBWait)
 	return r.finish(rep), nil
 }
@@ -575,76 +596,17 @@ func (r *runner) finishOOB(ctx context.Context, wait time.Duration) {
 		wait = 10 * time.Second
 	}
 	r.cfg.Log.Debug("waiting for out-of-band interactions", "server", s.Server(), "for", wait)
+	started := time.Now()
 	st := s.Finish(ctx, wait)
+	r.idle.add("out-of-band interactions", time.Since(started))
 	r.mu.Lock()
 	r.oobStats = &st
 	r.mu.Unlock()
 }
 
-func (r *runner) runPhase(ctx context.Context, batch []Check) {
-	// Waves: the checks whose After are done (or not in this phase), then
-	// those that waited for them.
-	inBatch := map[string]bool{}
-	var leads []string
-	for _, c := range batch {
-		inBatch[c.Meta().ID] = true
-		if c.Meta().Leads {
-			leads = append(leads, c.Meta().ID)
-		}
-	}
-	done := map[string]bool{}
-	for len(batch) > 0 && ctx.Err() == nil {
-		var wave, rest []Check
-		for _, c := range batch {
-			ready := true
-			after := c.Meta().After
-			if !c.Meta().Leads {
-				after = append(slices.Clone(after), leads...)
-			}
-			for _, id := range after {
-				if inBatch[id] && !done[id] {
-					ready = false
-				}
-			}
-			if ready {
-				wave = append(wave, c)
-			} else {
-				rest = append(rest, c)
-			}
-		}
-		if len(wave) == 0 { // a cycle: run what's left together
-			wave, rest = rest, nil
-		}
-		r.runWave(ctx, wave)
-		for _, c := range wave {
-			done[c.Meta().ID] = true
-		}
-		batch = rest
-	}
-}
-
-func (r *runner) runWave(ctx context.Context, batch []Check) {
-	sem := make(chan struct{}, r.cfg.Concurrency)
-	var wg sync.WaitGroup
-	for _, c := range batch {
-		select {
-		case sem <- struct{}{}:
-		case <-ctx.Done():
-			wg.Wait()
-			return
-		}
-		wg.Add(1)
-		go func(c Check) {
-			defer wg.Done()
-			defer func() { <-sem }()
-			r.runCheck(ctx, c)
-		}(c)
-	}
-	wg.Wait()
-}
-
-func (r *runner) runCheck(ctx context.Context, c Check) {
+func (r *runner) runCheck(ctx context.Context, c Check, q *queue) {
 	m := c.Meta()
+	ctx = idle.Track(ctx, &checkSlot{q: q, id: m.ID})
 	log := r.cfg.Log.With("check", m.ID)
 	r.notify(finding.Event{Type: finding.EventCheckStart, Time: time.Now().UTC(), Check: &finding.CheckResult{ID: m.ID, Target: r.cfg.Label}})
 
@@ -665,6 +627,7 @@ func (r *runner) runCheck(ctx context.Context, c Check) {
 	}
 	env := &Env{
 		reads:    r.reads,
+		queue:    q,
 		Target:   r.cfg.Target,
 		Settings: r.cfg.Settings,
 		HTTP:     r.cfg.HTTP,
@@ -880,6 +843,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	})
 	rep.FinishedAt = time.Now().UTC()
 	rep.Stats = finding.Stats{BySev: map[string]int{}}
+	rep.Stats.IdleFor, rep.Stats.Idle = r.idle.seconds()
 	if r.cfg.HTTP != nil {
 		rep.Stats.Requests = r.cfg.HTTP.RequestCount()
 		rep.Stats.OutOfScope = r.cfg.HTTP.OutOfScopeCount()

@@ -9,6 +9,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
+	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
@@ -63,13 +64,13 @@ func passwordAlone(ctx context.Context, t *totpTester, tab *browser.Tab, acct *a
 
 // asksForCode reports whether acct's sign-in asks for a code, in a new
 // browser.
-func (t *totpTester) asksForCode(ctx context.Context, acct *auth.Account) bool {
-	tab, err := t.pool.NewIsolatedTab(ctx, nil)
+func asksForCode(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth.Account) bool {
+	tab, err := pool.NewIsolatedTab(ctx, nil)
 	if err != nil {
 		return false
 	}
 	defer tab.Close()
-	return halfSignIn(ctx, t.env, tab, acct) != nil
+	return halfSignIn(ctx, env, tab, acct) != nil
 }
 
 func trustNames(cookies []*network.CookieParam) string {

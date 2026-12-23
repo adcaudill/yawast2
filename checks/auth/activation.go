@@ -16,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/tokens"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -131,6 +132,11 @@ func (AccountLifecycle) Meta() engine.Meta {
 			ruleChangeSessionsKept, ruleEndIneffective, ruleEndNoReauth, ruleSignupEnum, ruleUnverifiedLogin,
 			ruleEmailChangeUnconfirmed, ruleSignupCase, ruleEmailMarkup},
 	}
+}
+
+// Apart: it registers the account it tests.
+func (AccountLifecycle) Apart(env *engine.Env) bool {
+	return env.Settings.Auth != nil && env.Settings.Auth.Register != nil && env.Settings.Inbox != nil
 }
 
 func (AccountLifecycle) Run(ctx context.Context, env *engine.Env) error {
@@ -474,6 +480,11 @@ func (l *lifecycle) testReuse(ctx context.Context) {
 		normalizeText(real) == normalizeText(bad) {
 		return
 	}
+	// Once more: on a slow site the first use may not have been done when
+	// its page was left (BookStack's submits itself), and this was it.
+	if again, _ := open(l.act.link); again == "" || invalidWords.MatchString(again) || normalizeText(again) == normalizeText(bad) {
+		return
+	}
 	l.env.Emit(finding.Finding{RuleID: ruleActivationReusable, Confidence: finding.ConfidenceFirm, Location: at,
 		Evidence: finding.Evidence{Data: map[string]string{"email": l.act.email, "page": truncate(oneLine(real), 200),
 			"refused": truncate(oneLine(bad), 200),
@@ -637,10 +648,8 @@ func signInTabWaiting(ctx context.Context, env *engine.Env, tab *browser.Tab, ac
 	in, problem := signInTab(ctx, env, tab, acct)
 	if m := askedWait.FindStringSubmatch(problem); m != nil {
 		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
-			select {
-			case <-ctx.Done():
+			if idle.Sleep(ctx, d+time.Second, "the limit on sign-ins") != nil {
 				return nil, problem
-			case <-time.After(d + time.Second):
 			}
 			in, problem = signInTab(ctx, env, tab, acct)
 		}
@@ -655,10 +664,8 @@ func signInAccountWaiting(ctx context.Context, env *engine.Env, acct *auth.Accou
 	in, problem := signInAccount(ctx, env, acct, how)
 	if m := askedWait.FindStringSubmatch(problem); m != nil {
 		if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
-			select {
-			case <-ctx.Done():
+			if idle.Sleep(ctx, d+time.Second, "the limit on sign-ins") != nil {
 				return nil, problem
-			case <-time.After(d + time.Second):
 			}
 			in, problem = signInAccount(ctx, env, acct, how)
 		}

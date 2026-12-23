@@ -75,8 +75,18 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 * `privacy.leaks` accepts the site's cookie banner, so analytics, session replay, and ad pixels that wait for consent load and are tested. Before, a site that asks first looked clean. It presses only a button that accepts, on about 20 consent tools and in a dozen languages, and never one in a box with fields to fill in. The report says what it accepted (`privacy.consent`), and notes a banner it couldn't. A scan compared with an older baseline may show new findings.
 
+**Faster scans**
+
+* A check that waits for an email, a one-time code, or a timer gives its place to another meanwhile, and each check starts as soon as those it depends on are done, rather than with the next group.
+* Checks that test accounts of their own (two-factor authentication, password reset, the account lifecycle, the idle timeout) run beside the checks that attack the site, not after them. What could get the scan's address refused (wrong passwords and codes by the dozen) still comes last, and timed tests still have the site to themselves.
+* The two-factor tests use three accounts at once, registered for them, instead of waiting for the next code of one. That is up to two more accounts left on the site, which the report names.
+* Accounts are registered at the same time, and a site that sends no confirmation email is waited for once.
+* The report says how long no check was at work, and what the scan was waiting for (`stats.idle_seconds`, `stats.idle_for`); the text summary does when it's a tenth of the scan or more.
+* `--concurrency 1` still runs one thing at a time.
+
 **Signed-in scans**
 
+* A session is still recognized as signed in when the page that tells changes during the scan (a list of recent activity): on such sites, two-factor, password change, and session tests missed findings.
 * A sign-up the site fails for a trouble of its own (a database locked under the scan's load) is tried again, later, as someone new: one such failure no longer leaves the account lifecycle untested.
 * `form.admin_url`: an administration with its own sign-in page (Joomla's `/administrator/`) is signed in to as well, with the same credentials, and crawled and tested.
 * The search for an account's settings opens menus and dialogs (an avatar's menu, a settings dialog's Security tab, "Edit" beside a password, WordPress's "Set New Password"), tries a product's own settings page (Joomla's profile editor), and tries the account's own tabs first: the password change, email change, and session tests reach Nextcloud, WordPress, and Joomla.
@@ -105,6 +115,9 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 **Fewer false positives**
 
+* `auth.totp.disable-without-reauth` no longer says a page asks for the password when it only offers to set an app up again (WordPress, Joomla).
+* `inject.ldap` confirms a condition six more times, in random order: a page that shows what another check last sent it could answer the first ones by chance.
+* `auth.activation.reusable` needs the link to work a third time: on a slow site, the second use could be the first to go through.
 * Access control: links that differ only in paging or sorting, links the reader's own pages show, and members' public profiles.
 * Injection: a redirect to the URL given (SSRF); values echoed twice encoded, or escaped as Rails escapes them; page lists of the scan's own records, relative times, and counts (second-order SQL injection, which also confirms a third time).
 * Sessions and cookies: a pass-through page after signing in; CSRF cookies taken for sessions; short marker cookies.

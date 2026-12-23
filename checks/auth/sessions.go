@@ -121,6 +121,9 @@ type oracle struct {
 	// but differs in each session too much to compare (WordPress's admin,
 	// full of nonces).
 	byStatus bool
+	// now fetches the page again: as a visitor, with the session the oracle
+	// was found with, and as a visitor once more; nils where one failed.
+	now func() (out, in, outAgain *httpx.Exchange)
 }
 
 func (o *oracle) get(ctx context.Context, env *engine.Env, s *httpx.Session) (*httpx.Exchange, error) {
@@ -138,7 +141,50 @@ func (o *oracle) isSignedIn(ex *httpx.Exchange) bool {
 	case o.out != nil && o.out.Match(ex.Body):
 		return false
 	}
-	return o.cmp.Same(ex, o.signedIn) || o.sameButTokens(ex, o.signedIn)
+	return o.cmp.Same(ex, o.signedIn) || o.sameButTokens(ex, o.signedIn) || o.sameNow(ex)
+}
+
+// sameNow judges by the page as it is now, where it has changed since the
+// oracle was found: what the scan's other checks add shows on many (the
+// recent activity of BookStack's home page), and every session would read
+// as signed out.
+func (o *oracle) sameNow(ex *httpx.Exchange) bool {
+	was := o.signedIn
+	if o.now == nil || was == nil || ex.Response.StatusCode != was.Response.StatusCode || ex.Response.StatusCode >= 300 ||
+		(passwordInput.Match(ex.Body) && !passwordInput.Match(was.Body)) || (codeInput.Match(ex.Body) && !codeInput.Match(was.Body)) {
+		return false
+	}
+	out, in, outAgain := o.now()
+	if out == nil || in == nil || outAgain == nil || in.Response.StatusCode != was.Response.StatusCode || o.cmp.Same(in, was) {
+		return false // the session is over, or the page is what it was
+	}
+	if out.Response.StatusCode != in.Response.StatusCode && outAgain.Response.StatusCode == out.Response.StatusCode {
+		// A visitor is refused: most of the page as a signed-in session
+		// gets it is enough.
+		return alike(ex.Body, in.Body) >= 0.8
+	}
+	// Anyone gets a page: it must tell the two apart, and not only by what
+	// changes from one moment to the next.
+	cmp := o.cmp.Clone().Learn(was, in)
+	return cmp.Same(out, outAgain) && !cmp.Same(in, out) && !cmp.Same(ex, out) && cmp.Same(ex, in)
+}
+
+// alike is how much of two pages is the same, from 0 to 1: the tags, with
+// the text after each, found in both.
+func alike(a, b []byte) float64 {
+	count := map[string]int{}
+	pa, pb := bytes.Split(a, []byte("<")), bytes.Split(b, []byte("<"))
+	for _, t := range pa {
+		count[string(bytes.TrimSpace(t))]++
+	}
+	same := 0
+	for _, t := range pb {
+		if k := string(bytes.TrimSpace(t)); count[k] > 0 {
+			count[k]--
+			same++
+		}
+	}
+	return float64(same) / float64(max(len(pa), len(pb)))
 }
 
 // tokenLike is a value a page renews on its own: a CSRF token, a nonce.
@@ -220,6 +266,12 @@ func findOracle(ctx context.Context, env *engine.Env, in *signedIn) *oracle {
 		}
 		o.cmp, o.signedIn = inject.NewComparer(a, b), a
 		if o.isSignedIn(a) && o.isSignedIn(b) && !o.isSignedIn(n) {
+			o.now = func() (out, now, outAgain *httpx.Exchange) {
+				out, _ = o.get(ctx, env, nil)
+				now, _ = o.get(ctx, env, in.session)
+				outAgain, _ = o.get(ctx, env, nil)
+				return out, now, outAgain
+			}
 			return o
 		}
 	}

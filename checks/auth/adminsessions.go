@@ -73,6 +73,13 @@ const userListLinks = `(() => { const out = [];
 // maxAdminPages bounds the pages searched for the user.
 const maxAdminPages = 26
 
+// Apart, when the administrator isn't the scan's own account: a site may
+// allow a user one session.
+func (AdminSessions) Apart(env *engine.Env) bool {
+	cfg := env.Settings.Auth
+	return cfg != nil && cfg.Register != nil && env.Settings.Inbox != nil && cfg.Primary() != nil && cfg.Primary().RoleName() != auth.RoleAdmin
+}
+
 func (AdminSessions) Run(ctx context.Context, env *engine.Env) error {
 	cfg, in := env.Settings.Auth, env.Settings.Inbox
 	if cfg == nil || cfg.Register == nil || in == nil {

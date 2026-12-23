@@ -234,7 +234,8 @@ signed out (`reached`). The other tests are methods of `totpTester`, run by
 the code step's request edited (mfastep.go), remembered devices
 (mfatrust.go), a second account registered for the purpose (mfasecond.go),
 and other ways in (mfaways.go). A sign-in with a TOTP code waits for a fresh
-step, so tests share sign-ins, or spend a recovery code, where they can;
+step, so tests share sign-ins, or spend a recovery code, where they can, and
+`mfaRun` (totpcheck.go) splits them over three accounts, tested at once;
 `totpTester.room` signs in before more than four codes are refused in a
 row, since a locked account looks sound to every test after. Not tested:
 SMS and push, an emailed code's lifetime, and changing the password or email

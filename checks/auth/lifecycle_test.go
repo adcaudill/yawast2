@@ -38,6 +38,7 @@ type lifeOpts struct {
 	unconfirmedOK bool // an account signs in before its address is confirmed
 	counter       bool // activation tokens count up (otherwise random)
 	singleUse     bool // an activation link works once
+	lateUse       bool // the first opening doesn't use the link up (its page is left before it submits itself)
 	mailPass      bool // the confirmation email repeats the password
 	endSessions   bool // deleting the account ends its sessions
 	noDelete      bool // no way to delete the account
@@ -86,6 +87,7 @@ type lifeApp struct {
 }
 
 type lifeUser struct {
+	opened          int // how often its activation link was
 	email, password string
 	active, gone    bool
 	id              int
@@ -191,6 +193,10 @@ func newLifeApp(t *testing.T, box *imapmemserver.User, o lifeOpts) (*httptest.Se
 		tok := r.URL.Query().Get("t")
 		u := a.tokens[tok]
 		used := u != nil && u.active
+		if u != nil && o.lateUse {
+			used = u.opened > 1
+			u.opened++
+		}
 		if u != nil {
 			u.active = true
 		}
@@ -554,6 +560,7 @@ func TestAccountLifecycle(t *testing.T) {
 		{"weak", lifeOpts{counter: true, mailPass: true},
 			[]string{"auth.activation.reusable", "auth.activation.weak-token", "auth.email-change.no-notification", "auth.password.emailed", "auth.session.kept-after-delete"}, 1, nil},
 		{"good", lifeOpts{singleUse: true, endSessions: true, emailNotice: true}, nil, 1, nil},
+		{"the first use is late", lifeOpts{singleUse: true, lateUse: true, endSessions: true, emailNotice: true}, nil, 1, nil},
 		{"no deletion", lifeOpts{singleUse: true, noDelete: true, emailNotice: true}, nil, 0, nil},
 		{"link signs in again", lifeOpts{signInLink: true, endSessions: true, emailNotice: true}, []string{"auth.activation.login-reusable"}, 1, nil},
 		{"password made and emailed", lifeOpts{madePass: true, singleUse: true, endSessions: true, emailNotice: true},

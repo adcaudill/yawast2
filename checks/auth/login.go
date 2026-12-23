@@ -20,6 +20,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -508,10 +509,7 @@ func signIn(ctx context.Context, env *engine.Env, pool *browser.Pool, acct *auth
 			// "try again in 44 seconds"): waited out, within reason.
 			if m := askedWait.FindStringSubmatch(problem); m != nil && attempt+1 < attempts {
 				if d, err := time.ParseDuration(m[1]); err == nil && d <= maxSiteWait {
-					select {
-					case <-ctx.Done():
-					case <-time.After(d + time.Second):
-					}
+					_ = idle.Sleep(ctx, d+time.Second, "the limit on sign-ins")
 				}
 			}
 			continue

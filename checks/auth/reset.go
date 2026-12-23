@@ -18,6 +18,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/tokens"
@@ -72,7 +73,9 @@ func (PasswordReset) Meta() engine.Meta {
 			"row. Needs an inbox (auth.inbox) and an account with an address there.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
-		Tags:          []string{"auth", "browser", "email"},
+		// It signs in as each account; a reset ends their sessions.
+		After: []string{"auth.cross-account"},
+		Tags:  []string{"auth", "browser", "email"},
 		Rules: []string{ruleResetPoisoned, ruleResetOtherMail, ruleResetWeakToken, ruleResetHTTPLink, ruleResetLeaked,
 			ruleResetNotRevoked, ruleResetReusable, ruleResetSessions, ruleResetNoNotice, ruleResetRace, ruleResetRateLimit},
 	}
@@ -120,6 +123,16 @@ const resetWait = 30 * time.Second
 // minTokenLen is the shortest value in a link taken for its token.
 const minTokenLen = 6
 
+// Apart, when the account it resets is neither the scan's own nor one it
+// has yet to sign in as: a reset may end its other sessions.
+func (PasswordReset) Apart(env *engine.Env) bool {
+	if env.Settings.Auth == nil || env.Settings.Inbox == nil {
+		return false
+	}
+	acct := resetAccount(env.Settings.Auth)
+	return acct != nil && acct.Registered && acct != env.Settings.Auth.Primary()
+}
+
 func (PasswordReset) Run(ctx context.Context, env *engine.Env) error {
 	in := env.Settings.Inbox
 	if in == nil || env.Settings.Auth.Empty() {
@@ -162,8 +175,20 @@ func (PasswordReset) Run(ctx context.Context, env *engine.Env) error {
 	}
 	r.testPoisoning(ctx)
 	r.testOtherAddress(ctx)
+	if r.useLater {
+		env.AwaitLast(ctx)
+		r.mu.Lock()
+		r.waited, r.retries = 0, 0
+		r.mu.Unlock()
+		if r.testUse(ctx) {
+			r.testRace(ctx)
+		}
+	}
 	if acct.Registered && acct.Form != nil {
 		r.testRateLimit(ctx)
+	}
+	if r.again != nil && ctx.Err() == nil {
+		r.again()
 	}
 	r.testTokens() // every link issued, whichever test asked for it
 	return nil
@@ -203,6 +228,9 @@ type resetter struct {
 	email string
 	page  *url.URL
 	field string // the reset form's input
+	again func() // the race of one link's uses, to try again last
+	// useLater: a link couldn't be had to use beside the other checks.
+	useLater bool
 	// via is the page the form was reached from: its link (followed again
 	// for a fresh one, when the form's own address is bound to the
 	// session that found it: Keycloak's), or, with viaClick, its control
@@ -540,12 +568,7 @@ func (r *resetter) throttled(ctx context.Context, c *capture, ex *httpx.Exchange
 	r.waited += wait
 	r.mu.Unlock()
 	r.env.Log.Info("the site limits reset emails; waiting", "for", wait.String(), "it said", said)
-	select {
-	case <-ctx.Done():
-		return false
-	case <-time.After(wait):
-	}
-	return true
+	return idle.Sleep(ctx, wait, "the limit on reset emails") == nil
 }
 
 // silentWaits are how long a silent limit on reset emails is waited out,
@@ -582,12 +605,7 @@ func (r *resetter) silentlyThrottled(ctx context.Context, ex *httpx.Exchange) bo
 	r.retries++
 	r.mu.Unlock()
 	r.env.Log.Info("no reset email: the site may limit reset emails without saying so; waiting", "for", wait.String())
-	select {
-	case <-ctx.Done():
-		return false
-	case <-time.After(wait):
-	}
-	return true
+	return idle.Sleep(ctx, wait, "the limit on reset emails") == nil
 }
 
 func (r *resetter) noteThrottle(said string) {
@@ -1049,6 +1067,13 @@ func (r *resetter) testUse(ctx context.Context) bool {
 	}
 	older, problem := r.request(ctx, nil, nil, r.in.Timeout())
 	if problem != "" || older.link == "" {
+		if problem != "" && !r.env.Last() {
+			// Other checks ask for this page too, and a limit counts
+			// theirs (BookStack's, by address).
+			r.useLater = true
+			r.env.Log.Debug("reset links are used when the other checks are done", "problem", problem)
+			return false
+		}
 		r.env.Note("password reset links not used: " + firstNonEmpty(problem, "the reset email had no link"))
 		return false
 	}

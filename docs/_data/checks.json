@@ -7157,6 +7157,9 @@
       "auth.password-reset.no-notification",
       "auth.password-reset.token-race",
       "auth.password-reset.no-rate-limit"
+    ],
+    "after": [
+      "auth.cross-account"
     ]
   },
   {
@@ -7219,7 +7222,7 @@
   {
     "id": "auth.totp",
     "name": "Two-factor authentication (TOTP)",
-    "description": "Signs in again and again with an account the scan registered and set up an authenticator app on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, with one code (and one recovery code) in several sessions at once, after a password reset; with no code, or another account's; by other ways in (HTTP Basic, an API, an emailed link); and checks the secret, the recovery codes, \"remember this device\", the limit on wrong codes, and setting up and turning off the app. Registers one more account for what takes two. Needs register: {totp: true}.",
+    "description": "Signs in again and again with accounts it registers and sets an authenticator app up on (register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, with one code (and one recovery code) in several sessions at once, after a password reset; with no code, or another account's; by other ways in (HTTP Basic, an API, an emailed link); and checks the secret, the recovery codes, \"remember this device\", the limit on wrong codes, and setting up and turning off the app. Registers three accounts, tested at once: a site takes one code from each in 30 seconds. Needs register: {totp: true}.",
     "phase": "final",
     "intrusiveness": "intrusive",
     "tags": [
@@ -7252,10 +7255,6 @@
       "auth.totp.setup-unverified",
       "auth.mfa.sessions-kept",
       "auth.mfa.limit-bypass"
-    ],
-    "after": [
-      "auth.password-reset",
-      "auth.mfa-bypass"
     ]
   },
   {

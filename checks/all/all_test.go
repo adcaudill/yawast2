@@ -9,7 +9,9 @@ import (
 	"testing"
 
 	_ "github.com/adcaudill/yawast2/checks/all"
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/internal/rules"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -100,5 +102,27 @@ func TestEscalationsDeclared(t *testing.T) {
 				t.Errorf("%s (%s) does more at %s but declares no escalation to it", m.ID, m.Intrusiveness, lvl)
 			}
 		}
+	}
+}
+
+// The engine asks every check that may run beside the others before it
+// runs: on a scan without accounts, or with an empty auth section, too.
+func TestApartWithoutAccounts(t *testing.T) {
+	n := 0
+	for _, c := range engine.Registered() {
+		a, ok := c.(engine.Apart)
+		if !ok {
+			continue
+		}
+		n++
+		if c.Meta().Phase != engine.PhaseFinal {
+			t.Errorf("%s: only PhaseFinal's checks run beside the others", c.Meta().ID)
+		}
+		_ = a.Apart(&engine.Env{}) // doesn't panic
+		_ = a.Apart(&engine.Env{Settings: engine.Settings{Auth: &auth.Config{}}})
+		_ = a.Apart(&engine.Env{Settings: engine.Settings{Auth: &auth.Config{Register: &auth.Register{TOTP: true}}, Inbox: &inbox.Inbox{}}})
+	}
+	if n < 5 {
+		t.Errorf("%d checks may run beside the others, want 5 or more", n)
 	}
 }

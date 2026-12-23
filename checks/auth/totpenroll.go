@@ -19,6 +19,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/totp"
 )
 
@@ -228,10 +229,8 @@ func enrollOn(ctx context.Context, env *engine.Env, tab *browser.Tab, acct *auth
 			reread[currentURL(tab)] = true
 			ctrls, _ := browser.Evaluate[string](tab, `Array.from(document.querySelectorAll('button, a, [role=button]')).map(e => (e.tagName + ':' + (e.textContent || '').trim().slice(0, 40) + '|' + (e.getAttribute('aria-label') || '') + '|' + (e.getAttribute('href') || '') + '|' + (e.offsetWidth > 0))).join(' ;; ')`)
 			env.Log.Debug("totp enrollment: nothing found yet", "page", currentURL(tab), "text", truncate(strings.Join(strings.Fields(tab.Text(800)), " "), 500), "controls", truncate(ctrls, 1500))
-			select {
-			case <-ctx.Done():
+			if idle.Sleep(ctx, 2*time.Second, "the page") != nil {
 				return ctx.Err().Error()
-			case <-time.After(2 * time.Second):
 			}
 			tab.Settle(ctx)
 			step--

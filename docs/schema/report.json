@@ -487,6 +487,15 @@
             "type": "string"
           }
         },
+        "idle_seconds": {
+          "type": "number"
+        },
+        "idle_for": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
         "suppressed": {
           "type": "integer"
         },

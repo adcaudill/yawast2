@@ -41,3 +41,24 @@ func TestTextColor(t *testing.T) {
 		t.Error("a buffer is not a terminal")
 	}
 }
+
+// The summary says how much of a scan went to waiting, when it's much.
+func TestTextIdle(t *testing.T) {
+	t.Parallel()
+	for _, tt := range []struct {
+		idle float64
+		want string
+	}{{40, "0 requests, 1m40s (40s of it waiting, the most for an email)\n"}, {6, "0 requests, 1m40s\n"}} {
+		r := report()
+		r.StartedAt = time.Unix(0, 0)
+		r.FinishedAt = r.StartedAt.Add(100 * time.Second)
+		r.Stats.Idle, r.Stats.IdleFor = tt.idle, map[string]float64{"a one-time code": 1, "an email": tt.idle - 1}
+		var b bytes.Buffer
+		if err := (&textWriter{w: &b}).Finish(r); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(b.String(), tt.want) {
+			t.Errorf("idle %v: lacks %q:\n%s", tt.idle, tt.want, b.String())
+		}
+	}
+}
