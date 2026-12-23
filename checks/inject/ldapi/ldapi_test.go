@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"unicode"
 
@@ -127,5 +128,32 @@ func TestFullTextSearchNotLDAP(t *testing.T) {
 	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, enginetest.Seed{Points: inject.FromURL(u, "test")}, Check{})
 	if len(rep.Findings) != 0 {
 		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+}
+
+// TestChanceNotLDAP: a page that shows the last value anyone sent it, while
+// another check sends its own, may answer the first conditions as a filter
+// would; not the ones after, in no order.
+func TestChanceNotLDAP(t *testing.T) {
+	var conditions atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query().Get("user")
+		shown := "Array"
+		if q != "alice" {
+			shown = ""
+		}
+		if strings.Contains(q, "(objectClass=") && (conditions.Add(1) > 4 || !strings.Contains(q, "!")) {
+			shown = "Array"
+		}
+		_, _ = fmt.Fprintf(w, "<html><body><p>Favorites of %s</p></body></html>", shown)
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL + "/?user=alice")
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, enginetest.Seed{Points: inject.FromURL(u, "test")}, Check{})
+	if len(rep.Findings) != 0 {
+		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+	if conditions.Load() < 5 {
+		t.Errorf("%d conditions sent: the test shows nothing", conditions.Load())
 	}
 }

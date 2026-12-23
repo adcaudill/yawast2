@@ -480,6 +480,11 @@ func (l *lifecycle) testReuse(ctx context.Context) {
 		normalizeText(real) == normalizeText(bad) {
 		return
 	}
+	// Once more: on a slow site the first use may not have been done when
+	// its page was left (BookStack's submits itself), and this was it.
+	if again, _ := open(l.act.link); again == "" || invalidWords.MatchString(again) || normalizeText(again) == normalizeText(bad) {
+		return
+	}
 	l.env.Emit(finding.Finding{RuleID: ruleActivationReusable, Confidence: finding.ConfidenceFirm, Location: at,
 		Evidence: finding.Evidence{Data: map[string]string{"email": l.act.email, "page": truncate(oneLine(real), 200),
 			"refused": truncate(oneLine(bad), 200),

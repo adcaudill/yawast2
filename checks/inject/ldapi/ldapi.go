@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"math/rand/v2"
 	"regexp"
 	"slices"
 	"strings"
@@ -310,6 +311,18 @@ func (s *session) condition(ctx context.Context) *finding.Finding {
 			if ce := s.t.send(ctx, cp); ce == nil || s.same(ce, te) {
 				return nil
 			}
+		}
+	}
+	// Six more, in an order nothing else follows: other checks work on the
+	// site meanwhile, and a page that shows what was last sent to it, or
+	// what they add, may have answered the above by chance.
+	for _, isTrue := range []bool{true, false, rand.IntN(2) == 0, rand.IntN(2) == 0, rand.IntN(2) == 0, rand.IntN(2) == 0} { //nolint:gosec // an order, not a secret
+		p, like := tp, te
+		if !isTrue {
+			p, like = fp, fe
+		}
+		if ex := s.t.send(ctx, p); ex == nil || !s.same(ex, like) {
+			return nil
 		}
 	}
 	f := s.t.finding("condition", tp+"  /  "+fp, fe, "", map[string]string{

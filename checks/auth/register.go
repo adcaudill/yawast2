@@ -189,6 +189,7 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 				if err := tab.Navigate(ctx, links[0]); err == nil {
 					s.confirmed = true
 					tab.PressOnly(ctx)
+					tab.Settle(ctx) // a page that submits itself is done before it's left
 					if lf, err := tab.FindLogin(); err == nil && (!lf.Found || !lf.Identifier) {
 						if set, _ := tab.SetPassword(ctx, s.password, browser.Identity{Email: s.email, Username: s.username}); set {
 							s.passwordSet = true

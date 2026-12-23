@@ -86,6 +86,7 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 **Signed-in scans**
 
+* A session is still recognized as signed in when the page that tells changes during the scan (a list of recent activity): on such sites, two-factor, password change, and session tests missed findings.
 * A sign-up the site fails for a trouble of its own (a database locked under the scan's load) is tried again, later, as someone new: one such failure no longer leaves the account lifecycle untested.
 * `form.admin_url`: an administration with its own sign-in page (Joomla's `/administrator/`) is signed in to as well, with the same credentials, and crawled and tested.
 * The search for an account's settings opens menus and dialogs (an avatar's menu, a settings dialog's Security tab, "Edit" beside a password, WordPress's "Set New Password"), tries a product's own settings page (Joomla's profile editor), and tries the account's own tabs first: the password change, email change, and session tests reach Nextcloud, WordPress, and Joomla.
@@ -114,6 +115,8 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 **Fewer false positives**
 
+* `inject.ldap` confirms a condition six more times, in random order: a page that shows what another check last sent it could answer the first ones by chance.
+* `auth.activation.reusable` needs the link to work a third time: on a slow site, the second use could be the first to go through.
 * Access control: links that differ only in paging or sorting, links the reader's own pages show, and members' public profiles.
 * Injection: a redirect to the URL given (SSRF); values echoed twice encoded, or escaped as Rails escapes them; page lists of the scan's own records, relative times, and counts (second-order SQL injection, which also confirms a third time).
 * Sessions and cookies: a pass-through page after signing in; CSRF cookies taken for sessions; short marker cookies.

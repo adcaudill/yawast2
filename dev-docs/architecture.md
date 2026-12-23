@@ -125,6 +125,9 @@ the scan as a whole. What keeps it busy:
   account another check signs in to, unless it's `After` that check. The
   `load` phase waits for them: its probes are timed. What may get the scan's
   address refused (wrong codes by the dozen) goes after `env.AwaitLast`.
+- **The site changes meanwhile.** A check running beside others can't take
+  a page's change for its own doing: compare with a page fetched now
+  (`oracle.sameNow` in `checks/auth`), or repeat in random order.
 - **Parts of a check** that don't share an account or a tab run with
   `env.Together`.
 

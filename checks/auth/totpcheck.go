@@ -239,7 +239,6 @@ func (m *mfaRun) codes(ctx context.Context) {
 	open()
 	m.step(ctx, "code reuse", func() { t.testReuse(ctx) })
 	close(m.reuseKnown)
-	m.step(ctx, "window", func() { t.testWindow(ctx) })
 	if m.env.Parallel() && m.after(ctx, m.paired) {
 		m.reset(ctx)
 	}
@@ -311,6 +310,9 @@ func (m *mfaRun) pairs(ctx context.Context) {
 	m.step(ctx, "changed before the code", func() { changed = s.testChangeBeforeCode(ctx) })
 	if !changed { // else its second factor isn't what it was
 		m.second = s
+		// Here rather than on main: a site that takes a code from well
+		// ahead refuses every earlier one after, for minutes.
+		m.step(ctx, "window", func() { s.testWindow(ctx) })
 	}
 }
 
@@ -324,6 +326,9 @@ func (m *mfaRun) limits(ctx context.Context) {
 	t := m.main
 	if !m.env.Parallel() {
 		m.reset(ctx)
+	}
+	if m.second == nil && !m.off {
+		m.step(ctx, "window", func() { t.testWindow(ctx) })
 	}
 	if m.third == nil && !m.off {
 		m.recoveryTests(ctx, t, m.mainFull)
