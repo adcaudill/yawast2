@@ -4,6 +4,8 @@ import (
 	"context"
 	"sync"
 	"time"
+
+	"github.com/adcaudill/yawast2/internal/idle"
 )
 
 // The clock codes are made for: the system's, or, in tests, one that runs
@@ -36,12 +38,7 @@ func Sleep(ctx context.Context, d time.Duration) error {
 	if d < 0 {
 		d = 0
 	}
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-time.After(time.Duration(float64(d) / s)):
-		return nil
-	}
+	return idle.Sleep(ctx, time.Duration(float64(d)/s), "a one-time code")
 }
 
 // SpeedUp makes the clock run s times faster from now on, for tests (the

@@ -83,6 +83,11 @@ type Stats struct {
 	// first: a route the target limits on its own is put off, not waited
 	// on. Added in schema 1.8.0.
 	ThrottledRoutes []string `json:"throttled_routes,omitempty"`
+	// Idle is how long, in seconds, no check was at work, all of them
+	// waiting for something but the target; IdleFor, that by what for (an
+	// email, a one-time code). Added in schema 1.8.0.
+	Idle    float64            `json:"idle_seconds,omitempty"`
+	IdleFor map[string]float64 `json:"idle_for,omitempty"`
 	// Suppressed counts findings an ignore rule matched; Unchanged, those
 	// in the baseline report. Added in schema 1.5.0.
 	Suppressed int `json:"suppressed,omitempty"`

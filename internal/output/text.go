@@ -1,8 +1,10 @@
 package output
 
 import (
+	"cmp"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"runtime"
 	"slices"
@@ -193,8 +195,16 @@ func (t *textWriter) Finish(r *finding.Report) error {
 			summary += " (most by " + r.Stats.ThrottledRoutes[0] + ")"
 		}
 	}
+	took := r.FinishedAt.Sub(r.StartedAt).Round(1e6).String()
+	// Idle for a tenth of the scan or more, by what for, the most first.
+	if total := r.FinishedAt.Sub(r.StartedAt).Seconds(); r.Stats.Idle >= 10 && r.Stats.Idle >= total/10 && len(r.Stats.IdleFor) > 0 {
+		why := slices.SortedFunc(maps.Keys(r.Stats.IdleFor), func(a, b string) int {
+			return cmp.Or(cmp.Compare(r.Stats.IdleFor[b], r.Stats.IdleFor[a]), cmp.Compare(a, b))
+		})
+		took += fmt.Sprintf(" (%.0fs of it waiting, the most for %s)", r.Stats.Idle, why[0])
+	}
 	b.WriteString("\n" + t.paint(styleBold, fmt.Sprintf("%s, %d requests, %s",
-		summary, r.Stats.Requests, r.FinishedAt.Sub(r.StartedAt).Round(1e6))) + "\n")
+		summary, r.Stats.Requests, took)) + "\n")
 	_, err := io.WriteString(t.w, b.String())
 	return err
 }

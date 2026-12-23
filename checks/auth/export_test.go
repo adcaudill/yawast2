@@ -1,5 +1,11 @@
 package auth
 
+import "time"
+
+// SetIdleMargin sets how much longer than --idle-timeout the idle session
+// is left, for TestMain, since tests run together.
+func SetIdleMargin(d time.Duration) { idleMargin = d }
+
 // SetWrongCodes sets how many wrong codes the lockout tests enter, an
 // authenticator's and emailed ones: for TestMain, since tests run together.
 func SetWrongCodes(totp, email int) {

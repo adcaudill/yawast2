@@ -8,6 +8,7 @@ import (
 	"math/big"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/inbox"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -48,6 +50,11 @@ var confirmWords = regexp.MustCompile(`(?i)check your (e-?mail|inbox)|confirm|ve
 // when the page didn't say one was sent.
 const noConfirmWait = 20 * time.Second
 
+// noConfirmation marks that an account registered earlier in the scan got
+// no email, and signed in: the site confirms none, and the next ones don't
+// wait as long for it.
+var noConfirmation = engine.NewKey[bool]("auth.no-confirmation")
+
 // registerAccounts makes the accounts the auth section's register asks
 // for, and adds those that sign in to the scan's accounts (the first as
 // the scan's own when none is given).
@@ -64,18 +71,23 @@ func registerAccounts(ctx context.Context, env *engine.Env) {
 		env.Note("registering accounts needs Chrome or Chromium (set --browser); none were made")
 		return
 	}
-	var made []*auth.Account
-	for i := 1; i <= r.Accounts() && ctx.Err() == nil; i++ {
-		acct, problem := registerOne(ctx, env, pool, in, r, i)
-		if problem != "" {
-			env.Note(fmt.Sprintf("registering account %d of %d failed: %s", i, r.Accounts(), problem))
-			continue
+	made := make([]*auth.Account, r.Accounts())
+	parts := make([]func(), len(made))
+	for i := range made {
+		parts[i] = func() {
+			acct, problem := registerOne(ctx, env, pool, in, r, i+1)
+			if problem != "" {
+				env.Note(fmt.Sprintf("registering account %d of %d failed: %s", i+1, r.Accounts(), problem))
+				return
+			}
+			if r.TOTP {
+				enrollAndCheck(ctx, env, pool, acct, r.TOTPURL)
+			}
+			made[i] = acct
 		}
-		if r.TOTP {
-			enrollAndCheck(ctx, env, pool, acct, r.TOTPURL)
-		}
-		made = append(made, acct)
 	}
+	env.Together(ctx, parts...)
+	made = slices.DeleteFunc(made, func(a *auth.Account) bool { return a == nil })
 	if len(made) == 0 {
 		return
 	}
@@ -160,6 +172,8 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 		wait := noConfirmWait
 		if confirmWords.MatchString(s.said) || s.passwordless {
 			wait = in.Timeout()
+		} else if none, _ := engine.Get(env.KB, noConfirmation); none {
+			wait = 3 * time.Second
 		}
 		wctx, cancel := context.WithTimeout(ctx, wait)
 		m, werr := in.WaitFor(wctx, mark, s.email)
@@ -214,6 +228,9 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 			why += "; the sign-up page said: " + truncate(strings.Join(strings.Fields(t), " "), 160)
 		}
 		return nil, why
+	}
+	if !s.confirmed && !s.passwordless && !confirmWords.MatchString(s.said) {
+		engine.Set(env.KB, noConfirmation, true)
 	}
 	if act.link != "" || act.code != "" || act.password != "" {
 		act.account = acct.Name
@@ -331,10 +348,8 @@ func (s *signup) fill(ctx context.Context) string {
 		if serverTrouble.MatchString(s.said) && !mailTaken.MatchString(s.said) && s.troubled < maxSignupTrouble {
 			s.troubled++
 			s.env.Log.Debug("sign-up failed on the site's side; trying again", "try", s.troubled, "said", truncate(strings.Join(strings.Fields(s.said), " "), 200))
-			select {
-			case <-ctx.Done():
+			if idle.Sleep(ctx, time.Duration(s.troubled)*signupTroubleWait, "the site to take sign-ups") != nil {
 				return "signing up failed (" + ctx.Err().Error() + ")"
-			case <-time.After(time.Duration(s.troubled) * signupTroubleWait):
 			}
 			s.newIdentity()
 			step--

@@ -75,6 +75,15 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 * `privacy.leaks` accepts the site's cookie banner, so analytics, session replay, and ad pixels that wait for consent load and are tested. Before, a site that asks first looked clean. It presses only a button that accepts, on about 20 consent tools and in a dozen languages, and never one in a box with fields to fill in. The report says what it accepted (`privacy.consent`), and notes a banner it couldn't. A scan compared with an older baseline may show new findings.
 
+**Faster scans**
+
+* A check that waits for an email, a one-time code, or a timer gives its place to another meanwhile, and each check starts as soon as those it depends on are done, rather than with the next group.
+* Checks that test accounts of their own (two-factor authentication, password reset, the account lifecycle, the idle timeout) run beside the checks that attack the site, not after them. What could get the scan's address refused (wrong passwords and codes by the dozen) still comes last, and timed tests still have the site to themselves.
+* The two-factor tests use three accounts at once, registered for them, instead of waiting for the next code of one. That is up to two more accounts left on the site, which the report names.
+* Accounts are registered at the same time, and a site that sends no confirmation email is waited for once.
+* The report says how long no check was at work, and what the scan was waiting for (`stats.idle_seconds`, `stats.idle_for`); the text summary does when it's a tenth of the scan or more.
+* `--concurrency 1` still runs one thing at a time.
+
 **Signed-in scans**
 
 * A sign-up the site fails for a trouble of its own (a database locked under the scan's load) is tried again, later, as someone new: one such failure no longer leaves the account lifecycle untested.

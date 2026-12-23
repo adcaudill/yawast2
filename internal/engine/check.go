@@ -52,7 +52,9 @@ func ParseIntrusiveness(s string) (Intrusiveness, error) {
 }
 
 // Phase orders check execution. All checks in a phase finish before the next
-// phase starts, so later phases can rely on facts published earlier.
+// phase starts, so later phases can rely on facts published earlier. The
+// exception is PhaseFinal's checks that work on accounts of their own
+// (Apart), which start after PhaseAnalysis.
 type Phase int
 
 const (

@@ -92,8 +92,9 @@ Panics are recovered and recorded as check failures.
 
 ### Phases and the knowledge base
 
-Checks run in five phases. All checks in a phase finish before the next
-starts; within a phase checks run concurrently.
+Checks run in phases. All checks in a phase finish before the next starts;
+within one, up to `--concurrency` (4) are at work at once, each started as
+soon as those it's `After` are done (`internal/engine/queue.go`).
 
 | Phase       | Purpose                                         | Examples                     |
 |-------------|-------------------------------------------------|------------------------------|
@@ -105,9 +106,31 @@ starts; within a phase checks run concurrently.
 
 Checks share results through the per-scan **knowledge base** using typed keys
 declared in `internal/facts` (`facts.Root`, `facts.Pages`, `facts.Points`).
-A key is a contract between the producer and consumers. If phase ordering
-proves too coarse, checks can later declare `Needs`/`Provides` keys and the
-scheduler can build a dependency graph; the KB API does not need to change.
+A key is a contract between the producer and consumers.
+
+Every request, from whichever check, goes through one HTTP client, so its
+rate limit and its slowing down for a target that refuses requests hold for
+the scan as a whole. What keeps it busy:
+
+- **Waits give the check's place up.** Whatever waits for something other
+  than the target (an email, a one-time code, a timer) does it through
+  `internal/idle` (`idle.Sleep`, `idle.Wait`), never a bare `time.After`:
+  another check then starts in its place. The waiting one goes on at once
+  when its wait is over, over the limit if need be, since a one-time code
+  doesn't keep.
+- **Checks on accounts of their own run beside the phases.** A final check
+  that implements `engine.Apart`, and says yes, starts once `analysis` is
+  done (`auth.totp`, `auth.password-reset`, `auth.account-lifecycle`,
+  `auth.idle-timeout`). It must touch neither the scan's session nor an
+  account another check signs in to, unless it's `After` that check. The
+  `load` phase waits for them: its probes are timed. What may get the scan's
+  address refused (wrong codes by the dozen) goes after `env.AwaitLast`.
+- **Parts of a check** that don't share an account or a tab run with
+  `env.Together`.
+
+With `--concurrency 1`, none of this overlaps. The report's
+`stats.idle_seconds` and `idle_for` say how long no check was at work, and
+what the scan was waiting for.
 
 ### Intrusiveness
 

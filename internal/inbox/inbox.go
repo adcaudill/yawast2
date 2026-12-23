@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/auth"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/oob"
 )
 
@@ -115,6 +116,7 @@ func (in *Inbox) Wait(ctx context.Context, mark Mark, match func(*Message) bool)
 	// allows one session to a mailbox at a time, so another reader (or
 	// another scan) can lock it out for a moment.
 	var lastErr error
+	defer idle.Wait(ctx, "an email")()
 	for {
 		in.mu.Lock()
 		raws, err := in.b.since(ctx, mark.v)

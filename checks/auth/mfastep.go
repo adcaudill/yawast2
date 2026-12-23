@@ -221,7 +221,7 @@ func (t *totpTester) testCodeStep(ctx context.Context) {
 		if !ok || t.heldSignedIn(ctx, h) {
 			continue
 		}
-		t.refused++
+		t.refused.Add(1)
 		_, sessions, err := sendHeld(ctx, t.env, h, u, h.Cookie, body)
 		if err != nil {
 			continue
@@ -278,7 +278,7 @@ func (t *totpTester) testOldRecovery(ctx context.Context) {
 		t.env.Log.Debug("totp: no sign-in to make new recovery codes in", "problem", problem)
 		return
 	}
-	t.refused = 0
+	t.refused.Store(0)
 	if tab.Navigate(ctx, e.Page) != nil {
 		return
 	}

@@ -24,38 +24,27 @@ const (
 	ruleMFASessionsKept  = "auth.mfa.sessions-kept"
 )
 
-// testSecond registers one more account, sets up an app on it, and tests
-// what takes two accounts, or an account from its start:
-//
-//   - a wrong code turns the second factor on (whoever mistyped the secret
-//     is locked out);
-//   - a session from before the second factor was turned on stays signed in;
-//   - the first account's code signs the second in, or the code step
-//     signs in the account its request names, not the one whose code it is;
-//   - the first account's remembered device signs the second in;
-//   - with the password alone, at the code prompt, the app can be turned
-//     off, or another set up.
-func (t *totpTester) testSecond(ctx context.Context) {
-	env, cfg, in := t.env, t.env.Settings.Auth, t.env.Settings.Inbox
-	if cfg == nil || cfg.Register == nil || in == nil || t.o == nil || ctx.Err() != nil {
-		return
-	}
-	acct, problem := registerOne(ctx, env, t.pool, in, cfg.Register, cfg.Register.Accounts()+3)
+// makeSecond registers the second account, and tests setting its app up:
+// whether a wrong code turns it on, and whether a session from before
+// stays signed in. It returns its tester, or nil.
+func (m *mfaRun) makeSecond(ctx context.Context) *totpTester {
+	env, r := m.env, m.env.Settings.Auth.Register
+	acct, problem := registerOne(ctx, env, m.pool, env.Settings.Inbox, r, r.Accounts()+4)
 	if problem != "" {
 		env.Note("two-factor tests with a second account not done: registering it failed (" + problem + ")")
-		return
+		return nil
 	}
-	acct.Name = "registered-mfa"
-	env.Note("registered one more account for the two-factor tests, which remains on the site: " + acct.EmailOf())
+	acct.Name = "registered-mfa-2"
+	env.Note("registered an account for the two-factor tests, which remains on the site: " + acct.Name + " (" + acct.EmailOf() + ")")
 	before, problem := signInAccount(ctx, env, acct, signInApart)
 	var o *oracle
 	if problem == "" {
 		o = findOracle(ctx, env, before)
 	}
-	probe := &enrollProbe{wrongFirst: true, takenWrong: func() bool { return t.asksForCode(ctx, acct) }}
-	if problem := enrollTOTP(ctx, env, t.pool, acct, cfg.Register.TOTPURL, probe); problem != "" {
+	probe := &enrollProbe{wrongFirst: true, takenWrong: func() bool { return asksForCode(ctx, env, m.pool, acct) }}
+	if problem := enrollTOTP(ctx, env, m.pool, acct, r.TOTPURL, probe); problem != "" {
 		env.Note("two-factor tests with a second account not done: setting up its authenticator app failed (" + problem + ")")
-		return
+		return nil
 	}
 	page := acct.TOTPEnrollment.Page
 	if probe.unverified {
@@ -72,26 +61,15 @@ func (t *totpTester) testSecond(ctx context.Context) {
 			env.Emit(finding.Finding{RuleID: ruleMFASessionsKept, Confidence: finding.ConfidenceFirm, Location: finding.Location{URL: page}, Evidence: ev})
 		}
 	}
-	key, ok := acct.TOTPKey()
-	if !ok {
-		return
+	s, _, problem := m.tester(ctx, acct)
+	if s == nil {
+		env.Note("two-factor tests with a second account not done: " + problem)
+		return nil
 	}
-	s := &totpTester{env: env, pool: t.pool, acct: acct, key: key}
-	full, problem := s.signIn(ctx, nil)
-	if problem != "" {
-		env.Note("two-factor tests with a second account not done: signing in with its code failed (" + problem + ")")
-		return
+	if s.o == nil {
+		return nil
 	}
-	if s.o = s.crossSessionOracle(ctx, full); s.o == nil {
-		return
-	}
-	t.second = s
-	t.testOtherCode(ctx)
-	t.testSwitchAccount(ctx)
-	t.testTrustOther(ctx)
-	if s.testChangeBeforeCode(ctx) {
-		t.second = nil // its second factor isn't what it was
-	}
+	return s
 }
 
 // testOtherCode signs the second account in with the first's code.
@@ -101,7 +79,6 @@ func (t *totpTester) testOtherCode(ctx context.Context) {
 		return
 	}
 	code := t.key.Code(step)
-	t.markUsed(step)
 	if _, problem := t.second.signIn(ctx, func(context.Context) (string, error) { return code, nil }); problem != "" {
 		return
 	}
@@ -212,7 +189,6 @@ func (t *totpTester) testSwitchAccount(ctx context.Context) {
 		return
 	}
 	code := t.key.Code(step)
-	t.markUsed(step)
 	h := t.holdCode(ctx, code, false)
 	if h == nil {
 		return

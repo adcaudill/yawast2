@@ -131,9 +131,8 @@ func (t *totpTester) testCodeRace(ctx context.Context) {
 		return
 	}
 	code := t.key.Code(step)
-	t.markUsed(step)
 	in, sent := t.raceCode(ctx, code, false)
-	t.refused += sent - in
+	t.refused.Add(int64(sent - in))
 	if in < 2 {
 		return
 	}
@@ -155,7 +154,7 @@ func (t *totpTester) testRecoveryRace(ctx context.Context) {
 	code := t.acct.Recovery[len(t.acct.Recovery)-1]
 	t.acct.Recovery = t.acct.Recovery[:len(t.acct.Recovery)-1]
 	in, sent := t.raceCode(ctx, code, true)
-	t.refused += sent - in
+	t.refused.Add(int64(sent - in))
 	if in < 2 {
 		return
 	}

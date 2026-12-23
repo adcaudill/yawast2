@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/chromedp/cdproto/network"
@@ -15,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/totp"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -81,18 +83,15 @@ func (TOTPChecks) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "auth.totp",
 		Name: "Two-factor authentication (TOTP)",
-		Description: "Signs in again and again with an account the scan registered and set up an authenticator app on " +
+		Description: "Signs in again and again with accounts it registers and sets an authenticator app up on " +
 			"(register.totp): before the code, with a used, old, or wrong code, with a recovery code twice, with one code " +
 			"(and one recovery code) in several sessions at once, after a " +
 			"password reset; with no code, or another account's; by other ways in (HTTP Basic, an API, an emailed link); and " +
 			"checks the secret, the recovery codes, \"remember this device\", the limit on wrong codes, and setting up and " +
-			"turning off the app. Registers one more account for what takes two. Needs register: {totp: true}.",
+			"turning off the app. Registers three accounts, tested at once: a site takes one code from each in 30 seconds. Needs register: {totp: true}.",
 		Phase:         engine.PhaseFinal,
 		Intrusiveness: engine.Intrusive,
-		// After the reset check, which may reset the same account's
-		// password: never both at once.
-		After: []string{"auth.password-reset", "auth.mfa-bypass"},
-		Tags:  []string{"auth", "browser", "2fa"},
+		Tags:          []string{"auth", "browser", "2fa"},
 		Rules: []string{rule2FAReuse, rule2FAWindow, rule2FANoLockout, rule2FAWeakSecret, rule2FASecretLeak,
 			rule2FARecovery, rule2FADisable, rule2FASecretShown, rule2FAWeakRecovery, rule2FAResetBypass, rule2FACodeRace,
 			rule2FARecoveryRace, ruleCodeNotChecked, ruleNotRotated, ruleOldRecovery, ruleOtherWayIn, ruleTrustOther, ruleTrustKept,
@@ -100,16 +99,17 @@ func (TOTPChecks) Meta() engine.Meta {
 	}
 }
 
+// Apart: it registers the accounts it tests.
+func (TOTPChecks) Apart(env *engine.Env) bool {
+	c := env.Settings.Auth
+	return c != nil && c.Register != nil && c.Register.TOTP && env.Settings.Inbox != nil
+}
+
 func (TOTPChecks) Run(ctx context.Context, env *engine.Env) error {
-	acct := totpAccount(env.Settings.Auth)
-	if acct == nil {
+	if totpAccount(env.Settings.Auth) == nil {
 		if r := env.Settings.Auth; r != nil && r.Register != nil && r.Register.TOTP {
 			env.Note("two-factor authentication not tested: no registered account has an authenticator app (see the notes on registering)")
 		}
-		return nil
-	}
-	key, ok := acct.TOTPKey()
-	if !ok {
 		return nil
 	}
 	pool, done := env.Browser()
@@ -117,43 +117,238 @@ func (TOTPChecks) Run(ctx context.Context, env *engine.Env) error {
 	if !pool.Available() {
 		return nil
 	}
-	t := &totpTester{env: env, pool: pool, acct: acct, key: key}
-	env.Note("two-factor authentication tested with " + acct.Name)
-	t.checkSecret()
+	m := &mfaRun{env: env, pool: pool, gate: make(chan struct{}), reuseKnown: make(chan struct{}), paired: make(chan struct{})}
+	// Each on an account of its own: a site takes one code from each in 30
+	// seconds, and most of the time goes to waiting for the next.
+	env.Together(ctx,
+		func() { m.codes(ctx) },
+		func() { m.recovery(ctx) },
+		func() { m.pairs(ctx) })
+	m.limits(ctx)
+	return nil
+}
+
+// mfaRun is the check's three parts, at work at once, and what they learn
+// from each other.
+type mfaRun struct {
+	env  *engine.Env
+	pool *browser.Pool
+	// main's app is tested as it signs in, second's as it's set up and
+	// against main's, and third's recovery codes and code step, and in
+	// the end the limit on wrong codes; nil where its account wasn't made.
+	main, second, third *totpTester
+	mainFull            *signedIn
+	off                 bool // a password reset turned main's second factor off
+	// reuseKnown closes when it's known whether main's code signs in twice.
+	reuseKnown chan struct{}
+	// gate closes when main is known to sign in (sound: with nothing but
+	// the right code), and paired when second no longer needs it.
+	gate   chan struct{}
+	sound  bool
+	paired chan struct{}
+}
+
+// step runs one test, and logs how long it took.
+func (m *mfaRun) step(ctx context.Context, name string, f func()) {
+	if ctx.Err() != nil {
+		return
+	}
+	start := time.Now()
+	f()
+	m.env.Log.Debug("two-factor test done", "test", name, "took", time.Since(start).Round(time.Second).String())
+}
+
+// after waits for ch, or for ctx to end.
+func (m *mfaRun) after(ctx context.Context, ch <-chan struct{}) bool {
+	defer idle.Wait(ctx, "a one-time code")()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-ch:
+		return true
+	}
+}
+
+// account registers an account for these tests, sets an app up on it, and
+// signs it in; nil, and why not, when that didn't work.
+func (m *mfaRun) account(ctx context.Context, n int) (*totpTester, *signedIn, string) {
+	r := m.env.Settings.Auth.Register
+	acct, problem := registerOne(ctx, m.env, m.pool, m.env.Settings.Inbox, r, r.Accounts()+2+n)
+	if problem != "" {
+		return nil, nil, "registering it failed (" + problem + ")"
+	}
+	acct.Name = "registered-mfa-" + strconv.Itoa(n)
+	m.env.Note("registered an account for the two-factor tests, which remains on the site: " + acct.Name + " (" + acct.EmailOf() + ")")
+	if problem := enrollTOTP(ctx, m.env, m.pool, acct, r.TOTPURL, nil); problem != "" {
+		return nil, nil, "setting up its authenticator app failed (" + problem + ")"
+	}
+	return m.tester(ctx, acct)
+}
+
+func (m *mfaRun) tester(ctx context.Context, acct *auth.Account) (*totpTester, *signedIn, string) {
+	key, ok := acct.TOTPKey()
+	if !ok {
+		return nil, nil, "it has no authenticator app"
+	}
+	t := &totpTester{env: m.env, pool: m.pool, acct: acct, key: key}
 	full, problem := t.signIn(ctx, nil)
 	if problem != "" {
-		env.Note("two-factor authentication not tested: signing in with the code failed (" + problem + ")")
-		return nil
+		return nil, nil, "signing in with the code failed (" + problem + ")"
 	}
 	t.o = t.crossSessionOracle(ctx, full)
-	t.testRotation(ctx, full)
-	if t.testWrongCode(ctx) {
-		// Any code signs in: which ones do says nothing.
-		if !t.testReset(ctx) {
-			t.testDisable(ctx)
+	return t, full, ""
+}
+
+// codes tests the codes an app gives, then what a password reset and the
+// app's settings do to it.
+func (m *mfaRun) codes(ctx context.Context) {
+	opened := false
+	open := func() {
+		if !opened {
+			opened = true
+			close(m.gate)
 		}
-		return nil
 	}
-	t.testReuse(ctx)
-	t.testCodeRace(ctx)
-	t.testWindow(ctx)
-	t.testRecovery(ctx)
-	t.testRecoveryRace(ctx)
-	t.testOldRecovery(ctx)
-	t.testWaysIn(ctx, full)
-	t.testCodeStep(ctx)
-	t.testSecond(ctx)
+	defer open()
+	t, full, problem := m.account(ctx, 1)
+	if t == nil {
+		// One the scan has: once the checks that use it are done.
+		m.env.Log.Debug("two-factor tests: no account of their own", "problem", problem)
+		m.env.AwaitLast(ctx, "auth.sessions", "auth.password-reset", "auth.mfa-bypass")
+		if t, full, problem = m.tester(ctx, totpAccount(m.env.Settings.Auth)); t == nil {
+			m.env.Note("two-factor authentication not tested: " + problem)
+			return
+		}
+	}
+	m.main, m.mainFull = t, full
+	m.env.Note("two-factor authentication tested with " + t.acct.Name)
+	t.checkSecret()
+	m.step(ctx, "session ID", func() { t.testRotation(ctx, full) })
+	any := false
+	m.step(ctx, "wrong code", func() { any = t.testWrongCode(ctx) })
+	if any {
+		// Any code signs in: which ones do says nothing.
+		off := false
+		m.step(ctx, "reset", func() { off = t.testReset(ctx) })
+		if !off {
+			m.step(ctx, "turning it off", func() { t.testDisable(ctx) })
+		}
+		return
+	}
+	m.sound = true
+	open()
+	m.step(ctx, "code reuse", func() { t.testReuse(ctx) })
+	close(m.reuseKnown)
+	m.step(ctx, "window", func() { t.testWindow(ctx) })
+	if m.env.Parallel() && m.after(ctx, m.paired) {
+		m.reset(ctx)
+	}
+}
+
+// reset resets main's password, once the others are done with it.
+func (m *mfaRun) reset(ctx context.Context) {
+	t := m.main
 	password := t.acct.Password()
-	if t.testReset(ctx) {
-		return nil // the second factor is off: what's left tests it
+	m.step(ctx, "reset", func() { m.off = t.testReset(ctx) })
+	if m.off {
+		return // the second factor is off: what's left tests it
 	}
 	if t.acct.Password() != password {
-		t.testTrustKept(ctx)
+		m.step(ctx, "remembered device after a reset", func() { t.testTrustKept(ctx) })
 	}
-	if !t.testLockout(ctx) {
-		t.testDisable(ctx)
+}
+
+// recovery tests the recovery codes, the code step's request, and other
+// ways in.
+func (m *mfaRun) recovery(ctx context.Context) {
+	t, full, problem := m.account(ctx, 3)
+	if !m.after(ctx, m.gate) || !m.sound {
+		return
 	}
-	return nil
+	if t == nil {
+		m.env.Log.Debug("two-factor tests: recovery codes tested with the first account, last", "problem", problem)
+		return // see limits
+	}
+	m.third = t
+	m.recoveryTests(ctx, t, full)
+}
+
+func (m *mfaRun) recoveryTests(ctx context.Context, t *totpTester, full *signedIn) {
+	m.step(ctx, "recovery code", func() { t.testRecovery(ctx) })
+	m.step(ctx, "recovery code race", func() { t.testRecoveryRace(ctx) })
+	m.step(ctx, "old recovery codes", func() { t.testOldRecovery(ctx) })
+	m.step(ctx, "other ways in", func() { t.testWaysIn(ctx, full) })
+	m.step(ctx, "code step", func() { t.testCodeStep(ctx) })
+	// Here rather than on main, which has enough codes to wait for.
+	if m.after(ctx, m.reuseKnown) {
+		t.reused = m.main.reused
+		m.step(ctx, "code race", func() { t.testCodeRace(ctx) })
+	}
+}
+
+// pairs tests setting an app up, on an account made for it, and that
+// account's sign-in with what main's gives.
+func (m *mfaRun) pairs(ctx context.Context) {
+	defer func() {
+		select {
+		case <-m.paired:
+		default:
+			close(m.paired)
+		}
+	}()
+	var s *totpTester
+	m.step(ctx, "setting an app up", func() { s = m.makeSecond(ctx) })
+	if !m.after(ctx, m.gate) || !m.sound || s == nil || m.main.o == nil {
+		return
+	}
+	t := m.main
+	t.second = s
+	m.step(ctx, "another account's code", func() { t.testOtherCode(ctx) })
+	m.step(ctx, "another account named", func() { t.testSwitchAccount(ctx) })
+	m.step(ctx, "another account's device", func() { t.testTrustOther(ctx) })
+	close(m.paired)
+	changed := false
+	m.step(ctx, "changed before the code", func() { changed = s.testChangeBeforeCode(ctx) })
+	if !changed { // else its second factor isn't what it was
+		m.second = s
+	}
+}
+
+// limits enters wrong codes until the site stops them, which may end with
+// the account locked, or the scan's address refused: when the other checks
+// are done, but those that wait for this one.
+func (m *mfaRun) limits(ctx context.Context) {
+	if !m.sound || ctx.Err() != nil {
+		return
+	}
+	t := m.main
+	if !m.env.Parallel() {
+		m.reset(ctx)
+	}
+	if m.third == nil && !m.off {
+		m.recoveryTests(ctx, t, m.mainFull)
+	}
+	if m.third != nil && !m.off {
+		// Turning main's app off needs it unlocked, and limits doesn't
+		// need main.
+		m.step(ctx, "turning it off", func() { t.testDisable(ctx) })
+	}
+	if m.third != nil {
+		t = m.third
+	} else if m.off {
+		return
+	}
+	t.second = m.second
+	m.env.AwaitLast(ctx, "auth.sessions", "auth.password-reset", "auth.mfa-bypass")
+	locked := false
+	m.step(ctx, "limit on wrong codes", func() { locked = t.testLockout(ctx) })
+	if m.third == nil {
+		if locked {
+			m.env.Note("turning the app off not tested: " + t.acct.Name + " is locked")
+			return
+		}
+		m.step(ctx, "turning it off", func() { t.testDisable(ctx) })
+	}
 }
 
 // totpAccount picks the account to test: a registered one with an
@@ -207,7 +402,7 @@ type totpTester struct {
 	second *totpTester
 	// refused counts the codes refused since the last sign-in that worked:
 	// see room.
-	refused int
+	refused atomic.Int64
 }
 
 // maxRefused is how many refused codes in a row the tests leave an account
@@ -218,7 +413,7 @@ const maxRefused = 4
 // would take the account past maxRefused: locked, or slowed down, it would
 // look sound to every test after.
 func (t *totpTester) room(ctx context.Context, n int) {
-	if t.refused > 0 && t.refused+n > maxRefused {
+	if r := int(t.refused.Load()); r > 0 && r+n > maxRefused {
 		_, _ = t.signIn(ctx, nil)
 	}
 }
@@ -245,16 +440,16 @@ func (t *totpTester) signIn(ctx context.Context, code func(context.Context) (str
 	}
 	in, problem := signInAccount(ctx, t.env, t.acct, signInApart)
 	if problem != "" {
-		t.refused++
+		t.refused.Add(1)
 		return in, problem
 	}
 	if code != nil && t.o != nil {
 		if ex, err := t.o.get(ctx, t.env, in.session); err != nil || !t.o.isSignedIn(ex) {
-			t.refused++
+			t.refused.Add(1)
 			return nil, "signing in ended on " + in.landing + ", which isn't signed in: " + codeRefused
 		}
 	}
-	t.refused = 0
+	t.refused.Store(0)
 	return in, ""
 }
 
@@ -311,26 +506,19 @@ func (t *totpTester) waitFreshStep(ctx context.Context, need time.Duration) (int
 		now := totp.Now()
 		step := t.key.Step(now)
 		usedMu.Lock()
-		used := usedSteps[keyID(t.key)] >= step
+		id := keyID(t.key)
+		free := usedSteps[id] < step && t.key.StepEnds(step).Sub(now) >= need
+		if free {
+			usedSteps[id] = step // taken: another part may sign the account in
+		}
 		usedMu.Unlock()
-		if !used && t.key.StepEnds(step).Sub(now) >= need {
+		if free {
 			return step, nil
 		}
 		if err := totp.Sleep(ctx, t.key.StepEnds(step).Sub(totp.Now())+200*time.Millisecond); err != nil {
 			return 0, err
 		}
 	}
-}
-
-// markUsed records that step's code was entered, so ordinary sign-ins wait
-// for the next.
-func (t *totpTester) markUsed(step int64) {
-	id := keyID(t.key)
-	usedMu.Lock()
-	if usedSteps[id] < step {
-		usedSteps[id] = step
-	}
-	usedMu.Unlock()
 }
 
 // testReuse signs in with a code, then again with the same code at once.
@@ -340,7 +528,6 @@ func (t *totpTester) testReuse(ctx context.Context) {
 		return
 	}
 	code := t.key.Code(step)
-	t.markUsed(step)
 	fixed := func(context.Context) (string, error) { return code, nil }
 	if _, problem := t.signIn(ctx, fixed); problem != "" {
 		t.env.Log.Debug("totp: the first sign-in with a code failed", "problem", problem)
@@ -426,7 +613,7 @@ func (t *totpTester) testLockout(ctx context.Context) bool {
 	}
 	if problem != "" {
 		t.env.Note("after " + strconv.Itoa(refused) + " wrong codes, " + t.acct.Name + " no longer signs in (" + problem +
-			"): the site limits them; turning the app off not tested")
+			"): the site limits them")
 		t.testLimitAddress(ctx, refused)
 		if t.second != nil {
 			t.second.testLimitRace(ctx, refused)

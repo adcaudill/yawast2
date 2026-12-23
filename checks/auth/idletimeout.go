@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/adcaudill/yawast2/internal/auth"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -14,7 +15,7 @@ const ruleIdleTimeout = "auth.session.idle-timeout"
 
 // idleMargin is added to --idle-timeout before checking, so a timeout of
 // exactly that length has passed.
-const idleMargin = 30 * time.Second
+var idleMargin = 30 * time.Second // less in tests
 
 func init() { engine.Register(IdleTimeout{}) }
 
@@ -40,6 +41,9 @@ func (IdleTimeout) Meta() engine.Meta {
 	}
 }
 
+// Apart: the session it leaves unused is one of its own.
+func (IdleTimeout) Apart(*engine.Env) bool { return true }
+
 func (IdleTimeout) Run(ctx context.Context, env *engine.Env) error {
 	acct := env.Settings.Auth.Primary()
 	if acct == nil {
@@ -49,40 +53,55 @@ func (IdleTimeout) Run(ctx context.Context, env *engine.Env) error {
 	if _, ok := engine.Get(env.KB, facts.Session); !ok {
 		return nil // signing in failed; auth.login says why
 	}
-	idle := env.Settings.IdleTimeout
-	if idle <= 0 {
-		idle = 15 * time.Minute
+	timeout := env.Settings.IdleTimeout
+	if timeout <= 0 {
+		timeout = 15 * time.Minute
 	}
+	wait := timeout + idleMargin
+	// Beside checks that attack the site as the same account, any of which
+	// may end the session: one still there says the same, but one that
+	// ended is tried again when they're done.
+	beside := !env.Last()
+	ended := leaveUnused(ctx, env, acct, wait)
+	if ended && beside {
+		env.AwaitLast(ctx)
+		ended = leaveUnused(ctx, env, acct, wait)
+	}
+	if ended {
+		env.Note(fmt.Sprintf("the session ended after %s unused", wait.Round(time.Second)))
+	}
+	return nil
+}
+
+// leaveUnused signs in, leaves the session unused for wait, and reports
+// whether it ended; it reports one that didn't as a finding.
+func leaveUnused(ctx context.Context, env *engine.Env, acct *auth.Account, wait time.Duration) bool {
 	// A session of its own: the scan's other checks use, and end, theirs.
 	in, problem := signInAccount(ctx, env, acct, signInApart)
 	if problem != "" {
 		env.Note("the idle session test couldn't sign in (" + problem + ")")
-		return nil
+		return false
 	}
 	o := findOracle(ctx, env, in)
 	if o == nil {
 		env.Note("the idle session test found no page that shows whether a request is signed in (set --login-check-url)")
-		return nil
+		return false
 	}
-	wait := idle + idleMargin
 	env.Log.Info("waiting with an unused session, to see whether it ends", "for", wait.Round(time.Second))
-	select {
-	case <-ctx.Done():
-		return nil
-	case <-time.After(wait):
+	if env.Rest(ctx, wait, "the session test's idle time") != nil {
+		return false
 	}
 	ex, err := o.get(ctx, env, in.session)
 	if err != nil {
-		return nil
+		return false
 	}
 	if !o.isSignedIn(ex) {
-		env.Note(fmt.Sprintf("the session ended after %s unused", wait.Round(time.Second)))
-		return nil
+		return true
 	}
 	ev := ex.Evidence()
 	ev.Data = map[string]string{"idle": wait.Round(time.Second).String(), "checked_at": o.url,
 		"how": "a session of the scan's own, signed in and then left unused, was still signed in"}
 	env.Emit(finding.Finding{RuleID: ruleIdleTimeout, Confidence: finding.ConfidenceFirm,
 		Location: finding.Location{URL: o.url, Method: "GET"}, Evidence: ev})
-	return nil
+	return false
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/tokens"
 	"github.com/adcaudill/yawast2/pkg/finding"
@@ -129,10 +130,8 @@ func changingFields(ctx context.Context, send func(context.Context) *httpx.Excha
 	if len(names) == 0 {
 		return nil
 	}
-	select {
-	case <-ctx.Done():
+	if idle.Sleep(ctx, 1100*time.Millisecond, "the site's clock") != nil {
 		return nil
-	case <-time.After(1100 * time.Millisecond):
 	}
 	b := send(ctx)
 	if b == nil {
@@ -282,10 +281,8 @@ func changing(ctx context.Context, send func(context.Context) *httpx.Exchange) [
 	if a == nil || len(a.Response.Cookies()) == 0 {
 		return nil
 	}
-	select {
-	case <-ctx.Done():
+	if idle.Sleep(ctx, 1100*time.Millisecond, "the site's clock") != nil {
 		return nil
-	case <-time.After(1100 * time.Millisecond):
 	}
 	b := send(ctx)
 	if b == nil {
@@ -319,10 +316,7 @@ func sampleSource(ctx context.Context, src tokenSource) *finding.Finding {
 	var first *httpx.Exchange
 	for i := 0; i < tokenSamples && ctx.Err() == nil; i++ {
 		if i > 0 {
-			select {
-			case <-ctx.Done():
-			case <-time.After(tokenGap):
-			}
+			_ = idle.Sleep(ctx, tokenGap, "the site's clock")
 		}
 		ex := src.send(ctx)
 		if ex == nil {
