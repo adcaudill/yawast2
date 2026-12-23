@@ -20,6 +20,16 @@ URL.)
 | `/login` | rrweb 2.4, to a collector of the site's own | inputs unmasked, the password a text field styled to look masked | every input masked, a password field |
 | `/newsletter` | Mixpanel 2.87 | the email address goes into a `track` call | not |
 
+Under `/consent/` are pages that hold Mixpanel back, as on `/newsletter`,
+until the visitor accepts a cookie banner. Nothing links to them.
+
+| Page | Banner |
+|---|---|
+| `/consent/vanilla` | vanilla-cookieconsent 3.3 |
+| `/consent/cookieconsent` | cookieconsent 3.1 (Osano's open-source one), opt-in |
+| `/consent/klaro` | Klaro 0.7, drawn after the page has loaded |
+| `/consent/refuse` | the lab's own, with only "Reject all" and "Cookie settings" |
+
 ## Running it
 
 ```sh
@@ -29,7 +39,7 @@ docker compose -f test/labs/privacy/compose.yaml down
 ```
 
 `probe.py` scans the site from its home page, and each safe twin on its
-own (so it is certainly visited), and compares the findings with
+own (so it is certainly visited), then each `/consent/` page, and compares the findings with
 [expected.json](expected.json). It needs Chrome or Chromium. `DEBUG=1
 docker compose up -d` makes the sink print what it receives.
 
@@ -44,6 +54,18 @@ docker compose up -d` makes the sink print what it receives.
 | `/intake` | medications and symptoms (sensitive), date of birth (personal) | Datadog's replay segment: zlib → JSON records |
 | `/login` | password (credential), username (personal) | rrweb's events: JSON `[].data.text` |
 | `/newsletter` | email (personal) | Mixpanel's `/track`: form `data` → base64 → JSON `properties.email` |
+
+The three real banners are accepted, and the email address is then found on
+its way to Mixpanel; yawast 0.16, which left banners alone, found nothing
+there. `/consent/refuse` can't be accepted, and the scan's notes say so.
+
+The hosted consent tools can't be run here. Accepting was tried once on
+their vendors' own home pages, from the US (December 2026): OneTrust,
+Didomi, Axeptio, CookieYes, HubSpot, Termly, TrustArc, and CookieScript
+were accepted. Osano's showed a notice with nothing to accept, and
+Usercentrics', Cookiebot's, and Sourcepoint's showed no banner to a US
+visitor: those, and the other tools named in `internal/browser/consent.go`,
+are matched by their documented markup only.
 
 The safe twins send to the same vendors, and yawast finds nothing in what
 they send. "Held" requests carried the scan's own secrets: they were

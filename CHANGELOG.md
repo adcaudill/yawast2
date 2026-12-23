@@ -60,6 +60,10 @@ The generic checks now find many more real-world flaws on their own, without a p
 * Findings that compare answers (boolean and second-order SQL injection, LDAP conditions, code injection by syntax) list the lines that differed, taken from the whole answers (`evidence.diff`), in the JSON, text, and HTML reports.
 * Requests the target refused as too many are counted by route (`stats.throttled_routes`), and the text summary says how many. Schema 1.8.0.
 
+**Privacy**
+
+* `privacy.leaks` accepts the site's cookie banner, so analytics, session replay, and ad pixels that wait for consent load and are tested. Before, a site that asks first looked clean. It presses only a button that accepts, on about 20 consent tools and in a dozen languages, and never one in a box with fields to fill in. The report says what it accepted (`privacy.consent`), and notes a banner it couldn't. A scan compared with an older baseline may show new findings.
+
 **Signed-in scans**
 
 * A sign-up the site fails for a trouble of its own (a database locked under the scan's load) is tried again, later, as someone new: one such failure no longer leaves the account lifecycle untested.

@@ -54,6 +54,9 @@ var ObservationKinds = map[string]string{
 		"or \"accepted\" (methods that change nothing, tried by http.methods.probe); Items: the methods. Data: source.",
 	"hsts":                "The site's Strict-Transport-Security policy. Subject: the URL; Value: the header. Data: max_age, include_subdomains, preload.",
 	"third-party.scripts": "Scripts loaded from other origins. Subject: the site; Items: script URLs. Data: origins.",
+	"privacy.consent": "The site's cookie banner (privacy.leaks), which the check accepts so that what waits for consent loads. " +
+		"Subject: the site; Value: \"accepted\" or \"not accepted\" (what waits for it, if anything does, wasn't tested); Items: each page that " +
+		"showed it, with the button pressed and the consent tool, when known.",
 	"privacy.destinations": "Third parties (and vendors' endpoints proxied through the site) the pages sent requests to " +
 		"(privacy.leaks). Subject: the site; Value: how many; Items: \"vendor (category): the kinds of data yawast found " +
 		"in what it received\".",

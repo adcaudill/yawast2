@@ -20,7 +20,7 @@ Check that the vendor is meant to receive it and that the privacy policy says so
 
 ## How yawast finds it
 
-The [`privacy.leaks`](/checks/#privacy.leaks) check (Sensitive data sent to third parties): Loads pages in the headless browser, types made-up personal, financial, and health data into their fields, and finds it, or the scan's own password, session, and tokens, in what the page sends to analytics, session replay, error reporting, advertising, and other third parties. It runs at the safe level.
+The [`privacy.leaks`](/checks/#privacy.leaks) check (Sensitive data sent to third parties): Loads pages in the headless browser, accepts the site's cookie banner (trackers that wait for consent load only then), types made-up personal, financial, and health data into their fields, and finds it, or the scan's own password, session, and tokens, in what the page sends to analytics, session replay, error reporting, advertising, and other third parties. It runs at the safe level.
 
 ## References
 

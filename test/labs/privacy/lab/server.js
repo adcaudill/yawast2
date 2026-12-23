@@ -12,6 +12,9 @@ const jwt = () => [
   Buffer.from(JSON.stringify({ sub: '1001', name: 'Alice Anderson', exp: 4102444800, jti: rand(8) })).toString('base64url'),
   rand(32),
 ].join('.');
+// One token for the session, as a real site has: with one per page load,
+// /account and its twin, opened at once, each stored its own.
+const session = jwt();
 
 const page = (title, safe, body, scripts) => `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title>
 <script>window.LAB = ${JSON.stringify({ safe, sink: SINK })};</script></head>
@@ -34,7 +37,7 @@ const pages = {
 gtag('config', 'G-LAB0000000', Object.assign({server_container_url: LAB.sink, send_page_view: true},
   LAB.safe ? {page_location: location.origin + location.pathname} : {}));</script>`),
   // Sentry: an account page calling its API with a token in the URL.
-  account: (safe) => page('Your account', safe, { attrs: ` data-token="${jwt()}"`, html: '<p>Signed in as <b id="me">…</b></p>' }, js('sentry')),
+  account: (safe) => page('Your account', safe, { attrs: ` data-token="${session}"`, html: '<p>Signed in as <b id="me">…</b></p>' }, js('sentry')),
   // Segment: a payment form.
   checkout: (safe) => page('Checkout', safe, { html: `<form>
     <label>Card number <input name="card_number" autocomplete="cc-number"></label>
@@ -58,7 +61,16 @@ gtag('config', 'G-LAB0000000', Object.assign({server_container_url: LAB.sink, se
     <button type="button">Subscribe</button></form>` }, js('mixpanel')),
 };
 
+// Real cookie banners, each holding Mixpanel (as configured on /newsletter)
+// back until the visitor accepts: nothing is sent before. /consent/refuse
+// has no button that accepts.
+const banner = (tool) => page('Newsletter, after consent', false, { html: `<form>
+    <label>Email address <input type="email" name="email"></label>
+    <button type="button">Subscribe</button></form>` },
+  `<link rel="stylesheet" href="/js/consent-${tool}.css">` + js('consent-' + tool));
+
 app.use('/js', express.static('public/js'));
+for (const tool of ['cookieconsent', 'klaro', 'vanilla', 'refuse']) app.get('/consent/' + tool, (req, res) => res.send(banner(tool)));
 for (const [name, render] of Object.entries(pages)) {
   app.get('/' + name, (req, res) => res.send(render(false)));
   app.get('/safe/' + name, (req, res) => res.send(render(true)));
