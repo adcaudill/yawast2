@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -246,5 +248,74 @@ func TestCheck(t *testing.T) {
 	}
 	if len(held) > 0 {
 		t.Errorf("the token's page view reached the server: %v", held)
+	}
+}
+
+// consentPage loads its tracker only once a cookie says the visitor
+// agreed, as the page loads: accepting the banner alone sends nothing.
+const consentPage = `<html><body><form><label>Email <input name="email" type="email"></label></form>
+<div id="b" class="cookie-banner" style="position:fixed;bottom:0;display:none">We use cookies. <button id="no">Reject all</button> %s</div>
+<script>
+const tracker = "http://localhost:" + location.port;
+if (document.cookie.includes("agreed=1")) {
+  document.querySelector("input").addEventListener("change", e => navigator.sendBeacon(tracker + "/collect", e.target.value));
+  new Image().src = tracker + "/pv?u=" + encodeURIComponent(location.href);
+} else setTimeout(() => { document.getElementById("b").style.display = "block"; }, 300);
+const close = v => () => { document.cookie = "agreed=" + v + "; path=/"; document.getElementById("b").remove(); };
+document.getElementById("no").onclick = close(0);
+if (document.getElementById("yes")) document.getElementById("yes").onclick = close(1);
+</script></body></html>`
+
+// A tracker behind a cookie banner is tested once the banner is accepted,
+// and a token in the page's URL is held from it; a banner that can't be
+// accepted is noted.
+func TestConsent(t *testing.T) {
+	if testing.Short() {
+		t.Skip("starts a browser")
+	}
+	for _, tt := range []struct{ name, button, value string }{
+		{"accepted", `<button id="yes">Accept all</button>`, "accepted"},
+		{"no way to accept", `<button>Cookie settings</button>`, "not accepted"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var reached atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/pv" {
+					reached.Add(1)
+				}
+				w.Header().Set("Content-Type", "text/html")
+				fmt.Fprintf(w, consentPage, tt.button)
+			}))
+			t.Cleanup(srv.Close)
+			rep := enginetest.Run(t, srv.URL+"/join?token=Yw7aQ2bX9kLm4Np8Rt", engine.Safe, recon.Root{}, Check{})
+			notes := ""
+			for _, c := range rep.Checks {
+				notes += strings.Join(c.Notes, "\n")
+			}
+			if strings.Contains(notes, "needs Chrome") {
+				t.Skip(notes)
+			}
+			var got []string
+			for _, f := range rep.Findings {
+				got = append(got, f.RuleID)
+			}
+			slices.Sort(got)
+			value := ""
+			for _, o := range rep.Observations {
+				if o.Kind == "privacy.consent" {
+					value = o.Value
+				}
+			}
+			want := []string{rulePII, ruleSecret}
+			if tt.value != "accepted" {
+				want = nil
+			}
+			if !slices.Equal(got, want) || value != tt.value || strings.Contains(notes, "couldn't be accepted") != (tt.value != "accepted") {
+				t.Errorf("findings %v, want %v; banner %q, want %q; notes %q", got, want, value, tt.value, notes)
+			}
+			if reached.Load() > 0 {
+				t.Error("the token's page view reached the tracker")
+			}
+		})
 	}
 }

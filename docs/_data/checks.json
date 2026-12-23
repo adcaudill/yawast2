@@ -6737,7 +6737,7 @@
   {
     "id": "privacy.leaks",
     "name": "Sensitive data sent to third parties",
-    "description": "Loads pages in the headless browser, types made-up personal, financial, and health data into their fields, and finds it, or the scan's own password, session, and tokens, in what the page sends to analytics, session replay, error reporting, advertising, and other third parties.",
+    "description": "Loads pages in the headless browser, accepts the site's cookie banner (trackers that wait for consent load only then), types made-up personal, financial, and health data into their fields, and finds it, or the scan's own password, session, and tokens, in what the page sends to analytics, session replay, error reporting, advertising, and other third parties.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -6752,6 +6752,7 @@
       "privacy.leak.pii"
     ],
     "observes": [
+      "privacy.consent",
       "privacy.destinations",
       "privacy.hashed-identifier"
     ]

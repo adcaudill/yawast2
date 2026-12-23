@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Scans the privacy lab with privacy.leaks and compares the findings with
 expected.json: the whole site (crawled from its home page), and each safe
-twin on its own (so it is certainly visited). Needs Chrome or Chromium.
+twin and each page behind a cookie banner on its own (so it is certainly
+visited). Needs Chrome or Chromium.
 
     python3 probe.py [yawast] [--out DIR] [--write-expected]
 """
@@ -20,6 +21,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = "http://127.0.0.1:8890/"
 SAFE = ["signup", "reset?token=Yw0123456789abcdefghij", "account", "checkout", "intake", "login", "newsletter"]
+CONSENT = ["cookieconsent", "klaro", "vanilla", "refuse"]
 
 
 def ready(url):
@@ -49,6 +51,8 @@ def scan(yawast, url, checks, out):
     for o in report.get("observations", []):
         if o["kind"] == "privacy.hashed-identifier":
             rows.append(f'hashed: {o["data"]["field"]} -> {o["subject"]}')
+        if o["kind"] == "privacy.consent":
+            rows += [f"cookie banner: {i}" for i in o["items"]]
     notes = [n for c in report.get("checks", []) for n in c.get("notes", []) if "Chrome" in n]
     return sorted(rows), notes
 
@@ -72,6 +76,8 @@ def main():
     for p in SAFE:
         name = "safe/" + p.split("?")[0]
         got[name], _ = scan(args.yawast, SITE + "safe/" + p, "recon.root,privacy.leaks", os.path.join(out_dir, name.replace("/", "_") + ".json"))
+    for p in CONSENT:
+        got["consent/" + p], _ = scan(args.yawast, SITE + "consent/" + p, "recon.root,privacy.leaks", os.path.join(out_dir, "consent_" + p + ".json"))
     path = os.path.join(HERE, "expected.json")
     expected = {}
     if os.path.exists(path) and not args.write_expected:

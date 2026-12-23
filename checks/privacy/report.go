@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -110,6 +111,46 @@ func report(env *engine.Env, hits []hit) {
 			Location: finding.Location{URL: pageURL(h.page), Method: "GET", Parameter: h.v.field},
 			Key:      h.d.name() + ": " + h.v.kind.name, Evidence: ev})
 	}
+}
+
+// reportConsent records what became of the site's cookie banner, and notes
+// one that wasn't accepted anywhere: what waits for it, if anything does
+// (some only tell visitors of trackers that already run), wasn't tested.
+func reportConsent(env *engine.Env, pages []string, banners map[string]browser.Consent) {
+	var items, stuck []string
+	accepted := false
+	for _, page := range pages {
+		c, ok := banners[page]
+		if !ok {
+			continue
+		}
+		path := page
+		if u, err := url.Parse(page); err == nil {
+			path = u.EscapedPath()
+		}
+		item := path + ": "
+		if c.Accepted {
+			accepted = true
+			item += fmt.Sprintf("accepted (%q)", c.Button)
+		} else {
+			stuck = append(stuck, path)
+			item += "not accepted"
+		}
+		if c.Tool != "" {
+			item += ", " + c.Tool
+		}
+		items = append(items, item)
+	}
+	if len(items) == 0 {
+		return
+	}
+	value := "accepted"
+	if !accepted {
+		value = "not accepted"
+		env.Note("the site's cookie banner (on " + strings.Join(stuck[:min(len(stuck), 3)], ", ") + ") couldn't be accepted: no button " +
+			"that accepts was found. Scripts that wait for consent, if it holds any back, didn't load, and what they send wasn't tested")
+	}
+	env.Observe(finding.Observation{Kind: "privacy.consent", Subject: env.Target.String(), Value: value, Items: items})
 }
 
 // depth ranks a hit by how much decoding found it.

@@ -20,5 +20,20 @@
  "safe/checkout": [],
  "safe/intake": [],
  "safe/login": [],
- "safe/newsletter": []
+ "safe/newsletter": [],
+ "consent/cookieconsent": [
+  "cookie banner: /consent/cookieconsent: accepted (\"Allow cookies\"), CookieConsent",
+  "privacy.leak.pii: /consent/cookieconsent email -> Mixpanel, body: parameter data \u2192 base64 \u2192 JSON properties.email"
+ ],
+ "consent/klaro": [
+  "cookie banner: /consent/klaro: accepted (\"That's ok\"), Klaro",
+  "privacy.leak.pii: /consent/klaro email -> Mixpanel, body: parameter data \u2192 base64 \u2192 JSON properties.email"
+ ],
+ "consent/vanilla": [
+  "cookie banner: /consent/vanilla: accepted (\"Accept all\"), CookieConsent",
+  "privacy.leak.pii: /consent/vanilla email -> Mixpanel, body: parameter data \u2192 base64 \u2192 JSON properties.email"
+ ],
+ "consent/refuse": [
+  "cookie banner: /consent/refuse: not accepted"
+ ]
 }

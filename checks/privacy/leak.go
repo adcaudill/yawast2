@@ -49,7 +49,8 @@ var (
 
 // Check loads pages in the headless browser with every request the page
 // makes captured (beacons, pixels, WebSocket messages, and compressed
-// bodies included), types made-up values into the page's fields by their
+// bodies included), accepts the site's cookie banner if it shows one (what
+// waits for consent loads only then), types made-up values into the page's fields by their
 // meaning (an email address, a phone number, a name, a government ID, a
 // card number, health information, a password), raises one test error,
 // and leaves the page (which makes libraries send what they hold). Each
@@ -69,14 +70,14 @@ func (Check) Meta() engine.Meta {
 	return engine.Meta{
 		ID:   "privacy.leaks",
 		Name: "Sensitive data sent to third parties",
-		Description: "Loads pages in the headless browser, types made-up personal, financial, and health data into their " +
-			"fields, and finds it, or the scan's own password, session, and tokens, in what the page sends to analytics, " +
+		Description: "Loads pages in the headless browser, accepts the site's cookie banner (trackers that wait for consent " +
+			"load only then), types made-up personal, financial, and health data into their fields, and finds it, or the scan's own password, session, and tokens, in what the page sends to analytics, " +
 			"session replay, error reporting, advertising, and other third parties.",
 		Phase:         engine.PhaseActive,
 		Intrusiveness: engine.Safe,
 		Tags:          []string{"privacy", "browser", "client-side"},
 		Rules:         []string{ruleCredential, ruleSecret, ruleSensitive, rulePII},
-		Observes:      []string{"privacy.destinations", "privacy.hashed-identifier"},
+		Observes:      []string{"privacy.consent", "privacy.destinations", "privacy.hashed-identifier"},
 	}
 }
 
@@ -209,8 +210,12 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		hits   []hit
 		dests  = map[string]map[string]bool{} // destination -> kinds of data it received
 		raised atomic.Int32
-		wg     sync.WaitGroup
-		sem    = make(chan struct{}, pageWorkers)
+		// agreed is set once a cookie banner was accepted: the browser
+		// keeps the choice, so later pages show none to wait for.
+		agreed  atomic.Bool
+		banners = map[string]browser.Consent{} // page -> the banner it showed
+		wg      sync.WaitGroup
+		sem     = make(chan struct{}, pageWorkers)
 	)
 	// reserve takes one of the test errors, if any are left.
 	reserve := func() bool {
@@ -228,10 +233,13 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		sem <- struct{}{}
 		go func() {
 			defer func() { <-sem; wg.Done() }()
-			outs, planted := visit(ctx, env, pool, page, known, targetSite, reserve)
+			outs, planted := visit(ctx, env, pool, page, known, targetSite, reserve, &agreed)
 			all := append(known.snapshot(), planted.values...)
 			mu.Lock()
 			defer mu.Unlock()
+			if planted.consent.Shown {
+				banners[page] = planted.consent
+			}
 			for _, o := range outs {
 				d, ok := destinationOf(o.URL, targetSite)
 				if !ok {
@@ -252,6 +260,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	// In the order the pages were chosen, as visited one at a time.
 	sort.SliceStable(hits, func(i, j int) bool { return hits[i].order < hits[j].order })
 	report(env, hits)
+	reportConsent(env, pages, banners)
 	if len(dests) > 0 {
 		var items []string
 		for d, kinds := range dests {
@@ -385,8 +394,9 @@ func thirdPartyScript(body string, page *url.URL, targetSite string) bool {
 
 // planted is what was done on a page.
 type planted struct {
-	values []value
-	raised bool
+	values  []value
+	raised  bool
+	consent browser.Consent // the page's cookie banner
 }
 
 // fieldsJS marks the page's visible inputs and describes them.
@@ -424,9 +434,9 @@ const reporterJS = `!!(window.__SENTRY__ || window.Sentry || window.Bugsnag || w
 // errorJS raises an error no handler catches, for error reporting tools.
 const errorJS = `setTimeout(() => { throw new Error("yawast: a test error from a security scan (no action needed)"); }, 0); 1`
 
-// visit loads a page with every request captured, types values into its
-// fields, raises a test error, and leaves it.
-func visit(ctx context.Context, env *engine.Env, pool *browser.Pool, page string, known *values, targetSite string, reserve func() bool) ([]browser.Outbound, planted) {
+// visit loads a page with every request captured, accepts its cookie
+// banner, types values into its fields, raises a test error, and leaves it.
+func visit(ctx context.Context, env *engine.Env, pool *browser.Pool, page string, known *values, targetSite string, reserve func() bool, agreed *atomic.Bool) ([]browser.Outbound, planted) {
 	var p planted
 	tab, err := pool.NewTab(ctx, nil)
 	if err != nil {
@@ -453,10 +463,29 @@ func visit(ctx context.Context, env *engine.Env, pool *browser.Pool, page string
 		return nil, p
 	}
 	defer tap.Stop()
+	wait := !agreed.Load()
 	if err := tab.Navigate(ctx, page); err != nil {
 		return tap.Drain(), p
 	}
+	// The browser's secrets first: what loads after the banner is accepted
+	// is held from sending them too.
 	known.add(browserSecrets(tab, env)...)
+	if p.consent = tab.AcceptCookies(ctx, wait); p.consent.Accepted {
+		agreed.Store(true)
+		env.Log.Debug("cookie banner accepted", "page", page, "tool", p.consent.Tool, "button", p.consent.Button)
+		tab.SettleBriefly(ctx)
+		// Loaded again, as the visitor's next page is: many sites load
+		// what they held back only then. (A page's fragment alone would
+		// not load it again.)
+		if strings.Contains(page, "#") {
+			_ = tab.Navigate(ctx, "about:blank")
+		}
+		if err := tab.Navigate(ctx, page); err != nil {
+			return tap.Drain(), p
+		}
+		known.add(browserSecrets(tab, env)...)
+		tab.AcceptCookies(ctx, false) // a site that didn't keep the choice asks again
+	}
 
 	// Type into the fields.
 	var fields []field
