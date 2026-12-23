@@ -1,0 +1,78 @@
+name: update-versions
+
+# Brings the software version data up to date (internal/versions: each
+# product's newest release, its release lines, and when support for them
+# ends), from the sources in sources.yaml. It runs twice a week, so the data
+# on main is never a week old, even when one run fails.
+#
+# A new version or the end of a line is merged at once: the job runs the
+# tests that read the data first, as pull requests created with GITHUB_TOKEN
+# don't start CI. A change a release doesn't explain, or a failed test,
+# leaves the pull request open for review, and fails the run. So does a
+# source that didn't answer; the others' changes are merged all the same.
+#
+# Requires the repository setting "Allow GitHub Actions to create and
+# approve pull requests".
+
+on:
+  schedule:
+    - cron: '17 5 * * 1,4'  # Mondays and Thursdays 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-versions
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Update
+        id: update
+        run: go run ./scripts/softwareversions
+      - name: Test
+        id: test
+        continue-on-error: true
+        run: go test ./internal/versions/ ./scripts/softwareversions/ ./checks/software/ ./checks/ssh/
+      - uses: peter-evans/create-pull-request@v8
+        id: pr
+        with:
+          branch: auto/update-versions
+          delete-branch: true
+          commit-message: Update software versions
+          title: Update software versions
+          body: |
+            Automated update of `internal/versions/software.json` from the sources in `sources.yaml`. [The run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) lists what changed, and anything that needs review.
+
+            It's merged by itself unless it needs review or a test failed.
+          add-paths: internal/versions/software.json
+      - name: Merge
+        if: steps.pr.outputs.pull-request-number != '' && steps.pr.outputs.pull-request-operation != 'closed' && steps.update.outputs.review == 'false' && steps.test.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.pr.outputs.pull-request-number }}
+          SHA: ${{ steps.pr.outputs.pull-request-head-sha }}
+        run: gh pr merge "$PR" --merge --delete-branch --match-head-commit "$SHA"
+      - name: Say what needs attention
+        if: always() && (steps.update.outcome != 'success' || steps.update.outputs.review != 'false' || steps.update.outputs.failed != 'false' || steps.test.outcome != 'success')
+        env:
+          UPDATE: ${{ steps.update.outcome }}
+          REVIEW: ${{ steps.update.outputs.review }}
+          FAILED: ${{ steps.update.outputs.failed }}
+          TEST: ${{ steps.test.outcome }}
+        run: |
+          if [ "$UPDATE" != success ]; then echo "::error::The update didn't run"; fi
+          if [ "$REVIEW" = true ]; then echo "::error::Changes need review: see the summary, then merge the pull request or fix sources.yaml"; fi
+          if [ "$FAILED" = true ]; then echo "::error::A source failed, and kept its old data: see the summary"; fi
+          if [ "$TEST" != success ]; then echo "::error::The new data fails a test: the pull request wasn't merged"; fi
+          exit 1

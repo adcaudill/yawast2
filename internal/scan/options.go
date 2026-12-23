@@ -180,7 +180,7 @@ var Options = []Option{
 		Usage: "how long to keep watching for out-of-band interactions after the checks are done"},
 	{Name: "username", Kind: Strings, Modes: webOnly, Usage: "known-valid username(s), tried first by user-enumeration checks; password reset forms are tried only with these"},
 	{Name: "versions", Kind: String, Default: "embedded", Modes: webOnly, Access: Operator,
-		Usage: "current-version data: embedded, latest (download), a file path, or a URL"},
+		Usage: "software version data: embedded, latest (download), a file path, or a URL"},
 	{Name: "files-wordlist", Kind: String, Modes: webOnly, Access: Operator,
 		Usage: "file names for discovery.wordlist.files instead of the embedded list: a file path or URL (enable the check with --enable)"},
 	{Name: "dirs-wordlist", Kind: String, Modes: webOnly, Access: Operator,

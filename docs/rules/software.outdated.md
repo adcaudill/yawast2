@@ -22,7 +22,7 @@ Update to the latest release of the line, and remove version details from banner
 
 The [`ssh.software`](/checks/#ssh.software) check (Outdated SSH server): Compares the server's OpenSSH or Dropbear version with the latest release. It runs at the passive level.
 
-The [`software.versions`](/checks/#software.versions) check (Outdated software): Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress, Jenkins, Kibana, Jira, Confluence) and reports those behind the current release or on an unsupported release line. It runs at the passive level.
+The [`software.versions`](/checks/#software.versions) check (Outdated software): Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, WordPress, Jenkins, Kibana, Jira, Confluence, and more) and reports those behind the current release or on a release line whose support has ended. It runs at the passive level.
 
 ## References
 

@@ -124,7 +124,7 @@ type Report struct {
 type DataSource struct {
 	Name    string `json:"name"`
 	Origin  string `json:"origin"`  // "embedded", a file path, or a URL
-	Version string `json:"version"` // content hash
+	Version string `json:"version"` // a content hash, after the data's date when it has one
 }
 
 // EventType names a streaming event.

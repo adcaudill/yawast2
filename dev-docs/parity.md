@@ -165,19 +165,23 @@ is now specified afresh rather than as a port of yawast-ng (see its section).
 
 ## Server and application specific
 
-"Outdated" checks use [adcaudill/current_versions](https://github.com/adcaudill/current_versions),
-embedded in the binary (refreshed weekly by a workflow) and overridable with
-`--versions latest|<file>|<url>`. Each report records the data's origin and
-hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
+"Outdated" checks use `internal/versions`: each product's newest release, its
+release lines, and when support for each ends, from
+[endoflife.date](https://endoflife.date) and, for projects it doesn't cover,
+their release tags. It's embedded in the binary, refreshed twice a week by a
+workflow (`update-versions.yml`), and overridable with
+`--versions latest|<file>|<url>`. A line that reaches its end after a release
+of yawast is judged by the date of the scan. Each report records the data's
+origin, date, and hash. Banners showing a distribution package (e.g. `(Ubuntu)`) are reported as
 *tentative*, since distributions backport fixes without changing the version.
 
 | yawast-ng check | yawast2 | Status | Notes / effort |
 |---|---|---|---|
 | Apache outdated | `software.versions` | ✅ | Better: lines no longer maintained (e.g. 2.2) are reported as *unsupported* (high), separately from *outdated* (medium). |
-| Apache module listing / OpenSSL module version | `http.headers`, `software.versions` | ✅ | Better: yawast-ng reported the OpenSSL version only as exposed. The banner disclosure finding now lists every component (`components`: server, modules, runtimes). OpenSSL, Perl (including the `Perl/v5.30.0` form), Python, and PHP module tokens are checked as outdated or unsupported. That data comes from endoflife.date via current_versions and updates automatically. `-fips` OpenSSL builds and distribution banners are tentative, because vendors backport fixes. Apache-only modules (mod_perl, mod_wsgi, mod_jk, Passenger) have no release-line data and are listed but not judged. |
+| Apache module listing / OpenSSL module version | `http.headers`, `software.versions` | ✅ | Better: yawast-ng reported the OpenSSL version only as exposed. The banner disclosure finding now lists every component (`components`: server, modules, runtimes). OpenSSL, Perl (including the `Perl/v5.30.0` form), Python, and PHP module tokens are checked as outdated or unsupported. That data comes from endoflife.date and updates automatically. `-fips` OpenSSL builds and distribution banners are tentative, because vendors backport fixes. Apache-only modules (mod_perl, mod_wsgi, mod_jk, Passenger) have no release-line data and are listed but not judged. |
 | nginx outdated | `software.versions` | ✅ | Better: both maintained lines (mainline and stable) are checked for missing patches, and older lines are unsupported. yawast-ng compared stable servers against mainline. |
-| IIS outdated | `software.versions` | ✅ | Follows the data, which lists IIS 7.0–10.0 as current for their Windows releases. |
-| PHP version disclosed / outdated | `software.versions` | ✅ | From X-Powered-By and Server module tokens. End-of-life lines (anything not listed in the data) are reported as unsupported. |
+| IIS outdated | `software.versions` | ✅ | Better: IIS is supported as long as a Windows version that has it, so IIS 8.5 (Windows Server 2012 R2) and older are unsupported. |
+| PHP version disclosed / outdated | `software.versions` | ✅ | From X-Powered-By and Server module tokens. Lines whose support has ended are reported as unsupported, with the date. |
 | ASP.NET / ASP.NET MVC outdated | `software.versions` | ✅ | From X-AspNet-Version and X-AspNetMvc-Version. |
 | ASP.NET debugging enabled (`DEBUG` verb) | `apps.aspnet` | ✅ | Runs only on ASP.NET sites (version headers, session cookie, ViewState, .aspx pages). The DEBUG request goes to an .aspx page when one is crawled. A server that answers an unknown verb the same way is not reported. |
 | ASP.NET handler enumeration | `apps.aspnet` | ✅ | Random names with .aspx, .ashx, .asmx, .soap and .rem, reported as one finding that lists the mapped handlers. .rem and .soap mean .NET Remoting. |

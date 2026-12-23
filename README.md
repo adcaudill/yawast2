@@ -55,8 +55,9 @@ yawast scan https://app.example.com/api/search --data '{"q":"x","limit":10}' --c
 # with a known account to improve user-enumeration coverage:
 yawast scan https://staging.example.com --level intrusive --username jdoe
 
-# Outdated-software checks use an embedded snapshot of adcaudill/current_versions;
-# use the newest data instead (or a file/URL):
+# Outdated-software checks use data embedded in yawast: each product's newest
+# releases, and when support for older ones ends. Use the newest instead (or a
+# file/URL):
 yawast scan https://example.com --versions latest
 
 # Crawl more of a large site (default 1000 pages; the report notes when the

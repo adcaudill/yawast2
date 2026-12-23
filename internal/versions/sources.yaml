@@ -1,0 +1,67 @@
+# The products whose versions yawast judges, and where each one's releases
+# come from. scripts/softwareversions reads this and writes software.json,
+# twice a week (.github/workflows/update-versions.yml): edit this file, never
+# that one.
+#
+# To add a product: name it as internal/software does, give it one source,
+# and run scripts/update-versions.sh.
+#
+#   endoflife: a product on https://endoflife.date (its page's name). The
+#              first choice: it has every release line, with the date
+#              support for it ends. Optional:
+#                skip:  its releases to leave out
+#                only:  the one release to take, for a product with no lines
+#                lines: our lines, from the names it gives them (the version
+#                       is the line's own)
+#   git:       a repository, for a project that maintains only its newest
+#              release, with tags: a pattern for the tags of its releases
+#              (not its candidates'), one group per part of the version.
+#   latest:    a version kept by hand, for one that no longer changes. With
+#              lines:, as in software.json.
+#
+# older: outdated is for a project that maintains its newest release, whose
+# older ones may still get fixes (from it, or from distributions): they're
+# reported as outdated, not unsupported, until they reach their end of life.
+
+aiohttp:          {git: 'https://github.com/aio-libs/aiohttp', tags: '^v(\d+)\.(\d+)\.(\d+)$'}
+apache_airflow:   {endoflife: apache-airflow}
+apache_druid:     {git: 'https://github.com/apache/druid', tags: '^druid-(\d+)\.(\d+)\.(\d+)$'}
+apache_httpd:     {endoflife: apache-http-server}
+apache_hugegraph: {git: 'https://github.com/apache/hugegraph', tags: '^v?(\d+)\.(\d+)\.(\d+)$'}
+apache_ofbiz:     {git: 'https://github.com/apache/ofbiz-framework', tags: '^release(\d+)\.(\d+)\.(\d+)$'}
+apache_spark:     {endoflife: apache-spark}
+# (Its repository has a stray 2020.51.1, which was never a release.)
+apache_superset:  {git: 'https://github.com/apache/superset', tags: '^(\d{1,2})\.(\d+)\.(\d+)$'}
+apache_tomcat:    {endoflife: tomcat}
+# The version of the runtime, which .NET Framework 4.0 to 4.8.1 share.
+aspnet:           {latest: 4.0.30319, lines: {"4.0": {latest: 4.0.30319}}}
+aspnet_mvc:       {latest: "5.2", lines: {"5.2": {latest: "5.2"}}}
+confluence:       {endoflife: confluence}
+dropbear:         {git: 'https://github.com/mkj/dropbear', tags: '^DROPBEAR_(\d+)\.(\d+)$', older: outdated}
+grafana:          {endoflife: grafana}
+# IIS is part of Windows, and supported as long as a version that has it is.
+iis:
+  endoflife: windows-server
+  lines:
+    "10.0": ["2025", "2022", "2019", "2016"]
+    "8.5": [2012-r2]
+    "8.0": ["2012"]
+    "7.5": [2008-r2-sp1]
+    "7.0": [2008-sp2]
+    "6.0": [2003-sp2]
+# Jenkins has long-term support lines (2.580.3), and weekly releases with no
+# lines (2.596), which endoflife.date calls "2".
+jenkins:          {endoflife: jenkins, skip: ["2"]}
+jenkins_weekly:   {endoflife: jenkins, only: "2", older: outdated}
+jetty:            {endoflife: eclipse-jetty}
+jira:             {endoflife: jira-software}
+kibana:           {endoflife: kibana}
+nexus_repository: {endoflife: nexus}
+nginx:            {endoflife: nginx}
+openssh:          {git: 'https://github.com/openssh/openssh-portable', tags: '^V_(\d+)_(\d+)_P\d+$', older: outdated}
+openssl:          {endoflife: openssl}
+perl:             {endoflife: perl}
+php:              {endoflife: php}
+python:           {endoflife: python}
+# Only the newest WordPress is supported, but security fixes are backported.
+wordpress:        {endoflife: wordpress, older: outdated}

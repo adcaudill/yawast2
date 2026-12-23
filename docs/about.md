@@ -24,5 +24,5 @@ yawast is released under the [MIT License]({{ site.github }}/blob/main/LICENSE).
 ### Special thanks
 
 - [SecLists](https://github.com/danielmiessler/SecLists) and the [FuzzDB Project](https://github.com/fuzzdb-project): various lists are based on the resources these projects collected.
-- [current_versions](https://github.com/adcaudill/current_versions), [Retire.js](https://retirejs.github.io/retire.js/), [iptoasn.com](https://iptoasn.com/), and Mozilla's CA program, for the data yawast embeds.
+- [endoflife.date](https://endoflife.date/), [Retire.js](https://retirejs.github.io/retire.js/), [iptoasn.com](https://iptoasn.com/), and Mozilla's CA program, for the data yawast embeds.
 - August Detlefsen, whose [burp-suite-error-message-checks](https://github.com/augustd/burp-suite-error-message-checks) rules yawast uses, with permission, to recognize error messages.
