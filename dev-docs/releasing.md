@@ -12,14 +12,17 @@ the version's `CHANGELOG.md` section as its notes.
    release date (`## 0.14.0 - 2026-12-10`), run `scripts/update-site-data.sh`
    (the website shows the latest dated version, and CI checks the data is
    current), and merge that to `main`.
-2. Tag the commit and push the tag:
+2. Check that the software versions the release will embed are at most a week
+   old: `go run ./scripts/softwareversions -check 7`. The `update-versions`
+   workflow keeps them so; if they're older, see why it fails, or run it.
+3. Tag the commit and push the tag:
 
    ```sh
    git tag -s v0.14.0 -m "yawast 0.14.0"
    git push origin v0.14.0
    ```
 
-3. The workflow runs the tests, then waits for approval in the `release`
+4. The workflow runs the tests, then waits for approval in the `release`
    environment (Actions → the run → Review deployments). Once approved, it
    builds, signs and notarizes the macOS binaries, creates a draft release,
    and pushes the container images (`ghcr.io/adcaudill/yawast:<version>` and
@@ -28,8 +31,8 @@ the version's `CHANGELOG.md` section as its notes.
    are pushed, before the draft is published. It then attests build
    provenance for the archives, the checksums file, and both images
    (`gh attestation verify`; the action checks it from 0.16.0).
-4. Review the draft release, then publish it.
-5. Homebrew: the tap's update workflow (`adcaudill/homebrew-tap`,
+5. Review the draft release, then publish it.
+6. Homebrew: the tap's update workflow (`adcaudill/homebrew-tap`,
    `.github/workflows/update.yml`) checks for new releases daily. It verifies
    the archives against the release's checksums, installs and tests the
    formula, checks that the installed binary is still signed and notarized,

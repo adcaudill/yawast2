@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Check the software versions are recent
+        run: go run ./scripts/softwareversions -check 7 || echo "::warning::This release would embed old software version data. See dev-docs/releasing.md."
       - run: go vet ./...
       - run: go list ./... | grep -v -e '/test/integration$' -e '/checks/auth$' | xargs go test -race -timeout 20m
 

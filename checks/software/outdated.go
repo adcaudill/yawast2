@@ -3,7 +3,9 @@ package software
 
 import (
 	"context"
+	"fmt"
 	"sort"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
@@ -21,7 +23,8 @@ const (
 
 // Outdated identifies products and versions from headers, error pages, and
 // application fingerprints across every collected response, and compares
-// them with current-version data (adcaudill/current_versions).
+// them with the newest releases, and the dates support for their release
+// lines ends (internal/versions).
 //
 // Each product/version pair is reported once. Versions from banners that
 // show an OS distribution package are reported as tentative, because
@@ -33,7 +36,7 @@ func (Outdated) Meta() engine.Meta {
 		ID:   "software.versions",
 		Name: "Outdated software",
 		Description: "Identifies server and application versions (Apache, nginx, IIS, PHP, ASP.NET, Tomcat, " +
-			"WordPress, Jenkins, Kibana, Jira, Confluence) and reports those behind the current release or on an unsupported release line.",
+			"WordPress, Jenkins, Kibana, Jira, Confluence, and more) and reports those behind the current release or on a release line whose support has ended.",
 		// Final: versions also come from pages later checks fetch
 		// (apps.wordpress's wp-login.php, discovery.phpinfo's pages).
 		Phase:         engine.PhaseFinal,
@@ -43,6 +46,10 @@ func (Outdated) Meta() engine.Meta {
 		Observes:      []string{"technology"},
 	}
 }
+
+// oldData is the age past which the version data has missed enough releases
+// to say so.
+const oldData = 90 * 24 * time.Hour
 
 func (Outdated) Run(_ context.Context, env *engine.Env) error {
 	db := env.Settings.Versions
@@ -80,6 +87,9 @@ func (Outdated) Run(_ context.Context, env *engine.Env) error {
 			if res.Latest != "" {
 				obs["latest"] = res.Latest
 			}
+			if res.EOL != "" {
+				obs["end_of_life"] = res.EOL
+			}
 			env.Observe(finding.Observation{Kind: "technology", Subject: d.Name, Value: d.Version, Data: obs})
 
 			var rule, title string
@@ -96,6 +106,9 @@ func (Outdated) Run(_ context.Context, env *engine.Env) error {
 			data := map[string]string{
 				"product": d.Name, "version": d.Version, "latest": res.Latest,
 				"source": d.Source, "reason": res.Reason,
+			}
+			if res.EOL != "" {
+				data["end_of_life"] = res.EOL
 			}
 			if d.Distro != "" {
 				conf = finding.ConfidenceTentative
@@ -122,6 +135,10 @@ func (Outdated) Run(_ context.Context, env *engine.Env) error {
 				Evidence:   ev,
 			})
 		}
+	}
+	if age := db.Age(); age > oldData && len(seen) > 0 {
+		env.Note(fmt.Sprintf("the data on software versions is %d days old: newer releases aren't known to it "+
+			"(update yawast, or use --versions latest)", int(age.Hours()/24)))
 	}
 	return nil
 }

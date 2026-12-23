@@ -148,7 +148,8 @@ func TestEndToEnd(t *testing.T) {
 }
 
 func TestSoftware(t *testing.T) {
-	db, err := versions.Load(context.Background(), "embedded")
+	db, err := versions.Parse([]byte(`{"format": 1, "products": {
+		"openssh": {"latest": "10.6", "older": "outdated"}, "dropbear": {"latest": "2026.95", "older": "outdated"}}}`), "fixture")
 	if err != nil {
 		t.Fatal(err)
 	}

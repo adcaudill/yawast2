@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/recon"
@@ -16,16 +17,16 @@ import (
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
-const fixture = `{"software": {
-	"apache_httpd": {"latest": "2.4.71"},
-	"nginx": {"latest": "1.31.10"},
-	"wordpress": {"latest": "7.1.5"},
-	"php": {"latest": "8.6.0", "8.6": "8.6.0", "8.5": "8.5.13", "8.4": "8.4.28"},
-	"apache_tomcat": {"latest": "11.0.29", "11.0": "11.0.29", "10.1": "10.1.62", "9.0": "9.0.124"},
-	"iis": {"latest": "10.0", "10.0": "10.0"},
-	"aspnet": {"latest": "4.0.30319", "4.0": "4.0.30319"},
-	"aspnet_mvc": {"latest": "5.2", "5.2": "5.2"}
-}}`
+const fixture = `{"format": 1, "products": {
+		"apache_httpd": {"latest": "2.4.71", "lines": {"2.4": {"latest": "2.4.71"}}},
+		"nginx": {"latest": "1.31.10", "lines": {"1.31": {"latest": "1.31.10"}}},
+		"wordpress": {"latest": "7.1.5", "older": "outdated"},
+		"php": {"latest": "8.6.0", "lines": {"8.6": {"latest": "8.6.0"}, "8.5": {"latest": "8.5.13"}, "8.4": {"latest": "8.4.28"}}},
+		"apache_tomcat": {"latest": "11.0.29", "lines": {"11.0": {"latest": "11.0.29"}, "10.1": {"latest": "10.1.62"}, "9.0": {"latest": "9.0.124"}}},
+		"iis": {"latest": "10.0", "lines": {"10.0": {"latest": "10.0"}}},
+		"aspnet": {"latest": "4.0.30319", "lines": {"4.0": {"latest": "4.0.30319"}}},
+		"aspnet_mvc": {"latest": "5.2", "lines": {"5.2": {"latest": "5.2"}}}
+	}}`
 
 func newApp() *httptest.Server {
 	mux := http.NewServeMux()
@@ -138,11 +139,11 @@ func TestOutdated(t *testing.T) {
 // TestApacheModules checks the modules and runtimes Apache lists in its
 // Server header: OpenSSL, Perl (with its "v" prefix), and Python.
 func TestApacheModules(t *testing.T) {
-	db, err := versions.Parse([]byte(`{"software": {
-		"apache_httpd": {"latest": "2.4.71"},
-		"openssl": {"latest": "4.1.1", "4.1": "4.1.1", "4.0": "4.0.4", "3.5": "3.5.10"},
-		"python": {"latest": "3.15.2", "3.15": "3.15.2", "3.14": "3.14.10", "3.13": "3.13.18"},
-		"perl": {"latest": "5.44.0", "5.44": "5.44.0", "5.42": "5.42.3"}
+	db, err := versions.Parse([]byte(`{"format": 1, "products": {
+		"apache_httpd": {"latest": "2.4.71", "lines": {"2.4": {"latest": "2.4.71"}}},
+		"openssl": {"latest": "4.1.1", "lines": {"4.1": {"latest": "4.1.1"}, "4.0": {"latest": "4.0.4"}, "3.5": {"latest": "3.5.10"}}},
+		"python": {"latest": "3.15.2", "lines": {"3.15": {"latest": "3.15.2"}, "3.14": {"latest": "3.14.10"}, "3.13": {"latest": "3.13.18"}}},
+		"perl": {"latest": "5.44.0", "lines": {"5.44": {"latest": "5.44.0"}, "5.42": {"latest": "5.42.3"}}}
 	}}`), "fixture")
 	if err != nil {
 		t.Fatal(err)
@@ -187,12 +188,12 @@ func TestApacheModules(t *testing.T) {
 // TestApplications: applications that state their versions (Jenkins LTS and
 // weekly, Kibana, Jira, Confluence), each judged by its own data.
 func TestApplications(t *testing.T) {
-	db, err := versions.Parse([]byte(`{"software": {
-		"jenkins": {"latest": "2.580.3", "2.580": "2.580.3"},
-		"jenkins_weekly": {"latest": "2.594"},
-		"kibana": {"latest": "9.5.7", "9.5": "9.5.7", "8.19": "8.19.26"},
-		"jira": {"latest": "11.3.15", "11.3": "11.3.15", "10.7": "10.7.4"},
-		"confluence": {"latest": "11.0.1", "11.0": "11.0.1", "10.2": "10.2.23"}
+	db, err := versions.Parse([]byte(`{"format": 1, "products": {
+		"jenkins": {"latest": "2.580.3", "lines": {"2.580": {"latest": "2.580.3"}}},
+		"jenkins_weekly": {"latest": "2.594", "older": "outdated"},
+		"kibana": {"latest": "9.5.7", "lines": {"9.5": {"latest": "9.5.7"}, "8.19": {"latest": "8.19.26"}}},
+		"jira": {"latest": "11.3.15", "lines": {"11.3": {"latest": "11.3.15"}, "10.7": {"latest": "10.7.4"}}},
+		"confluence": {"latest": "11.0.1", "lines": {"11.0": {"latest": "11.0.1"}, "10.2": {"latest": "10.2.23"}}}
 	}}`), "fixture")
 	if err != nil {
 		t.Fatal(err)
@@ -247,6 +248,46 @@ func TestApplications(t *testing.T) {
 	} {
 		if got[k] != want {
 			t.Errorf("%s: %q, want %q (all: %v)", k, got[k], want, got)
+		}
+	}
+}
+
+// Findings and observations say when a line's support ends, and a scan with
+// old data says so.
+func TestEndOfLife(t *testing.T) {
+	for asOf, noted := range map[string]bool{"2020-01-01": true, time.Now().UTC().Format(time.DateOnly): false} {
+		db, err := versions.Parse([]byte(`{"format": 1, "as_of": "`+asOf+`", "products": {
+			"php": {"latest": "8.6.0", "lines": {"8.6": {"latest": "8.6.0"}, "8.5": {"latest": "8.5.13", "eol": "2999-12-31"}, "7.4": {"latest": "7.4.33", "eol": "2022-11-28"}}}}}`), "fixture")
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("X-Powered-By", map[string]string{"/": "PHP/7.4.3"}[r.URL.Path])
+			if r.URL.Path == "/new" {
+				w.Header().Set("X-Powered-By", "PHP/8.5.13")
+			}
+			fmt.Fprint(w, `<a href="/new">n</a>`)
+		}))
+		rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{Versions: db}, recon.Root{}, discovery.Crawl{MaxPages: 5}, software.Outdated{})
+		srv.Close()
+		if len(rep.Findings) != 1 || rep.Findings[0].RuleID != "software.unsupported" || rep.Findings[0].Evidence.Data["end_of_life"] != "2022-11-28" {
+			t.Errorf("findings: %+v", rep.Findings)
+		}
+		ends := map[string]string{}
+		for _, o := range rep.Observations {
+			if o.Kind == "technology" {
+				ends[o.Value] = o.Data["end_of_life"]
+			}
+		}
+		if ends["8.5.13"] != "2999-12-31" {
+			t.Errorf("observed ends: %v", ends)
+		}
+		notes := ""
+		for _, c := range rep.Checks {
+			notes += strings.Join(c.Notes, " ")
+		}
+		if strings.Contains(notes, "days old") != noted {
+			t.Errorf("data of %s: notes %q", asOf, notes)
 		}
 	}
 }

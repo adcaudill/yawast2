@@ -547,7 +547,7 @@ expected:
   - {scenario: elmah-exposed, rule: http.files.elmah, path: /elmah.axd}
   - {scenario: trace-axd-exposed, rule: http.files.aspnet-trace, path: /trace.axd}
 
-  # Outdated and unsupported software (adcaudill/current_versions data).
+  # Outdated and unsupported software (internal/versions).
   - {scenario: software-wordpress, rule: software.outdated, path: /blog, key: wordpress@4.9.8, data: {source: generator meta tag}}
   # Apache's module and runtime tokens (Server header).
   - {scenario: software-apache-modules, rule: software.outdated, path: /tools, key: apache_httpd@2.4.41}

@@ -133,7 +133,9 @@ func TestVersionData(t *testing.T) {
 	t.Parallel()
 	srv := newTarget()
 	defer srv.Close()
-	data := `{"software": {"php": {"latest": "8.6.0", "8.6": "8.6.0"}}}`
+	data := `{"format": 1, "products": {
+		"php": {"latest": "8.6.0", "lines": {"8.6": {"latest": "8.6.0"}}}
+	}}`
 
 	file := t.TempDir() + "/versions.json"
 	if err := os.WriteFile(file, []byte(data), 0o600); err != nil {
@@ -159,7 +161,7 @@ func TestVersionData(t *testing.T) {
 		}
 		origin := ""
 		for _, ds := range rep.DataSources {
-			if ds.Name == "current_versions" {
+			if ds.Name == "software-versions" {
 				origin = ds.Origin
 			}
 		}
@@ -178,7 +180,7 @@ func TestVersionData(t *testing.T) {
 	}
 
 	bad := t.TempDir() + "/bad.json"
-	_ = os.WriteFile(bad, []byte(`{"software": {}}`), 0o600)
+	_ = os.WriteFile(bad, []byte(`{"format": 1, "products": {}}`), 0o600)
 	if code, _, _ := execute("scan", srv.URL, "--versions", bad); code != ExitFailure {
 		t.Errorf("invalid version data: code %d, want %d", code, ExitFailure)
 	}

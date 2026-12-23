@@ -22,8 +22,8 @@ type Observation struct {
 var ObservationKinds = map[string]string{
 	"technology": "A product the site uses. Subject: the product; Value: its version, if shown. Data: " +
 		"category (server, language, framework, cms, library, waf, cdn, waf/cdn), source (how it was " +
-		"recognized), url, and status: for versions checked against current_versions, current, outdated, " +
-		"unsupported, or unknown; for JavaScript libraries, vulnerable or no known vulnerabilities.",
+		"recognized), url, and status: for versions checked against the version data, current, outdated, " +
+		"unsupported, or unknown, with latest and end_of_life (the last day the release line is supported), when known; for JavaScript libraries, vulnerable or no known vulnerabilities.",
 	"http.not-found": "How the server answers requests for paths that don't exist. Subject: the site; Value: " +
 		"\"404\", \"other errors\" (403, 400, ...), or \"soft 404\" when it answers a success status (so file discovery compares pages with its " +
 		"not-found page). Data: file, dotfile, and directory: the status for a random name of each form.",

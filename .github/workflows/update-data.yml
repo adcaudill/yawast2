@@ -2,7 +2,8 @@ name: update-data
 
 # Refreshes the embedded third-party data (see THIRD_PARTY.md) and the
 # Chrome version in the default User-Agent, and opens a pull request when
-# either changes. Requires the repository setting "Allow GitHub
+# either changes. (Software versions have their own workflow,
+# update-versions.yml.) Requires the repository setting "Allow GitHub
 # Actions to create and approve pull requests". Pull requests created with
 # GITHUB_TOKEN do not trigger other workflows; close and reopen the pull
 # request (or push to it) to run CI.
@@ -26,7 +27,6 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - run: ./scripts/update-versions.sh
       - run: ./scripts/update-error-rules.sh
       - run: ./scripts/update-retire.sh
       - run: ./scripts/update-asn.sh
@@ -41,7 +41,6 @@ jobs:
           title: Update embedded third-party data
           body: Automated refresh of the embedded data listed in THIRD_PARTY.md, and of the Chrome version in the default User-Agent.
           add-paths: |
-            internal/versions/current_versions.json
             internal/errmsg/match-rules.tab
             internal/asn/asn.bin.gz
             internal/truststore/roots.json
