@@ -42,12 +42,16 @@ type queue struct {
 	busy    int                 // checks of either kind at work
 	waits   map[string]string   // what each waiting check waits for
 	final   bool                // PhaseFinal has begun
+	left    []Check             // the phase's checks not started
+	deps    map[string][]string // what each of them waits for
+	running map[string]bool     // the phase's checks started, and not done
+	gate                        // who reads and writes (see gate.go)
 }
 
 func newQueue(r *runner, checks []Check) *queue {
 	return &queue{r: r, checks: checks, limit: r.cfg.Concurrency, changed: make(chan struct{}),
 		done: map[string]bool{}, apart: map[string]bool{}, waits: map[string]string{},
-		parked: map[string]bool{}}
+		parked: map[string]bool{}, running: map[string]bool{}}
 }
 
 // tell wakes whoever waits on a change (mu held).
@@ -202,6 +206,11 @@ func (q *queue) run(ctx context.Context, batch []Check, deps map[string][]string
 	var wg sync.WaitGroup
 	defer wg.Wait()
 	left := slices.Clone(batch)
+	if !apart {
+		q.mu.Lock()
+		q.left, q.deps = left, deps
+		q.mu.Unlock()
+	}
 	for len(left) > 0 {
 		var next Check
 		ok := q.until(ctx, func() bool {
@@ -218,6 +227,8 @@ func (q *queue) run(ctx context.Context, batch []Check, deps map[string][]string
 			left = slices.Delete(left, i, i+1)
 			q.busy++
 			if !apart {
+				q.left = left
+				q.running[next.Meta().ID] = true
 				q.working++
 			}
 			q.account()
@@ -234,6 +245,7 @@ func (q *queue) run(ctx context.Context, batch []Check, deps map[string][]string
 				q.beside--
 			} else {
 				q.working--
+				delete(q.running, next.Meta().ID)
 			}
 			q.done[next.Meta().ID] = true
 			q.account()

@@ -5510,6 +5510,7 @@
       "auth.mass-assignment.field",
       "auth.mass-assignment.privilege"
     ],
+    "writes": true,
     "escalates": [
       {
         "level": "dangerous",
@@ -5802,7 +5803,8 @@
       "http.csrf.token-not-validated",
       "http.csrf.header-not-validated",
       "http.csrf.json-as-text"
-    ]
+    ],
+    "writes": true
   },
   {
     "id": "http.debug",
@@ -6055,7 +6057,8 @@
     ],
     "rules": [
       "http.methods.put-writable"
-    ]
+    ],
+    "writes": true
   },
   {
     "id": "http.range-amplification",
@@ -6492,7 +6495,8 @@
     ],
     "rules": [
       "inject.prototype-pollution.server"
-    ]
+    ],
+    "writes": true
   },
   {
     "id": "inject.redirect",

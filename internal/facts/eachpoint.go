@@ -10,6 +10,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
+	"github.com/adcaudill/yawast2/internal/idle"
 	"github.com/adcaudill/yawast2/internal/inject"
 )
 
@@ -27,16 +28,17 @@ const (
 // EachPoint yields the points the injection checks test (InjectionPoints),
 // each with a context to send its requests with.
 //
-// The points that only read come first, while other checks may still be
-// comparing pages (BeginReads); the points that write (a form that stores
-// or creates) come after every check reading is done (AwaitReads), so one
-// check's new records don't show in the pages another is comparing.
+// The points that only read come first, while other checks read and
+// compare pages too (BeginReads); the points that write (a form that
+// stores or creates) come once every check has done that, one check's at
+// a time (BeginWrites), so its new records don't show in the pages another
+// is comparing.
 //
 // A point whose route is paused for long is put off; one whose requests
 // were answered ErrThrottled (the route paused while it was tested) is
 // tried again. The points put off come at the end of their pass, each once
-// its route answers again, within maxPointDefer; those it doesn't reach
-// are noted.
+// its route answers again, within maxPointDefer, other checks going on
+// meanwhile; those it doesn't reach are noted.
 func EachPoint(ctx context.Context, env *engine.Env) iter.Seq2[context.Context, inject.Point] {
 	return func(yield func(context.Context, inject.Point) bool) {
 		var reads, writes []inject.Point
@@ -56,20 +58,25 @@ func EachPoint(ctx context.Context, env *engine.Env) iter.Seq2[context.Context, 
 					"again in time: %s", len(untested), strings.Join(untested[:min(len(untested), 8)], ", ")))
 			}
 		}()
-		endReads := env.BeginReads()
-		ok := eachPass(ctx, env, reads, yield, &untested)
-		endReads()
-		if !ok || len(writes) == 0 || ctx.Err() != nil {
+		if !eachPass(ctx, env, reads, env.BeginReads, yield, &untested) {
 			return
 		}
-		env.AwaitReads(ctx)
-		eachPass(ctx, env, writes, yield, &untested)
+		begin := env.BeginWrites
+		if !env.Allows(engine.Intrusive) { // the check won't send any
+			begin = func(context.Context) func() { return func() {} }
+		}
+		eachPass(ctx, env, writes, begin, yield, &untested)
 	}
 }
 
-// eachPass yields pts, putting off those on routes paused for long, and
-// reports whether to go on.
-func eachPass(ctx context.Context, env *engine.Env, pts []inject.Point, yield func(context.Context, inject.Point) bool, untested *[]string) bool {
+// eachPass yields pts between begin and the function it returns, then
+// those on routes paused for long, each in a pass of its own once its
+// route answers. It reports whether to go on.
+func eachPass(ctx context.Context, env *engine.Env, pts []inject.Point, begin func(context.Context) func(),
+	yield func(context.Context, inject.Point) bool, untested *[]string) bool {
+	if len(pts) == 0 {
+		return ctx.Err() == nil
+	}
 	var later []inject.Point
 	tries := map[string]int{}
 	run := func(p inject.Point) bool {
@@ -83,19 +90,26 @@ func eachPass(ctx context.Context, env *engine.Env, pts []inject.Point, yield fu
 		}
 		return true
 	}
-	for _, p := range pts {
-		if ctx.Err() != nil {
-			return false
-		}
-		if env.HTTP != nil {
-			if at, ok := env.HTTP.RouteReadyAt(p.Method, p.URL); !ok || time.Until(at) > maxShortWait {
-				later = append(later, p)
-				continue
+	goOn := func() bool {
+		defer begin(ctx)()
+		for _, p := range pts {
+			if ctx.Err() != nil {
+				return false
+			}
+			if env.HTTP != nil {
+				if at, ok := env.HTTP.RouteReadyAt(p.Method, p.URL); !ok || time.Until(at) > maxShortWait {
+					later = append(later, p)
+					continue
+				}
+			}
+			if !run(p) {
+				return false
 			}
 		}
-		if !run(p) {
-			return false
-		}
+		return true
+	}()
+	if !goOn {
+		return false
 	}
 	deadline := time.Now().Add(maxPointDefer)
 	for len(later) > 0 && ctx.Err() == nil {
@@ -114,15 +128,11 @@ func eachPass(ctx context.Context, env *engine.Env, pts []inject.Point, yield fu
 			continue
 		}
 		if d := time.Until(at); d > 0 {
-			t := time.NewTimer(d)
-			select {
-			case <-ctx.Done():
-				t.Stop()
+			if idle.Sleep(ctx, d, "a route that refused requests as too many") != nil {
 				return false
-			case <-t.C:
 			}
 		}
-		if !run(p) {
+		if !func() bool { defer begin(ctx)(); return run(p) }() {
 			return false
 		}
 	}

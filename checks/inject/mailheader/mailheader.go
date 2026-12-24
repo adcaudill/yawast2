@@ -104,12 +104,15 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	t := &tester{env: env, in: in, pool: pool, from: in.Address("ywm" + inject.Letters(8))}
-	for _, c := range cands {
-		if ctx.Err() != nil {
-			break
+	func() { // the emails are waited for after
+		defer env.BeginWrites(ctx)()
+		for _, c := range cands {
+			if ctx.Err() != nil {
+				break
+			}
+			t.testForm(ctx, c)
 		}
-		t.testForm(ctx, c)
-	}
+	}()
 	if len(t.sent) == 0 {
 		return nil
 	}

@@ -46,6 +46,7 @@ func (PutWrite) Meta() engine.Meta {
 		Description: "PUTs a text file with a random name and content in the target's directory, the root, and " +
 			"crawled directories, requests it to see whether it was stored, and deletes it.",
 		Phase:         engine.PhaseActive,
+		Writes:        true,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"methods", "deployment"},
 		Rules:         []string{rulePutWritable},

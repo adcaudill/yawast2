@@ -67,6 +67,7 @@ func (MassAssignment) Meta() engine.Meta {
 		Description: "On the scan's own account (signed in), adds to a JSON update request a text field the record shows " +
 			"but the page never sends, set to a random marker, checks whether it was saved, and restores it.",
 		Phase:         engine.PhaseActive,
+		Writes:        true,
 		Intrusiveness: engine.Intrusive,
 		Escalates: []engine.Escalation{{Level: engine.Dangerous,
 			Adds: "Also tries a field that grants rights (role, is_admin) on the scan's account, raising it one step, then restores it."}},
@@ -147,7 +148,8 @@ func updateRequest(env *engine.Env, r browser.Request) (*url.URL, map[string]any
 // readRecord GETs the update's URL with the scan's session: a JSON object
 // that names the scan's account.
 func readRecord(ctx context.Context, env *engine.Env, u *url.URL, who []string) (map[string]any, bool) {
-	ex, err := env.HTTP.Get(ctx, u.String())
+	// The page's script used it, signed in.
+	ex, err := env.HTTP.Get(httpx.NeedsSession(ctx), u.String())
 	if err != nil || ex.Response.StatusCode != http.StatusOK {
 		return nil, false
 	}

@@ -451,3 +451,83 @@ func TestThrottleProbeLocalizes(t *testing.T) {
 		t.Errorf("other pages waited %s for one endpoint's limit", took)
 	}
 }
+
+// TestThrottleRouteBesideAnother: a route known to have a limit of its own
+// (BookStack's exports) keeps it when another path refuses a request too
+// (its API): later exports refused don't pause or slow the whole site. Two
+// more paths refusing, sharing no route, is still the site's limit.
+func TestThrottleRouteBesideAnother(t *testing.T) {
+	t.Parallel()
+	var refusing sync.Map
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, once := refusing.LoadAndDelete(r.URL.Path)
+		if once || strings.Contains(r.URL.Path, "/export/") {
+			w.Header().Set("Retry-After", "4")
+			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, _ := New(Options{})
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	pages := func() {
+		t.Helper()
+		for range 10 {
+			if ex, err := c.Get(ctx, srv.URL+"/shelves"); err != nil || ex.Response.StatusCode != http.StatusOK {
+				t.Fatalf("shelves: %v", err)
+			}
+		}
+	}
+	start := time.Now()
+	refusing.Store("/api/audit-log", true)
+	for _, u := range []string{"/books/a/export/pdf", "/books/b/export/pdf", "/api/audit-log", "/books/c/export/pdf", "/books/d/export/html"} {
+		pages()
+		_, _ = c.Get(ctx, srv.URL+u)
+	}
+	pages()
+	if took := time.Since(start); took > 3*time.Second {
+		t.Errorf("the site's other pages waited %s for one route's limit", took)
+	}
+	if rate, _ := c.ThrottleNow(); rate != 0 {
+		t.Errorf("the whole site was slowed to %.1f requests a second", rate)
+	}
+
+	refusing.Store("/search", true)
+	refusing.Store("/", true) // what a refusal is checked with
+	_, _ = c.Get(ctx, srv.URL+"/search")
+	if rate, _ := c.ThrottleNow(); rate == 0 {
+		t.Error("two unrelated paths refused, and the site wasn't slowed")
+	}
+}
+
+// TestThrottleRouteAnswersLast: some of a route's own pages answer just
+// before others are refused (a page's five exports, at its limit): the
+// rest of the site isn't paused.
+func TestThrottleRouteAnswersLast(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/zip") || strings.HasSuffix(r.URL.Path, "/pdf") || r.URL.Path == "/" {
+			w.Header().Set("Retry-After", "4")
+			http.Error(w, "Too Many Attempts.", http.StatusTooManyRequests)
+			return
+		}
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	c, _ := New(Options{})
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	start := time.Now()
+	for _, u := range []string{"/shelves", "/books/a/export/html", "/books/a/export/pdf", "/books/a/export/html", "/books/a/export/zip",
+		"/books/b/export/html", "/books/b/export/pdf", "/shelves"} {
+		_, _ = c.Get(ctx, srv.URL+u)
+	}
+	if took := time.Since(start); took > 3*time.Second {
+		t.Errorf("the site's other pages waited %s for one route's limit", took)
+	}
+	if rate, _ := c.ThrottleNow(); rate != 0 {
+		t.Errorf("the whole site was slowed to %.1f requests a second", rate)
+	}
+}

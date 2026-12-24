@@ -353,3 +353,29 @@ func TestSessionGuardUnseenRedirect(t *testing.T) {
 		t.Fatalf("restores %d, body %q", restores, ex.Body)
 	}
 }
+
+// TestSessionGuardKnownPage: a page the client hasn't had answered, which
+// the caller knows needs the session, shows the session lost, though it
+// was found fine a moment ago.
+func TestSessionGuardKnownPage(t *testing.T) {
+	t.Parallel()
+	c, srv, login := signedIn(t, 2)
+	c.SetSessionGuard(&SessionGuard{LoginPath: "/login", CookieNames: []string{"sid"}, CheckURL: srv.URL + "/p/check", Restore: login})
+	ctx := context.Background()
+	// Suspected and found fine, which is remembered; then used up.
+	if ex, err := c.Get(ctx, srv.URL+"/admin"); err != nil || ex.Response.StatusCode != 302 {
+		t.Fatalf("/admin: %v %v", ex, err)
+	}
+	if ex, err := c.Get(ctx, srv.URL+"/p/1"); err != nil || ex.Response.StatusCode != 200 {
+		t.Fatalf("/p/1: %v %v", ex, err)
+	}
+	if ex, err := c.Get(ctx, srv.URL+"/p/2"); err != nil || ex.Response.StatusCode != 302 {
+		t.Fatalf("/p/2, unmarked: %v %v", ex, err)
+	}
+	if ex, err := c.Get(NeedsSession(ctx), srv.URL+"/p/2"); err != nil || ex.Response.StatusCode != 200 {
+		t.Errorf("/p/2: %v %v", ex.Response.StatusCode, err)
+	}
+	if st, _ := c.SessionStats(); st.Restored != 1 || st.Failed {
+		t.Errorf("stats: %+v", st)
+	}
+}
