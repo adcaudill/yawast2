@@ -225,6 +225,9 @@ func (b *creations) record(req *http.Request, ex *Exchange) {
 		if err != nil || ex.Response.Header.Get("Location") == "" {
 			return
 		}
+		if b.edit[k] && req.Context().Value(restoreKey{}) != nil {
+			return // renamed, and put back
+		}
 		id := ""
 		for _, s := range strings.Split(loc.Path, "/") {
 			if pathID.MatchString(s) {
@@ -259,9 +262,6 @@ func (b *creations) record(req *http.Request, ex *Exchange) {
 				// so each counts.
 				b.count(k)
 				return
-			}
-			if b.edit[k] && req.Context().Value(restoreKey{}) != nil {
-				return // renamed, and put back
 			}
 			// A page the endpoint hasn't led to before, by any name (Gitea's
 			// new wiki page, at /wiki/<its title>): a record made. An edit

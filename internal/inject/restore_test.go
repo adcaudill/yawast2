@@ -162,9 +162,9 @@ func TestRestoreRenamed(t *testing.T) {
 			p := FromForm(forms[0], "form@"+page.String())[0]
 			for i := range 12 {
 				ctx := httpx.WithCheck(t.Context(), "inject.test")
-				req, err := p.Build(ctx, "payload "+strconv.Itoa(i), Replace)
+				req, err := p.Build(ctx, "a payload as long as an id "+strconv.Itoa(i), Replace)
 				if i%2 == 1 && enctype == "" { // as the NoSQL checks send it
-					req, err = p.Object(ctx, "", "payload "+strconv.Itoa(i), nil)
+					req, err = p.Object(ctx, "", "a payload as long as an id "+strconv.Itoa(i), nil)
 				}
 				if err != nil {
 					t.Fatal(err)
