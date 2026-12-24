@@ -432,6 +432,16 @@ map, an ES build's imports), for the API calls their code builds
 `this.` fields by class, the values subclasses pass their parents, and
 minified router helpers learned from their definitions), fetches the GETs
 the scan doesn't have, and adds those that answer as pages.
+`discovery.form-limits` (analysis phase, after the render, intrusive) tries
+values in the site's forms (`browser.FormTester`: every request but GETs
+held and answered 204, which leaves the page in place for the next try).
+It records values the page takes, which `facts.InjectionPoints` puts in the
+form's points when the usual ones are refused, and the limits only the
+script has (`facts.ClientForms`). What a field takes by its HTML, or an
+API's description, is an `internal/fieldrule` rule, on `htmlx.Field` and
+`inject.Point`: it yields a value that fits, and values just past each
+limit. `logic.client-limits` sends those to the server first thing in the
+active phase, and reports the ones the site shows again afterwards.
 `inject.dom.browser` (opt-in) observes DOM sinks. When no browser is
 installed, checks note what went untested instead of failing.
 

@@ -8,8 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/adcaudill/yawast2/internal/fieldrule"
 	"golang.org/x/net/html"
+
+	"github.com/adcaudill/yawast2/internal/fieldrule"
 )
 
 // Field is a single form control.

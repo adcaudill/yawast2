@@ -174,7 +174,7 @@ func text(rule fieldrule.Rule) string {
 			return v
 		}
 		if rule.MinLen > 0 && rule.Pattern == "" {
-			if v = v + strings.Repeat("a", max(0, rule.MinLen-len(v))); rule.Valid(v) {
+			if v += strings.Repeat("a", max(0, rule.MinLen-len(v))); rule.Valid(v) {
 				return v
 			}
 		}

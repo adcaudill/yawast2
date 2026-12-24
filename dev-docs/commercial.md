@@ -220,7 +220,7 @@ mostly in their separate AI pentest products.
 | GraphQL attacks | ✅ introspection, suggestions, IDEs, batching, depth, CSRF | 🟡 introspection, suggestions | ✅ also aliases, circular queries | ✅ | 🟡 introspection | ✅ 11 attack types | 🟡 introspection | P3 S: alias and directive overloading |
 | Responses against the spec | ✅ undocumented fields named like rights, internal state, secrets | ❔ | ❔ | ❔ | 🟡 data exposure | 🟡 narrow checks | ❔ | – |
 | Rate limiting | 🟡 sign-in, reset, and emailed codes | 🟡 BApp | 🟡 GraphQL only | ✅ | ✅ | 🟡 AI pentest | ❔ | P2 S: API rate limits, safely |
-| Business logic (dates, constraints) | ❌ | ❌ | 🟡 a recorder for flows | ❌ | ✅ | 🟡 | ❔ | P3 L |
+| Business logic (dates, constraints) | 🟡 limits only the client has: ranges, dates, choices, hidden prices, read-only fields, and API constraints, each proven by the value stored | ❌ | 🟡 a recorder for flows | ❌ | ✅ | 🟡 | ❔ | P3 L: rules nothing on the page states, and flows (steps skipped or repeated) |
 
 ## Exposure and known vulnerabilities
 

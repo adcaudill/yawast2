@@ -613,7 +613,7 @@ func FromSchema(s map[string]any) Rule {
 	case "string", "":
 		r.MinLen, r.MaxLen = size("minLength"), size("maxLength")
 		r.Pattern, _ = s["pattern"].(string)
-		if r.Pattern != "" && !(strings.HasPrefix(r.Pattern, "^") && strings.HasSuffix(r.Pattern, "$")) {
+		if !strings.HasPrefix(r.Pattern, "^") || !strings.HasSuffix(r.Pattern, "$") {
 			r.Pattern = "" // a schema's matches anywhere: Valid would ask too much
 		}
 		switch f, _ := s["format"].(string); f {

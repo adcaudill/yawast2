@@ -29545,6 +29545,257 @@
     }
   },
   {
+    "id": "logic.client-only.choice",
+    "name": "Value Accepted That Was Never Offered",
+    "severity": "low",
+    "description": "The page offers a list to choose from, or the API's description names the values a field takes, but the server takes any: one that isn't among them was accepted, and the site shows it stored. Code that expects one of the offered values may do something else with another, and a choice hidden from a user (a plan, a status) can be made anyway.",
+    "remediation": "Compare the value with the choices this user is offered, on the server, and refuse any other. Use an enumerated type or a foreign key where one fits.",
+    "cwe": [
+      602,
+      20
+    ],
+    "tags": [
+      "logic",
+      "forms"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V2.2 Input Validation",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md"
+      },
+      {
+        "title": "CWE-602 - Client-Side Enforcement of Server-Side Security",
+        "url": "https://cwe.mitre.org/data/definitions/602.html"
+      },
+      {
+        "title": "OWASP Input Validation Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V2.2.1",
+        "V2.2.2"
+      ],
+      "cwe-top25": [
+        "CWE-20"
+      ],
+      "owasp-top10": [
+        "A05",
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A03",
+        "A04"
+      ]
+    }
+  },
+  {
+    "id": "logic.client-only.negative",
+    "name": "Negative Number Accepted Past the Client's Limit",
+    "severity": "medium",
+    "description": "The page, or the API's description, allows no number below zero in a field, but only the client keeps to that: a request with a negative one was accepted, and the site shows it stored or counted. A negative quantity or amount can lower a total, turn a payment into a credit, or add to a stock.",
+    "remediation": "Check every number's range on the server, with the same limits as the page, and refuse the request when one is outside them. Add a constraint to the database column where one fits.",
+    "cwe": [
+      602,
+      1284
+    ],
+    "tags": [
+      "logic",
+      "forms"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V2.2 Input Validation",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md"
+      },
+      {
+        "title": "CWE-602 - Client-Side Enforcement of Server-Side Security",
+        "url": "https://cwe.mitre.org/data/definitions/602.html"
+      },
+      {
+        "title": "OWASP Input Validation Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V2.2.1",
+        "V2.2.2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ]
+    }
+  },
+  {
+    "id": "logic.client-only.price",
+    "name": "Price Taken From the Client",
+    "severity": "medium",
+    "description": "The page sends a price or an amount back to the server in a hidden or read-only field, and the server uses the one it's sent: a lower one was accepted, and the site shows it. A buyer can change it with the browser's developer tools. No order was placed, so what the site would charge in the end wasn't seen.",
+    "remediation": "Look prices, discounts, and totals up on the server from the item's id when the request arrives, and again when the order is placed. Don't send them back from the page at all.",
+    "cwe": [
+      472,
+      602
+    ],
+    "tags": [
+      "logic",
+      "forms"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V2.2 Input Validation",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md"
+      },
+      {
+        "title": "CWE-602 - Client-Side Enforcement of Server-Side Security",
+        "url": "https://cwe.mitre.org/data/definitions/602.html"
+      },
+      {
+        "title": "OWASP Input Validation Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V2.2.1",
+        "V2.2.2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ]
+    }
+  },
+  {
+    "id": "logic.client-only.range",
+    "name": "Range Checked Only by the Client",
+    "severity": "low",
+    "description": "The page, or the API's description, limits a number or a date to a range, but the server doesn't: a value just outside it was accepted, and the site shows it stored or counted. Whether that matters depends on the field: a quantity past what one buyer may have, a date already closed, an age below the minimum.",
+    "remediation": "Check the range on the server too, and refuse the request when a value is outside it. Take the limits from one place, so the page and the server can't drift apart.",
+    "cwe": [
+      602,
+      1284
+    ],
+    "tags": [
+      "logic",
+      "forms"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V2.2 Input Validation",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md"
+      },
+      {
+        "title": "CWE-602 - Client-Side Enforcement of Server-Side Security",
+        "url": "https://cwe.mitre.org/data/definitions/602.html"
+      },
+      {
+        "title": "OWASP Input Validation Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V2.2.1",
+        "V2.2.2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ]
+    }
+  },
+  {
+    "id": "logic.client-only.read-only",
+    "name": "Read-Only Field Changed",
+    "severity": "low",
+    "description": "The page shows a field as read-only, but the server saves it when it's sent changed: the record's form showed the new value afterwards. The scan put the old one back. Whether that matters depends on what the field is: a plan, a limit, or an approval is worth more than a nickname.",
+    "remediation": "Don't take fields a user may not change from the request: list the ones each form may save, on the server.",
+    "cwe": [
+      472,
+      602
+    ],
+    "tags": [
+      "logic",
+      "forms"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V2.2 Input Validation",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md"
+      },
+      {
+        "title": "CWE-602 - Client-Side Enforcement of Server-Side Security",
+        "url": "https://cwe.mitre.org/data/definitions/602.html"
+      },
+      {
+        "title": "OWASP Input Validation Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V2.2.1",
+        "V2.2.2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ]
+    }
+  },
+  {
+    "id": "logic.client-only.text",
+    "name": "Text Format or Length Checked Only by the Client",
+    "severity": "info",
+    "description": "The page, or the API's description, limits a text's length or format, but the server doesn't: a value past the limit was accepted and stored whole. By itself this is seldom a weakness, but the limit may be one that other code relies on, and long values cost storage.",
+    "remediation": "Check lengths and formats on the server with the same limits as the page.",
+    "cwe": [
+      602,
+      1284
+    ],
+    "tags": [
+      "logic",
+      "forms"
+    ],
+    "references": [
+      {
+        "title": "OWASP ASVS 5.0 - V2.2 Input Validation",
+        "url": "https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x11-V2-Validation-and-Business-Logic.md"
+      },
+      {
+        "title": "CWE-602 - Client-Side Enforcement of Server-Side Security",
+        "url": "https://cwe.mitre.org/data/definitions/602.html"
+      },
+      {
+        "title": "OWASP Input Validation Cheat Sheet",
+        "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+      }
+    ],
+    "compliance": {
+      "asvs": [
+        "V2.2.1",
+        "V2.2.2"
+      ],
+      "owasp-top10": [
+        "A06"
+      ],
+      "owasp-top10-2021": [
+        "A04"
+      ]
+    }
+  },
+  {
     "id": "mail.bimi.dmarc-not-enforcing",
     "name": "BIMI Published Without an Enforcing DMARC Policy",
     "severity": "info",

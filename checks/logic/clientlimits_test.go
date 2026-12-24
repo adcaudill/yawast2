@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -213,10 +214,10 @@ func TestClientLimits(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				var b strings.Builder
-				_, _ = fmt.Fprint(&b, readAll(res))
+				b, _ := io.ReadAll(res.Body)
+				_ = res.Body.Close()
 				u, _ := url.Parse(srv.URL + p)
-				_, forms := htmlx.Parse(u, []byte(b.String()))
+				_, forms := htmlx.Parse(u, b)
 				for _, f := range forms {
 					seed.Forms = append(seed.Forms, facts.Form{Page: u, Form: f})
 					seed.Points = append(seed.Points, inject.FromForm(f, "form@"+u.String())...)
@@ -252,18 +253,5 @@ func TestClientLimits(t *testing.T) {
 			}
 			t.Logf("%d submissions", a.posts)
 		})
-	}
-}
-
-func readAll(res *http.Response) string {
-	defer func() { _ = res.Body.Close() }()
-	var b strings.Builder
-	buf := make([]byte, 4096)
-	for {
-		n, err := res.Body.Read(buf)
-		b.Write(buf[:n])
-		if err != nil {
-			return b.String()
-		}
 	}
 }
