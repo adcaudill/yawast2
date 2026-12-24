@@ -964,6 +964,20 @@
     ]
   },
   {
+    "id": "discovery.form-limits",
+    "name": "Form limits",
+    "description": "Fills in the site's forms in a headless browser, with every request but GETs held there, to learn what the pages' scripts accept: values that pass, which the injection checks then use, and the limits only the script has.",
+    "phase": "analysis",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "discovery",
+      "browser"
+    ],
+    "after": [
+      "discovery.render"
+    ]
+  },
+  {
     "id": "discovery.inputs",
     "name": "Cookie and header inputs",
     "description": "Finds the pages that read the site's cookies, headers named in Vary, and common headers (X-Forwarded-For, Referer, User-Agent, Accept-Language), by setting each to a random value, and makes them injection points.",
@@ -6718,6 +6732,27 @@
     "rules": [
       "js.source-map"
     ]
+  },
+  {
+    "id": "logic.client-limits",
+    "name": "Limits only the client has",
+    "description": "Sends forms, and JSON requests with an API description, with values just past the limits the page or the description sets (a range, a price, a choice, a read-only value, a format, a length), and reports those the server stored or used, shown by the site afterwards. An edited record is put back; at most 100 submissions in a scan.",
+    "phase": "active",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "logic",
+      "forms",
+      "api"
+    ],
+    "rules": [
+      "logic.client-only.price",
+      "logic.client-only.negative",
+      "logic.client-only.range",
+      "logic.client-only.choice",
+      "logic.client-only.read-only",
+      "logic.client-only.text"
+    ],
+    "leads": true
   },
   {
     "id": "mail.open-relay",

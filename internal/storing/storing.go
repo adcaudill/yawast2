@@ -19,6 +19,7 @@ import (
 	"net/textproto"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -176,6 +177,63 @@ type Store struct {
 	Env *engine.Env
 	// What the store submitted, and what it left alone, and why.
 	submitted, passwordForms, fetchForms, heldSubs []string
+	// KeepCookies makes the store one visitor: cookies the site sets are
+	// sent back, on every request it makes (a basket belongs to its
+	// visitor's session). Those of the scan's own session are left to it.
+	KeepCookies bool
+	jar         map[string]string
+}
+
+// Get fetches a page as the store's visitor.
+func (st *Store) Get(ctx context.Context, u string) (*httpx.Exchange, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	return st.exchange(req)
+}
+
+// exchange sends req, with the visitor's cookies when they're kept.
+func (st *Store) exchange(req *http.Request) (*httpx.Exchange, error) {
+	if !st.KeepCookies {
+		return st.Env.HTTP.Do(req)
+	}
+	names := make([]string, 0, len(st.jar))
+	for n := range st.jar {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	var cookies []string
+	for _, n := range names {
+		cookies = append(cookies, n+"="+st.jar[n])
+	}
+	if len(cookies) > 0 {
+		for _, c := range strings.Split(req.Header.Get("Cookie"), "; ") {
+			if n, _, ok := strings.Cut(c, "="); ok && !slices.Contains(names, n) {
+				cookies = append(cookies, c)
+			}
+		}
+		req.Header.Set("Cookie", strings.Join(cookies, "; "))
+	}
+	ex, err := st.Env.HTTP.Do(req)
+	if err != nil {
+		return ex, err
+	}
+	own := st.Env.HTTP.OwnCookies()
+	for _, c := range ex.Response.Cookies() {
+		if strings.Contains("; "+own, "; "+c.Name+"=") {
+			continue
+		}
+		if c.MaxAge < 0 || c.Value == "" {
+			delete(st.jar, c.Name)
+			continue
+		}
+		if st.jar == nil {
+			st.jar = map[string]string{}
+		}
+		st.jar[c.Name] = c.Value
+	}
+	return ex, nil
 }
 
 // New returns a Store for env.
@@ -239,6 +297,28 @@ func (st *Store) Prepare(ctx context.Context, sub *Submission) (map[string]htmlx
 	return fields, true
 }
 
+// LeavesForm reports whether a form is one Prepare leaves alone, by what
+// it says and asks for: sign-in, registration, and password forms, and
+// those that make the server fetch an address.
+func LeavesForm(page *url.URL, f htmlx.Form) bool {
+	where := strings.Join(f.Labels, " ")
+	if f.Action != nil {
+		where += " " + f.Action.Path
+	}
+	if page != nil {
+		where += " " + page.Path + " " + page.Fragment
+	}
+	if accountFlow.MatchString(where) {
+		return true
+	}
+	for _, fl := range f.Fields {
+		if fl.Type == "password" || passwordName.MatchString(fl.Name) || fetchField.MatchString(fl.Name) {
+			return true
+		}
+	}
+	return false
+}
+
 // Leave reports whether a point's field is left as it is: an account's
 // own name or address, filled in (a profile form), which changing would
 // rename the account; or an id, a reference and never content.
@@ -271,7 +351,7 @@ func (st *Store) formFields(ctx context.Context, sub *Submission) map[string]htm
 // FreshForm fetches the form's page, returning its fields as now served
 // (with fresh tokens) and the cookies the page set.
 func (st *Store) FreshForm(ctx context.Context, sub *Submission) ([]htmlx.Field, string, bool) {
-	ex, err := st.Env.HTTP.Get(ctx, sub.Page.String())
+	ex, err := st.Get(ctx, sub.Page.String())
 	if err != nil || ex.Response.StatusCode >= 400 {
 		st.Env.Log.Debug("storing: the form's page failed", "page", sub.Page.String(), "err", err)
 		return nil, "", false
@@ -305,6 +385,19 @@ func (st *Store) FreshForm(ctx context.Context, sub *Submission) ([]htmlx.Field,
 // the response and the page a redirect leads to. A JSON submission is
 // sent field by field: use SendJSON.
 func (st *Store) Submit(ctx context.Context, sub *Submission, values map[string]string) (ex, after *httpx.Exchange) {
+	return st.submit(ctx, sub, values, inject.Fill)
+}
+
+// SubmitAsShown is Submit with the form's other fields as a browser would
+// send them: unchecked boxes left out, and, in a form that edits a record,
+// empty fields left empty, so that only values changes.
+func (st *Store) SubmitAsShown(ctx context.Context, sub *Submission, values map[string]string) (ex, after *httpx.Exchange) {
+	return st.submit(ctx, sub, values, func(fields []htmlx.Field) url.Values {
+		return inject.AsShown(htmlx.Form{Method: sub.Method, Action: sub.Action, Fields: fields}, sub.Points[0].Restore != nil)
+	})
+}
+
+func (st *Store) submit(ctx context.Context, sub *Submission, values map[string]string, fill func([]htmlx.Field) url.Values) (ex, after *httpx.Exchange) {
 	var req *http.Request
 	var err error
 	switch sub.Kind {
@@ -324,7 +417,7 @@ func (st *Store) Submit(ctx context.Context, sub *Submission, values map[string]
 		if !ok {
 			return nil, nil
 		}
-		v := inject.Fill(fields)
+		v := fill(fields)
 		// The submit button the point was made with (the safe one, where
 		// another would delete): servers often act only when it's sent.
 		for _, f := range fields {
@@ -389,13 +482,13 @@ func (st *Store) SendJSON(ctx context.Context, p inject.Point, value string) (*h
 
 // do sends req, and fetches the page a same-host redirect leads to.
 func (st *Store) do(ctx context.Context, req *http.Request) (ex, after *httpx.Exchange) {
-	ex, err := st.Env.HTTP.Do(req)
+	ex, err := st.exchange(req)
 	if err != nil {
 		return nil, nil
 	}
 	if loc := ex.Response.Header.Get("Location"); loc != "" && ex.Response.StatusCode >= 300 && ex.Response.StatusCode < 400 {
 		if next, err := ex.Request.URL.Parse(loc); err == nil && strings.EqualFold(next.Host, st.Env.Target.Host) {
-			after, _ = st.Env.HTTP.Get(ctx, next.String())
+			after, _ = st.Get(ctx, next.String())
 		}
 	}
 	return ex, after

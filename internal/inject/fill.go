@@ -33,11 +33,22 @@ func Fill(fields []htmlx.Field) url.Values {
 		}
 		value := f.Value
 		if value == "" && f.Type != "hidden" {
-			value = PlausibleFor(f.Name, f.Type, "yawast")
+			value = PlausibleValue(f)
 		}
 		v.Set(f.Name, value)
 	}
 	return v
+}
+
+// PlausibleValue is a value for an empty field: PlausibleFor's, changed to
+// fit what the page says the field takes (its range, length, pattern, and
+// choices), so that the form isn't refused before the code under test
+// sees it.
+func PlausibleValue(f htmlx.Field) string {
+	if f.Type == "select" {
+		return f.Rule.Fit("")
+	}
+	return f.Rule.Fit(PlausibleFor(f.Name, f.Type, "yawast"))
 }
 
 // numericName and the others recognize fields by name whose type doesn't say
@@ -48,6 +59,9 @@ var (
 	emailName   = regexp.MustCompile(`(?i)e-?mail`)
 	phoneName   = regexp.MustCompile(`(?i)phone|mobile|tel(?:$|[_\-.\]])`)
 )
+
+// NumericName reports a field named for a number (age, qty, price).
+func NumericName(name string) bool { return numericName.MatchString(name) }
 
 // PlausibleFor is Plausible, with the field's name read too where its type
 // is plain text.

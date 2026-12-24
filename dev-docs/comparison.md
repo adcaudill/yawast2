@@ -148,6 +148,7 @@ low; see `parity.md`. The gaps are classes it doesn't test.
 | CSV (formula) injection | ✅ intrusive: where a CSV export the crawl found shows a stored value, `=marker` stored and found at the start of a cell, unescaped (`inject.csv`) | ❌ | ❌ | 🟡 a `-dast` template, by callback only | ❌ | ❌ | – |
 | Type confusion | ✅ query, form, and JSON parameters sent as arrays, reaching code that fails on them (PHP, Node.js, Python, Ruby errors) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Mass assignment | 🟡 signed in, intrusive: a JSON update API on the scan's own record saving a field its page doesn't send, set to a marker and restored; a role raised at `--level dangerous` | ❌ | ❌ | ❌ | ❌ | ❌ | P3 M: form posts |
+| Limits only the client has (business rules) | 🟡 intrusive: ranges, dates, choices, hidden prices, read-only fields, formats, and lengths set by a form's HTML or script (tried in the browser, its requests held) or by an API's description, sent just past the limit and reported only where the site shows the value stored or counted (`logic.client-limits`) | ❔ | ❔ | ❔ | ❔ | ❔ | P3 L: rules nothing on the page states, multi-step flows |
 | Format string injection | ✅ a printf directive or a Python `str.format` field shown replaced, or a runtime's error about it (`inject.format`) | ✅ | ❌ | ❌ | ❌ | ❌ | – |
 | Buffer overflow | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | – (low value for web apps) |
 | AI and LLM prompt injection | ❌ | ❌ | ❌ | ✅ 4 templates | ❌ | ❌ | P3: watch this space |

@@ -1,6 +1,7 @@
 package inject
 
 import (
+	"net/http"
 	"net/url"
 	"sort"
 	"strings"
@@ -161,11 +162,8 @@ func FromForm(f htmlx.Form, source string) []Point {
 	// a field tested with the others empty would only show the form's
 	// validation (Struts' showcase answers an empty age with its form
 	// again, never reaching the message S2-048 evaluates).
-	for _, fld := range f.Fields {
-		if fld.Name != "" && values.Has(fld.Name) && values.Get(fld.Name) == "" && fillable[fld.Type] {
-			values.Set(fld.Name, PlausibleFor(fld.Name, fld.Type, "yawast"))
-		}
-	}
+	fill(f, values)
+	complete(f, values, restore != nil)
 	var files []string
 	multipart := f.Method != "GET" && strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data")
 	for _, fld := range f.Fields {
@@ -194,7 +192,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 			value = fld.Value
 		}
 		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms, Restore: restore,
-			Intent: intent}
+			Intent: intent, Rule: fld.Rule}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()
@@ -211,6 +209,52 @@ func FromForm(f htmlx.Form, source string) []Point {
 		pts = append(pts, p)
 	}
 	return pts
+}
+
+func fill(f htmlx.Form, values url.Values) {
+	for _, fld := range f.Fields {
+		if fld.Name != "" && values.Has(fld.Name) && values.Get(fld.Name) == "" && fillable[fld.Type] {
+			values.Set(fld.Name, PlausibleValue(fld))
+		}
+	}
+}
+
+// AsShown returns what a browser sends for the form as the page shows it,
+// with its empty fields filled in and its choices made, unless it edits a
+// record (edit).
+func AsShown(f htmlx.Form, edit bool) url.Values {
+	f = safeSubmit(f)
+	values := submitted(f)
+	if !edit {
+		fill(f, values)
+		complete(f, values, false)
+	}
+	return values
+}
+
+// complete makes the choices a form that writes needs before it's
+// accepted: a list left on its "choose one" entry gets the first real
+// one, and a box that must be ticked (terms) is. An edit form's choices
+// are the record's own, and a search form's empty ones mean any.
+func complete(f htmlx.Form, values url.Values, edit bool) {
+	if edit {
+		return
+	}
+	for _, fld := range f.Fields {
+		if fld.Name == "" || fld.ReadOnly || (f.Method == http.MethodGet && !fld.Rule.Required) {
+			continue
+		}
+		switch {
+		case fld.Type == "select" && values.Has(fld.Name) && values.Get(fld.Name) == "":
+			values.Set(fld.Name, PlausibleValue(fld))
+		case fld.Type == "checkbox" && fld.Rule.Required && !values.Has(fld.Name):
+			v := fld.Value
+			if v == "" {
+				v = "on" // what a browser sends for a box without a value
+			}
+			values.Set(fld.Name, v)
+		}
+	}
 }
 
 // editForm reports whether a form edits a record that exists, so sending

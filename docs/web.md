@@ -80,6 +80,22 @@ The out-of-band checks run at `--level safe`. As with every check, GET parameter
 
 A target that connected to the host (HTTP, LDAP) is reported as certain. One that only looked the host up (DNS) is reported as firm, because a resolver along the way, or a validator checking the name, makes lookups too.
 
+## Limits only the client has
+
+A form can limit a quantity to 1 to 10 and still have a server that takes -1. At `--level intrusive`, `logic.client-limits` looks for that: limits the page keeps to and the server doesn't. It learns what each field takes from three places:
+
+- **The page's HTML:** `min`, `max`, `step`, `pattern`, `maxlength`, a list's options, read-only fields, hidden prices, and the attributes ASP.NET, jQuery Validation, and Parsley use.
+- **The page's script:** `discovery.form-limits` fills each form in and submits it in headless Chrome, with every request but GETs held in the browser, and finds the values the page refuses to send. The site sees only the page load. Without Chrome, or with `--render never`, this part is left out.
+- **An API's description:** an OpenAPI document's ranges, lengths, patterns, and enums, for JSON bodies.
+
+It then sends each form once with values within the limits, and once for each limit with a value just past it (`-1`, `11`, a day too late, an option never offered, a lower price). It tests up to six limits for each form, and makes at most 100 submissions in a scan.
+
+A finding needs more than an answer that looks like success: the value itself, past the limit, has to show on the site afterwards. A server that trims or clamps the value isn't reported, nor is one whose pages never show the field. Severity follows the field: a price or a negative number is medium; a range, a choice, or a read-only field low; a text's length or format informational.
+
+The records it makes hold text starting `yw`, and the report lists the forms it used. A form that edits a record, or an API's `PUT` or `PATCH`, is put back as it was. Sign-in, registration, password, payment, and checkout forms are left alone, so it doesn't show what an order would finally cost.
+
+What the browser learned helps the other checks too: a form whose script refuses the usual test values (a product code, an unusual date) is tested with ones it takes, and the requests its script sends become injection points.
+
 ## JavaScript applications
 
 `--render auto` (the default) loads pages in headless Chrome when they need it: an empty framework mount point, or a `<noscript>` asking for JavaScript. yawast then adds the routes and forms they render, and turns the API requests they make into injection points. `--render always` renders every page, and `--render never` turns rendering off.

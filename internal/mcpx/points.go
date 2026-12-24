@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
 
 	"github.com/adcaudill/yawast2/internal/apisample"
+	"github.com/adcaudill/yawast2/internal/fieldrule"
 	"github.com/adcaudill/yawast2/internal/inject"
 )
 
@@ -59,9 +61,10 @@ func sampleValue(name string, schema map[string]any) (any, bool) {
 	}
 	typ := schemaType(schema)
 	switch typ {
-	case "integer":
-		return 1, true
-	case "number":
+	case "integer", "number":
+		if n, err := strconv.ParseFloat(fieldrule.FromSchema(schema).Fit("1"), 64); err == nil && n != 1 {
+			return n, true
+		}
 		return 1, true
 	case "boolean":
 		return false, true
@@ -73,7 +76,7 @@ func sampleValue(name string, schema map[string]any) (any, bool) {
 		return nil, false
 	}
 	format, _ := schema["format"].(string)
-	return apisample.String(name, format), true
+	return fieldrule.FromSchema(schema).Fit(apisample.String(name, format)), true
 }
 
 // schemaType is a schema's type: its type, the first non-null type of a

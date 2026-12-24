@@ -26,10 +26,10 @@ clean result says yawast found none, not that the requirement is met.
 
 | Level | Requirements | ✅ | 🟡 | ❌ | ⛔ |
 |---|---|---|---|---|---|
-| L1 | 70 | 47 | 12 | 2 | 9 |
+| L1 | 70 | 47 | 14 | 2 | 7 |
 | L2 | 183 | 58 | 30 | 4 | 91 |
 | L3 | 92 | 31 | 8 | 0 | 53 |
-| All | 345 | 136 | 50 | 6 | 153 |
+| All | 345 | 136 | 52 | 6 | 151 |
 
 ## Next
 
@@ -64,8 +64,8 @@ below, so a change here belongs there too.
 | ID | Requirement | Status | yawast |
 |---|---|---|---|
 | V2.1.1 | Application's documentation defines input validation rules for how to check the validity of data items against an expected structure | ⛔ | documentation or process |
-| V2.2.1 | Input is validated to enforce business or functional expectations for that input | ⛔ | business rules; injection checks see the symptoms |
-| V2.2.2 | Application is designed to enforce input validation at a trusted service layer | ⛔ | needs the business rules to judge |
+| V2.2.1 | Input is validated to enforce business or functional expectations for that input | 🟡 | `logic.client-limits` (intrusive): numbers, dates, choices, and text past the limits a page's HTML or script, or an API's description, sets, stored or used by the server; what the rules should be, where nothing states one, needs the business |
+| V2.2.2 | Application is designed to enforce input validation at a trusted service layer | 🟡 | `logic.client-limits` (intrusive): limits that only the browser enforces (HTML attributes, scripts, hidden prices, read-only fields), shown by the value stored past them; only where the site shows the value again |
 | V2.3.1 | Application will only process business logic flows for the same user in the expected sequential step order and without skipping steps | ⛔ | business flows |
 
 ### V3 Web Frontend Security

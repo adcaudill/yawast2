@@ -70,13 +70,15 @@ requirements:
 
   - id: "V2.2.1"
     title: "Input is validated to enforce business or functional expectations for that input (L1)"
-    testable: false
-    note: "Not observable from outside: business rules; injection checks see the symptoms"
+    testable: true
+    note: "Partly covered: logic.client-limits (intrusive): numbers, dates, choices, and text past the limits a page's HTML or script, or an API's description, sets, stored or used by the server; what the rules should be, where nothing states one, needs the business"
+    rules: [logic.client-only.*]
 
   - id: "V2.2.2"
     title: "Application is designed to enforce input validation at a trusted service layer (L1)"
-    testable: false
-    note: "Not observable from outside: needs the business rules to judge"
+    testable: true
+    note: "Partly covered: logic.client-limits (intrusive): limits that only the browser enforces (HTML attributes, scripts, hidden prices, read-only fields), shown by the value stored past them; only where the site shows the value again"
+    rules: [logic.client-only.*]
 
   - id: "V2.3.1"
     title: "Application will only process business logic flows for the same user in the expected sequential step order and without skipping steps (L1)"

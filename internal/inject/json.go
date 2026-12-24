@@ -162,6 +162,11 @@ func replaceJSON(doc []byte, path []any, val string) ([]byte, error) {
 	return setJSON(doc, map[string]any{"": val}, path)
 }
 
+// SetJSON returns doc with the value at path set to val.
+func SetJSON(doc []byte, path []any, val any) ([]byte, error) {
+	return setJSON(doc, map[string]any{"": val}, path)
+}
+
 // setJSON sets the value at path to vals[""], and, for each other key k of
 // vals, the field k beside it (in the same object) to vals[k].
 func setJSON(doc []byte, vals map[string]any, path []any) ([]byte, error) {
