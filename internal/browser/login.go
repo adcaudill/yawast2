@@ -220,7 +220,7 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 	t.mu.Unlock()
 	defer func() { t.mu.Lock(); t.captureDocuments = false; t.mu.Unlock() }()
 
-	clear := `(() => { for (const e of document.querySelectorAll('[data-yawast=user],[data-yawast=pass]')) e.value = ''; return 0; })()`
+	clear := `(() => { for (const e of document.querySelectorAll('[data-yawast=user],[data-yawast=pass]')) ` + clearInput + `(e); return 0; })()`
 	if _, err := Evaluate[int](t, clear); err != nil {
 		return nil, err
 	}

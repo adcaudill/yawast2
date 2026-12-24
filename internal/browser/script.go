@@ -270,7 +270,7 @@ func (t *Tab) RunSteps(ctx context.Context, steps []Step, resolve func(string) s
 			// Focused and cleared from the page's script (it may be in a
 			// shadow root, which a selector from the document can't
 			// reach), then typed with real key events.
-			focus := `(() => { const e = ` + markedJS + `; if (!e) return false; e.focus(); if (e.isContentEditable) e.textContent = ''; else e.value = '';
+			focus := `(() => { const e = ` + markedJS + `; if (!e) return false; e.focus(); if (e.isContentEditable) e.textContent = ''; else ` + clearInput + `(e);
   e.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`
 			if ok, err := Evaluate[bool](t, focus); err != nil || !ok {
 				return fail(fmt.Errorf("the element went away"))

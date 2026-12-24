@@ -44,7 +44,11 @@ users too: with it set up, `validate.py --register` does the same there.
   again works, and leaves no second account.
 - **Mealie:** the group doesn't say it's required until the form is sent.
 - **Metabase:** its password hint reads as a refusal while the page is still
-  taking the password.
+  taking the password, for longer when it has just started. Test it from
+  cold (`docker compose rm -sfv metabase`, then `up -d` and `setup.py`),
+  several times. Killed for want of memory (both labs together need more
+  than 8 GB), its database gives errors on new users' first sign-in: make it
+  again.
 - **Mattermost** (register lab): with email invitations off, the default, the
   dialog finds "no one", and "Copy invite link" is the only way in. With
   them on (`mmctl config set ServiceSettings.EnableEmailInvitations true`),

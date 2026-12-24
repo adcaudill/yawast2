@@ -88,6 +88,7 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 * Accounts by invitation (`register: {invite: true}`): on a site where nobody can sign up, as with most corporate applications, an account you give (an administrator's, or another that may) invites or adds the scan's own users, and yawast takes the invitations up: the emailed link, a link shown to pass on, or the password given, changed at the first sign-in if the site asks. The new accounts get an ordinary role, never an administrator's unless you name it. Everything that tests registered accounts then works there too.
 * A sign-in or sign-up the site takes more than a moment to answer (a busy server) is waited for, up to 15 seconds, instead of being read as refused.
+* A form filled in again on a page that keeps its fields' values itself (React's) no longer sends the old text and the new together, so a second password or address is tried as it was meant.
 * A sign-up form with a "Confirm password" field that the site refused is no longer taken for the sign-up's next step, and sent again unchanged.
 * A session is still recognized as signed in when the page that tells changes during the scan (a list of recent activity): on such sites, two-factor, password change, and session tests missed findings.
 * A sign-up the site fails for a trouble of its own (a database locked under the scan's load) is tried again, later, as someone new: one such failure no longer leaves the account lifecycle untested.

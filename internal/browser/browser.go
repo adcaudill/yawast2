@@ -539,6 +539,15 @@ func Evaluate[T any](t *Tab, script string) (T, error) {
 	return chromedp.Run(ctx, chromedp.Evaluate[T](script))
 }
 
+// clearInput is a script's function that empties an input before it's typed
+// in, as a person would: a page that keeps the value itself (React's)
+// doesn't see a bare value = "", puts the old text back the next time it
+// draws, and what's typed is added to it.
+const clearInput = `(e => { if (!e.value) return;
+  const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value');
+  if (d && d.set) d.set.call(e, ''); else e.value = '';
+  e.dispatchEvent(new Event('input', {bubbles: true})); })`
+
 // evaluateTimeout bounds one script run in a page.
 const evaluateTimeout = 30 * time.Second
 

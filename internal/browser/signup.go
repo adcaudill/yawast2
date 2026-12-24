@@ -287,7 +287,7 @@ func (t *Tab) submitForm(ctx context.Context, find func() (SignupForm, error), v
 				continue // a date input took it
 			}
 		}
-		clear := `(() => { const e = document.querySelector('` + sel + `'); if (!e) return false; e.focus(); e.value = ''; return true; })()`
+		clear := `(() => { const e = document.querySelector('` + sel + `'); if (!e) return false; e.focus(); ` + clearInput + `(e); return true; })()`
 		if ok, err := Evaluate[bool](t, clear); err != nil || !ok {
 			continue
 		}
@@ -473,7 +473,7 @@ func (t *Tab) fillPasswords(ctx context.Context, n int, password string, id Iden
 	}
 	for i := range n {
 		sel := fmt.Sprintf(`[data-yawast-pw="%d"]`, i)
-		_, _ = Evaluate[bool](t, `(() => { const e = document.querySelector('`+sel+`'); if (!e) return false; e.focus(); e.value = ''; return true; })()`)
+		_, _ = Evaluate[bool](t, `(() => { const e = document.querySelector('`+sel+`'); if (!e) return false; e.focus(); `+clearInput+`(e); return true; })()`)
 		tctx, cancel := context.WithTimeout(t.ctx, 10*time.Second)
 		err := chromedp.Do(tctx, chromedp.SendKeys(chromedp.CSS(sel), password))
 		cancel()
