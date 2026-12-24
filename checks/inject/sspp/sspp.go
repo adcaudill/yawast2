@@ -94,6 +94,7 @@ func (Check) Meta() engine.Meta {
 			"header in Access-Control-Expose-Headers (the cors middleware) or come back indented by seven spaces " +
 			"(Express up to 4.17); sets both back after.",
 		Phase:         engine.PhaseActive,
+		Writes:        true,
 		Intrusiveness: engine.Dangerous,
 		Tags:          []string{"injection", "javascript"},
 		Rules:         []string{ruleServer},

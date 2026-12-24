@@ -139,6 +139,11 @@ type Meta struct {
 	// Leads marks a check the rest of its phase waits for: it adds what
 	// they read (discovery.render's pages, forms, and requests).
 	Leads bool `json:"leads,omitempty"`
+	// Writes marks a check that changes what the site holds other than
+	// through facts.EachPoint (which sees to it by itself): at intrusive,
+	// it runs while no other check of its phase compares pages, or writes
+	// (Env.BeginWrites).
+	Writes bool `json:"writes,omitempty"`
 	// Escalates says what the check adds above its own level, at each
 	// level that allows more (an injection check's forms and time delays
 	// at intrusive), so a user choosing --level knows what each brings.

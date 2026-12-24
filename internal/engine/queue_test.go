@@ -219,3 +219,66 @@ func TestApartPanics(t *testing.T) {
 		t.Errorf("%q", s.s)
 	}
 }
+
+// writesCheck is a check declared to write.
+type writesCheck struct{ queueCheck }
+
+func (c writesCheck) Meta() engine.Meta {
+	m := c.queueCheck.Meta()
+	m.Intrusiveness, m.Writes = engine.Intrusive, true
+	return m
+}
+
+// A check that writes has the site to itself, and doesn't wait for one
+// that waits for something else (an email).
+func TestWritesAlone(t *testing.T) {
+	t.Parallel()
+	var s steps
+	run := step(&s, 30*time.Millisecond)
+	writes := func(id string) engine.Check {
+		return writesCheck{queueCheck{id: "test." + id, phase: engine.PhaseActive, run: run(id)}}
+	}
+	checks := []engine.Check{writes("w1"), writes("w2"),
+		queueCheck{id: "test.mail", phase: engine.PhaseActive, run: func(ctx context.Context, _ *engine.Env) {
+			_ = idle.Sleep(ctx, 700*time.Millisecond, "an email")
+			s.add("mail ends")
+		}}}
+	for _, id := range []string{"r1", "r2", "r3", "r4", "r5"} {
+		checks = append(checks, queueCheck{id: "test." + id, phase: engine.PhaseActive, run: run(id)})
+	}
+	enginetest.Run(t, "http://127.0.0.1:1/", engine.Intrusive, checks...)
+	for _, w := range []string{"w1", "w2"} {
+		for _, r := range []string{"r1", "r2", "r3", "r4", "r5"} {
+			if !s.before(r+" ends", w+" starts") {
+				t.Errorf("%s started before %s was done: %q", w, r, s.s)
+			}
+		}
+		if !s.before(w+" ends", "mail ends") {
+			t.Errorf("%s waited for an email: %q", w, s.s)
+		}
+	}
+	if !s.before("w1 ends", "w2 starts") && !s.before("w2 ends", "w1 starts") {
+		t.Errorf("two wrote at once: %q", s.s)
+	}
+}
+
+// A check that panics while it writes doesn't hold the
+// others.
+func TestWriterPanics(t *testing.T) {
+	t.Parallel()
+	var s steps
+	boom := writesCheck{queueCheck{id: "test.boom", phase: engine.PhaseActive, run: func(context.Context, *engine.Env) { panic("boom") }}}
+	target, _ := url.Parse("http://127.0.0.1:1/")
+	cat, err := rules.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// (enginetest takes a check's failure for the test's.)
+	if _, err := engine.Run(context.Background(), engine.Config{Target: target, Level: engine.Intrusive, Catalog: cat, Checks: []engine.Check{boom,
+		writesCheck{queueCheck{id: "test.next", phase: engine.PhaseActive, run: step(&s, 0)("next")}}}}); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.s) != 2 {
+		t.Errorf("%q", s.s)
+	}
+}

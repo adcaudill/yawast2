@@ -134,3 +134,70 @@ func TestEachPointWritesAfterReads(t *testing.T) {
 		t.Errorf("a write before a read: %s", got)
 	}
 }
+
+// lateRun is a gatedRun that waits for another check.
+type lateRun struct {
+	gatedRun
+	after string
+}
+
+func (l lateRun) Meta() engine.Meta {
+	m := l.gatedRun.Meta()
+	m.After = []string{"test." + l.after}
+	return m
+}
+
+// TestEachPointWritesApart: with more checks than run at once, and one
+// that starts when another is done, no check's write is under way while
+// any other check reads or writes.
+func TestEachPointWritesApart(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	under := map[string]int{} // requests under way, by check and method
+	seen := map[string]int{}
+	var clashes []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		id := r.Form.Get("q") + r.Form.Get("name")
+		if id == "" || r.URL.Path == "/" {
+			return
+		}
+		me := r.Method + " " + id
+		mu.Lock()
+		for o := range under {
+			if method, other, _ := strings.Cut(o, " "); other != id && (method == "POST" || r.Method == "POST") {
+				clashes = append(clashes, me+" during "+o)
+			}
+		}
+		under[me]++
+		seen[me]++
+		mu.Unlock()
+		time.Sleep(15 * time.Millisecond)
+		mu.Lock()
+		if under[me]--; under[me] == 0 {
+			delete(under, me)
+		}
+		mu.Unlock()
+	}))
+	defer srv.Close()
+	var seed enginetest.Seed
+	for _, p := range []string{"/a", "/b", "/c"} {
+		u, _ := url.Parse(srv.URL + p)
+		seed.Points = append(seed.Points,
+			inject.Point{Method: "GET", URL: u, Name: "q", Value: "a", Location: inject.LocQuery},
+			inject.Point{Method: "POST", URL: u, Name: "name", Value: "a", Location: inject.LocForm, Body: url.Values{"name": {"a"}}})
+	}
+	checks := []engine.Check{recon.Root{}, seed, lateRun{gatedRun{id: "late"}, "one"}}
+	for i, id := range []string{"one", "two", "three", "four", "five", "six", "seven"} {
+		checks = append(checks, gatedRun{id: id, delay: time.Duration(i) * 5 * time.Millisecond})
+	}
+	enginetest.Run(t, srv.URL+"/", engine.Intrusive, checks...)
+	mu.Lock()
+	defer mu.Unlock()
+	if len(clashes) > 0 {
+		t.Errorf("%d clashes, such as %s", len(clashes), clashes[0])
+	}
+	if len(seen) != 16 {
+		t.Errorf("requests: %v", seen)
+	}
+}

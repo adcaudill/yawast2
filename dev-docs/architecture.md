@@ -125,6 +125,17 @@ the scan as a whole. What keeps it busy:
   account another check signs in to, unless it's `After` that check. The
   `load` phase waits for them: its probes are timed. What may get the scan's
   address refused (wrong codes by the dozen) goes after `env.AwaitLast`.
+- **Writes come after reads, one check at a time.** Within a phase, every
+  check sends what only reads first, side by side; those with something to
+  write then do, each with the site to itself (`internal/engine/gate.go`).
+  Otherwise one check's stored records show in the pages another is
+  comparing, and two that post at once can have the site undo one's
+  request. `facts.EachPoint` does this for the points it yields. A check
+  that writes some other way sets `Meta.Writes`, or, when it waits for
+  something afterwards (an email), puts its sending between
+  `env.BeginWrites` and the function that returns. A check waiting to write
+  gives its place up, so all of the phase's checks get to their reads. One
+  that waits for something else isn't waited for.
 - **The site changes meanwhile.** A check running beside others can't take
   a page's change for its own doing: compare with a page fetched now
   (`oracle.sameNow` in `checks/auth`), or repeat in random order.

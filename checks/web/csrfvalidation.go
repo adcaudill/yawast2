@@ -60,6 +60,7 @@ func (CSRFValidation) Meta() engine.Meta {
 			"cross-site form could send them (text/plain); " +
 			"and reports forms the server accepts either way.",
 		Phase:         engine.PhaseActive,
+		Writes:        true,
 		Intrusiveness: engine.Intrusive,
 		Tags:          []string{"csrf", "forms"},
 		Rules:         []string{ruleCSRFNotValidated, ruleCSRFHeaderNotValidated, ruleCSRFJSONAsText},
