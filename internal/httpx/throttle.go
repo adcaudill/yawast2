@@ -85,12 +85,15 @@ type throttle struct {
 	paths        map[string]*pathLimit
 	runStart     map[string]time.Time // each path's first refusal since it last answered
 	slowRuns     map[string]int       // each path's runs of refusals slowRecovery or longer
-	// family is a path segment every refused path shares, past the first
+	// families are path segments refused paths share, past the first
 	// (BookStack's "export": /books/<slug>/export/pdf, each book's own
-	// path, one route), while paths without it were answered: the route
-	// waits as one path does, under the key "~"+family.
-	family string
-	byPath map[string]int64 // refusals, by path key
+	// path, one route), while paths without them were answered: the route
+	// waits as one path does, under the key "~"+segment. Its refusals say
+	// nothing of other paths' (refusedPaths leaves them out): one refusal
+	// of BookStack's API took each later export's for the site's limit,
+	// and a scan of six minutes took fourteen.
+	families []string
+	byPath   map[string]int64 // refusals, by path key
 	// global is the path whose refusal last paused every path, and what
 	// that pause replaced (to put back when a probe is answered);
 	// probedAt, when the last probe was sent.
@@ -193,6 +196,16 @@ func inFamily(key, seg string) bool {
 	return seg != "" && slices.Contains(pathSegments(key), seg)
 }
 
+// familyOf is the family key is in, or "" (mu held).
+func (t *throttle) familyOf(key string) string {
+	for _, seg := range t.families {
+		if inFamily(key, seg) {
+			return seg
+		}
+	}
+	return ""
+}
+
 // commonSegment is a segment, past the first, every refused path has: the
 // last such, the most specific. Words only: an id or a slug of digits
 // isn't a route's.
@@ -263,8 +276,8 @@ func (t *throttle) waitPath(ctx context.Context, key string) error {
 	t.mu.Lock()
 	p := t.paths[key]
 	family := false
-	if fp := t.paths[familyKey(t.family)]; fp != nil && inFamily(key, t.family) {
-		p, family = fp, true
+	if seg := t.familyOf(key); seg != "" && t.paths[familyKey(seg)] != nil {
+		p, family = t.paths[familyKey(seg)], true
 	}
 	var d time.Duration
 	gaveUp := false
@@ -302,8 +315,8 @@ func (t *throttle) pausedLong(key string) bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	p := t.paths[key]
-	if fp := t.paths[familyKey(t.family)]; fp != nil && inFamily(key, t.family) {
-		p = fp
+	if seg := t.familyOf(key); seg != "" && t.paths[familyKey(seg)] != nil {
+		p = t.paths[familyKey(seg)]
 	}
 	return p != nil && time.Until(p.until) > maxRouteWait
 }
@@ -372,8 +385,8 @@ type RouteRefusals struct {
 func (t *throttle) routes() []RouteRefusals {
 	by := map[string]int64{}
 	for k, n := range t.byPath {
-		if t.family != "" && inFamily(k, t.family) {
-			k = "paths with /" + t.family + "/" // any method: the route waits as one
+		if seg := t.familyOf(k); seg != "" {
+			k = "paths with /" + seg + "/" // any method: the route waits as one
 		}
 		by[k] += n
 	}
@@ -500,7 +513,10 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 		t.refusedPaths, t.paths = map[string]bool{}, map[string]*pathLimit{}
 		t.runStart, t.slowRuns = map[string]time.Time{}, map[string]int{}
 	}
-	t.refusedPaths[key] = true
+	seg := t.familyOf(key)
+	if seg == "" {
+		t.refusedPaths[key] = true
+	}
 	if t.byPath == nil {
 		t.byPath = map[string]int64{}
 	}
@@ -532,15 +548,22 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 	}
 	// Several paths refusing, all with one segment (each book's export),
 	// while others answer: that route's limit, not the site's.
-	if len(t.refusedPaths) > 1 {
+	if seg != "" || len(t.refusedPaths) > 1 {
 		// Another page answered lately, before the first refusal too: the
 		// first refusal holds every request, and a crawl meets a record's
 		// exports one after another (each a refusal), so no other answer
 		// comes after it. A site's limit refuses other paths as well, and
 		// those share no segment: the site's pause again.
-		if seg := commonSegment(t.refusedPaths); seg != "" && t.lastAnswered != "" && !inFamily(t.lastAnswered, seg) &&
+		known := seg != ""
+		if !known {
+			seg = commonSegment(t.refusedPaths)
+		}
+		if seg != "" && t.lastAnswered != "" && !inFamily(t.lastAnswered, seg) &&
 			now.Sub(t.answeredAt) < recentAnswer {
-			t.family = seg
+			if !known {
+				t.families = append(t.families, seg)
+				clear(t.refusedPaths) // all the route's
+			}
 			fk := familyKey(seg)
 			fp := t.paths[fk]
 			if fp == nil {
@@ -560,6 +583,9 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 		// The site's limit: the pause below holds every path (a path
 		// already given up on stays so).
 		for k, p := range t.paths {
+			if strings.HasPrefix(k, "~") {
+				continue // a route's own limit stands beside the site's
+			}
 			p.until, p.pause, p.othersAnswered = time.Time{}, 0, false
 			if !p.gaveUp && k != key {
 				delete(t.paths, k)
@@ -643,8 +669,8 @@ func (t *throttle) answered(key string) {
 	defer t.mu.Unlock()
 	t.pause = 0 // the backoff doubles only over refusals in a row
 	t.lastAnswered, t.answeredAt = key, time.Now()
-	if t.family != "" && inFamily(key, t.family) {
-		delete(t.paths, familyKey(t.family)) // the route answers again
+	if seg := t.familyOf(key); seg != "" {
+		delete(t.paths, familyKey(seg)) // the route answers again
 	}
 	if start := t.runStart[key]; !start.IsZero() {
 		if time.Since(start) >= slowRecovery {

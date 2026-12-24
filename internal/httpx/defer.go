@@ -39,7 +39,7 @@ func (c *Client) RouteReadyAt(method string, u *url.URL) (at time.Time, ok bool)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	p := t.paths[key]
-	if fp := t.paths[familyKey(t.family)]; fp != nil && inFamily(key, t.family) {
+	if fp := t.paths[familyKey(t.familyOf(key))]; fp != nil {
 		p = fp
 	}
 	if p == nil {
