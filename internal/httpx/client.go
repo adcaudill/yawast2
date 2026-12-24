@@ -772,8 +772,11 @@ func (c *Client) DoWithLimit(req *http.Request, limit int64) (*Exchange, error) 
 }
 
 func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
+	c.restoreFirst(req)
 	start := time.Now()
-	if !c.budget.allowsTerms(req) || !c.budget.allows(req) { // allows reserves an operation's call: last
+	// Putting a record back makes none, and is never held for the budget.
+	restoring := req.Context().Value(restoringKey{}) != nil
+	if !restoring && (!c.budget.allowsTerms(req) || !c.budget.allows(req)) { // allows reserves an operation's call: last
 		c.record(req, nil, ErrCreationBudget, start)
 		return nil, ErrCreationBudget
 	}
@@ -784,7 +787,9 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	if err == nil {
 		ex = c.settle(ex, limit)
 	}
-	c.budget.record(req, ex)
+	if !restoring {
+		c.budget.record(req, ex)
+	}
 	c.record(req, ex, err, start)
 	return ex, err
 }

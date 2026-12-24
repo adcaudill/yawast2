@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 )
 
 // A request that edits a record (a payload in a profile's or settings'
@@ -29,12 +30,116 @@ func WithRestore(ctx context.Context, build func(context.Context) (*http.Request
 	return context.WithValue(ctx, restoreKey{}, build)
 }
 
-func (c *Client) restoreAfter(ctx context.Context, ex *Exchange) {
-	build, ok := ctx.Value(restoreKey{}).(func(context.Context) (*http.Request, error))
-	if !ok || build == nil || ctx.Value(restoringKey{}) != nil {
+// Tests of one input follow each other, each sending the whole form: the
+// next one's value replaces the last one's, so the record need only be put
+// back after them all (DeferRestore). It's put back before then where
+// what's stored could change an answer: before a value that's there already,
+// or the record's own, is sent (a site may answer that nothing changed),
+// and at once after a server error, and when the value moved the record.
+
+type editValueKey struct{}
+
+type editsKey struct{}
+
+type editValue struct {
+	value string
+	own   bool // the record's own value
+}
+
+// WithEditValue returns ctx carrying the value a request to an edit form
+// tests, and whether it's the record's own.
+func WithEditValue(ctx context.Context, value string, own bool) context.Context {
+	return context.WithValue(ctx, editValueKey{}, editValue{value, own})
+}
+
+// edits holds the edit not put back yet, of the tests of one input.
+type edits struct {
+	mu   sync.Mutex
+	last *edit
+}
+
+type edit struct {
+	ctx   context.Context
+	ex    *Exchange
+	value string
+}
+
+func (e *edits) take() *edit {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	last := e.last
+	e.last = nil
+	return last
+}
+
+// restoreGrace bounds putting a record back once the scan is stopped.
+const restoreGrace = 20 * time.Second
+
+// DeferRestore returns ctx for the tests of one input, whose record is put
+// back once, when the function it returns is called: after the last test,
+// however they ended.
+func (c *Client) DeferRestore(ctx context.Context) (context.Context, func()) {
+	e := &edits{}
+	return context.WithValue(ctx, editsKey{}, e), func() {
+		if last := e.take(); last != nil {
+			rctx, cancel := context.WithTimeout(context.WithoutCancel(last.ctx), restoreGrace)
+			defer cancel()
+			c.restore(rctx, last.ex)
+		}
+	}
+}
+
+// restoreFirst puts back the last edit before req, where req isn't another
+// value for the same input.
+func (c *Client) restoreFirst(req *http.Request) {
+	ctx := req.Context()
+	e, _ := ctx.Value(editsKey{}).(*edits)
+	if e == nil || ctx.Value(restoreKey{}) == nil || ctx.Value(restoringKey{}) != nil {
 		return
 	}
-	if st := ex.Response.StatusCode; st >= 400 && st < 500 {
+	v, known := ctx.Value(editValueKey{}).(editValue)
+	e.mu.Lock()
+	last := e.last
+	if last != nil && known && !v.own && v.value != last.value && pointOf(ctx) == pointOf(last.ctx) &&
+		req.Method == last.ex.Request.Method && req.URL.String() == last.ex.Request.URL.String() {
+		last = nil // replaced by this one
+	} else {
+		e.last = nil
+	}
+	e.mu.Unlock()
+	if last != nil {
+		c.restore(last.ctx, last.ex)
+	}
+}
+
+// restoreAfter puts back what a request answered with ex changed, now or,
+// with DeferRestore, after the tests that follow it.
+func (c *Client) restoreAfter(ctx context.Context, ex *Exchange) {
+	if ctx.Value(restoreKey{}) == nil || ctx.Value(restoringKey{}) != nil {
+		return
+	}
+	st := ex.Response.StatusCode
+	if st >= 400 && st < 500 {
+		return
+	}
+	if e, _ := ctx.Value(editsKey{}).(*edits); e != nil {
+		v, known := ctx.Value(editValueKey{}).(editValue)
+		if known && st < 400 && MovedTo(ex) == nil {
+			e.mu.Lock()
+			e.last = &edit{ctx: ctx, ex: ex, value: v.value}
+			e.mu.Unlock()
+			return
+		}
+		e.take()
+	}
+	c.restore(ctx, ex)
+}
+
+// restore puts back what the request answered with ex, sent with ctx,
+// changed.
+func (c *Client) restore(ctx context.Context, ex *Exchange) {
+	build, ok := ctx.Value(restoreKey{}).(func(context.Context) (*http.Request, error))
+	if !ok || build == nil {
 		return
 	}
 	req, err := build(context.WithValue(ctx, restoringKey{}, true))

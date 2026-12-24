@@ -82,6 +82,11 @@ func eachPass(ctx context.Context, env *engine.Env, pts []inject.Point, begin fu
 	run := func(p inject.Point) bool {
 		tries[p.Key()]++
 		pctx, n := httpx.WithThrottledCount(ctx)
+		if env.HTTP != nil { // an edit form's record is put back after the point's tests
+			var putBack func()
+			pctx, putBack = env.HTTP.DeferRestore(pctx)
+			defer putBack()
+		}
 		if !yield(pctx, p) {
 			return false
 		}
