@@ -138,6 +138,16 @@ the scan as a whole. What keeps it busy:
   that waits for something else isn't waited for. The turns are the same in
   each scan: checks with `Meta.Writes` first, since payloads left in a
   record they read and put back would mislead them, then the others by ID.
+- **Where stored values show is found once.** `storing.MapOf` plants a
+  plain marker through each input that can store something, looks for them
+  as each of the scan's accounts and in the pages its scripts draw, and
+  puts edited records back. The first check that asks has it made; the
+  others share it (`Places`, `PagesFor`), and send only their own values.
+  It writes, so call it only from a check that does; `KnownMap` never
+  makes it. The other accounts are signed in and crawled once too
+  (`storing.Viewers`). A check that leaves values behind adds a
+  `storing.Watch`, and `inject.stored-later` shows it every page once more
+  at the end of the scan.
 - **The site changes meanwhile.** A check running beside others can't take
   a page's change for its own doing: compare with a page fetched now
   (`oracle.sameNow` in `checks/auth`), or repeat in random order.

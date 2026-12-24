@@ -12,7 +12,7 @@ description: "Input the application stores (a comment, a profile field, a messag
 
 ## What it means
 
-Input the application stores (a comment, a profile field, a message) is shown later on a page without encoding suitable for where it lands, so markup or script an attacker submits once runs in the browser of every visitor who opens that page, with no link to follow: their sessions, their actions in the application, and what the page shows them are the attacker's. The evidence names the page it's shown on (shown_at), who sees it (seen_by: anyone, when the page shows it without the scan's session), the context, and what each special character becomes there. yawast confirmed it with markup that does nothing (an element or attribute of its own, a script string joined to another); test content it submitted stays on the site, listed in the check's notes.
+Input the application stores (a comment, a profile field, a message) is shown later on a page without encoding suitable for where it lands, so markup or script an attacker submits once runs in the browser of every visitor who opens that page, with no link to follow: their sessions, their actions in the application, and what the page shows them are the attacker's. The evidence names the page it's shown on (shown_at), who sees it (seen_by: anyone, when the page shows it without the scan's session; or another account, where only it is shown the value, such as an administrator reading what a customer sent), whether the page's own script draws it (drawn_by), the context, and what each special character becomes there. yawast confirmed it with markup that does nothing (an element or attribute of its own, a script string joined to another); test content it submitted stays on the site, listed in the check's notes.
 
 ## How to fix it
 
@@ -20,7 +20,9 @@ Encode stored data for the context it's written into, every time it's written (H
 
 ## How yawast finds it
 
-The [`inject.xss.stored`](/checks/#inject.xss.stored) check (Stored cross-site scripting): Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is. It runs at the intrusive level.
+The [`inject.xss.stored`](/checks/#inject.xss.stored) check (Stored cross-site scripting): Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again, as each of the scan's accounts and as the browser draws them, to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is. It runs at the intrusive level.
+
+The [`inject.stored-later`](/checks/#inject.stored-later) check (Stored values shown later): Fetches the site's pages once more at the end of the scan, as each of the scan's accounts, for stored cross-site scripting and second-order SQL injection that show only some time after the value was stored. It runs at the intrusive level.
 
 ## References
 
@@ -30,6 +32,7 @@ The [`inject.xss.stored`](/checks/#inject.xss.stored) check (Stored cross-site s
 ## Related findings
 
 - [CSV (Formula) Injection](/rules/inject.csv/) (`inject.csv`)
+- [SQL Injection (Second-Order)](/rules/inject.sqli.second-order/) (`inject.sqli.second-order`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

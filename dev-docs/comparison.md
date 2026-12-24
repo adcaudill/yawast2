@@ -183,7 +183,7 @@ the target's name.
 | Class | yawast | ZAP | Burp | Nuclei | Wapiti | Nikto | Next |
 |---|---|---|---|---|---|---|---|
 | Reflected XSS | ✅ 8 contexts, confirmed by parsing; PATH_INFO after PHP and CGI scripts (`PHP_SELF`); a character-survival probe picks the payloads that can work (encoded quotes in handlers, backslash past escaped quotes), validated on PHP, Jinja2, and EJS escaping (`test/labs/escaping`) | ✅ | ✅ | ✅ | ✅ | 🟡 known paths | – |
-| Stored XSS | ✅ intrusive: a character probe in every field of every form, query, and JSON body (sized to fit, retried shorter), found again on the crawled pages, the pages submissions lead to, and links new since the crawl; previews confirmed, per-item pages followed; proved by the seed itself where it can be, else by inert payloads that leave the page working (never `</script>`); who sees it (anyone, or signed-in users); validated on WackoPicko (including the multi-step comment every scanner missed in "Why Johnny Can't Pentest"), DVWA at three levels, Gogs 0.12.8 (CVE-2022-31038), and MantisBT 2.15.0 (CVE-2018-14504) (`test/labs/stored-xss`); where a value shows as text, a Markdown and a BBCode link to a `javascript:` URL | ✅ | ✅ | ❌ | ✅ | ❌ | – |
+| Stored XSS | ✅ intrusive: a character probe in every field of every form, query, and JSON body (sized to fit, retried shorter), found again on the crawled pages, the pages submissions lead to, and links new since the crawl, as each account the scan has (a customer's message only an administrator is shown), on pages a script draws, and once more at the end of the scan (after approval, or a job); previews confirmed, per-item pages followed; proved by the seed itself where it can be, else by inert payloads that leave the page working (never `</script>`); who sees it (anyone, or signed-in users); validated on WackoPicko (including the multi-step comment every scanner missed in "Why Johnny Can't Pentest"), DVWA at three levels, Gogs 0.12.8 (CVE-2022-31038), and MantisBT 2.15.0 (CVE-2018-14504) (`test/labs/stored-xss`); where a value shows as text, a Markdown and a BBCode link to a `javascript:` URL | ✅ | ✅ | ❌ | ✅ | ❌ | – |
 | DOM XSS | ✅ static taint and browser | ✅ browser | ✅ static and dynamic | ✅ headless | ❌ | ❌ | – |
 | DOM open redirect | ✅ | 🟡 PTK add-on | ✅ | ❌ | ❌ | ❌ | – |
 | Other DOM sinks (cookie, storage, postMessage, WebSocket URL, document.domain) | ✅ static leads, confirmed in the browser (opt-in); unchecked web messages as a source | 🟡 PTK add-on | ✅ 16 families | 🟡 wildcard postMessage | ❌ | ❌ | – |
@@ -523,7 +523,8 @@ testssl.sh, SSLyze, sslscan, nmap, Nuclei, SSL Labs, Nessus, and Hardenize.
 - **Second-order SQL injection**: found at the page that uses the stored
   value, named by a marker the database's error quotes, or confirmed by
   switching an edit form between quotes and doubled quotes (no error
-  message needed), with the record put back.
+  message needed), with the record put back; on pages only another of the
+  scan's accounts is shown, too.
 - **Accounts, end to end**: with an inbox and accounts it registers,
   yawast takes an account through activation, reset (two-factor on too),
   password and email changes, its session list, deletion, and an

@@ -38,6 +38,7 @@ type Submission struct {
 	Action *url.URL
 	Page   *url.URL // the form's page
 	Points []inject.Point
+	key    string // names it across checks (Submissions)
 	// pageActions are the actions of the forms on the form's page.
 	pageActions map[string]bool
 }
@@ -126,6 +127,7 @@ func Submissions(env *engine.Env, extra []inject.Point) []*Submission {
 		s := byKey[key]
 		if s == nil {
 			s = &sub
+			s.key = key
 			byKey[key] = s
 			order = append(order, key)
 		}
@@ -138,6 +140,41 @@ func Submissions(env *engine.Env, extra []inject.Point) []*Submission {
 	rank := map[string]int{"form": 0, "json": 1, "query": 2}
 	sort.SliceStable(out, func(i, j int) bool { return rank[out[i].Kind] < rank[out[j].Kind] })
 	return out
+}
+
+// Editing reports whether a submission edits one record, which can be set
+// again and put back: a form with a field already filled in (a profile, a
+// setting), or an API request that replaces (PUT, PATCH). A form whose
+// fields are empty creates a record each time (a comment), as does one
+// whose path says it creates (.../new, /create, /add), defaults or not.
+func Editing(sub *Submission, fields map[string]htmlx.Field) bool {
+	switch sub.Kind {
+	case "json":
+		return sub.Method == http.MethodPut || sub.Method == http.MethodPatch
+	case "form":
+		// A form whose path says it creates (/repo/create, /labels/new)
+		// creates, whatever defaults it shows.
+		segs := strings.Split(strings.TrimSuffix(strings.ToLower(sub.Action.Path), "/"), "/")
+		if last := segs[len(segs)-1]; last == "new" || last == "create" || last == "add" {
+			return false
+		}
+		for _, f := range fields {
+			switch f.Type {
+			case "hidden", "submit", "button", "image", "checkbox", "radio", "file", "password", "select", "select-one", "select-multiple":
+				continue
+			}
+			if f.Value != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// PageOrJSON accepts pages and JSON responses: an API a page's script
+// calls may be where a stored value comes back.
+func PageOrJSON(ex *httpx.Exchange) bool {
+	return IsHTML(ex) || strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "json")
 }
 
 // staticAsset is a path of a file a page loads, not a page that stores.

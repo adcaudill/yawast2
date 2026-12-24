@@ -3,15 +3,12 @@ package sqli
 import (
 	"context"
 	"encoding/json"
-	"net/http"
-	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
-	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/storing"
@@ -28,6 +25,7 @@ const (
 	maxSecondOrderSubs   = 40
 	maxSecondOrderPages  = 150
 	maxSecondOrderNew    = 50
+	maxSecondOrderViewer = 50 // as each other account
 	maxSecondOrderToggle = 12
 )
 
@@ -111,20 +109,35 @@ type soRun struct {
 }
 
 func (SecondOrder) Run(ctx context.Context, env *engine.Env) error {
-	subs := storing.Submissions(env, storing.ButtonFormPoints(ctx, env))
+	// Where each field is shown, and to which accounts (shared): those
+	// pages first, then the others, as a value may be used in SQL by a page
+	// that never shows it.
+	shown := storing.MapOf(ctx, env)
+	subs := shown.Submissions(env)
 	if len(subs) == 0 {
 		return nil
 	}
 	r := &soRun{env: env, store: storing.New(env)}
-	var pages []*url.URL
+	places := shown.PlacesOf(subs...)
+	pages := storing.PagesFor(places, nil)
 	for _, s := range subs {
 		pages = append(pages, s.Page)
 	}
+	viewers := storing.Viewers(ctx, env)
+	// revisit fetches the pages as the scan's session, then as each other
+	// account.
+	revisit := func(followUps []*httpx.Exchange, opts storing.RevisitOptions, visit func(storing.Visit)) {
+		opts.MaxKnown, opts.Accept, opts.Pages = maxSecondOrderPages, storing.PageOrJSON, pages
+		storing.Revisit(ctx, env, followUps, opts, visit)
+		for _, v := range viewers {
+			opts.Viewer, opts.MaxKnown, opts.Pages = v, maxSecondOrderViewer, storing.PagesFor(places, v)
+			storing.Revisit(ctx, env, nil, opts, visit)
+		}
+	}
 
 	// 1. The pages, before anything is stored.
-	base := map[string]*httpx.Exchange{}
-	storing.Revisit(ctx, env, nil, storing.RevisitOptions{MaxKnown: maxSecondOrderPages, Accept: pageOrJSON, Pages: pages},
-		func(v storing.Visit) { base[v.URL] = v.Ex })
+	base := map[storing.View]*httpx.Exchange{}
+	revisit(nil, storing.RevisitOptions{}, func(v storing.Visit) { base[v.View()] = v.Ex })
 
 	// 2. Seed.
 	var followUps []*httpx.Exchange
@@ -154,15 +167,14 @@ func (SecondOrder) Run(ctx context.Context, env *engine.Env) error {
 	defer r.restore(ctx)
 
 	// 3. The pages again: errors with a seed's marker by them.
-	seeded := map[string]*httpx.Exchange{}
-	var order []string
-	storing.Revisit(ctx, env, followUps, storing.RevisitOptions{MaxKnown: maxSecondOrderPages, MaxNew: maxSecondOrderNew,
-		Accept: pageOrJSON, Skip: markers, Pages: pages}, func(v storing.Visit) {
-		seeded[v.URL] = v.Ex
-		order = append(order, v.URL)
+	seeded := map[storing.View]*httpx.Exchange{}
+	var order []storing.View
+	revisit(followUps, storing.RevisitOptions{MaxNew: maxSecondOrderNew, Skip: markers}, func(v storing.Visit) {
+		seeded[v.View()] = v.Ex
+		order = append(order, v.View())
 	})
 	reported := map[*soSeed]bool{}
-	unexplained := map[string]bool{}
+	unexplained := map[storing.View]bool{}
 	for _, u := range order {
 		ex := seeded[u]
 		if !newError(ex, base[u]) {
@@ -194,7 +206,7 @@ func (SecondOrder) Run(ctx context.Context, env *engine.Env) error {
 	if len(unexplained) > 0 {
 		var us []string
 		for u := range unexplained {
-			us = append(us, u)
+			us = append(us, u.String())
 		}
 		sort.Strings(us)
 		env.Note("pages that started failing (a database error or a server error) after text with quotes was stored, " +
@@ -205,10 +217,33 @@ func (SecondOrder) Run(ctx context.Context, env *engine.Env) error {
 	// At --level dangerous, with --oob: expressions that look a host up,
 	// stored and left (storedOOB).
 	if env.Allows(engine.Dangerous) && env.Settings.OOB != nil && ctx.Err() == nil {
-		r.storedOOB(ctx, order)
+		var us []string
+		for _, v := range order {
+			if v.Viewer == nil {
+				us = append(us, v.URL)
+			}
+		}
+		r.storedOOB(ctx, us)
 	}
+	r.watch(markers, reported, base)
 	r.store.Notes("second-order SQL injection testing stored text with quotes", "yw")
 	return nil
+}
+
+// watch has the markers looked for at the end of the scan: a stored value
+// may be used only later (a job, a report). An error quoting one names its
+// field. The records edited were put back, so these are the others'.
+func (r *soRun) watch(markers []string, reported map[*soSeed]bool, base map[storing.View]*httpx.Exchange) {
+	engine.Append(r.env.KB, storing.Watches, storing.Watch{Marks: markers, Seen: func(_ context.Context, env *engine.Env, v storing.Visit) {
+		if !newError(v.Ex, base[v.View()]) {
+			return
+		}
+		if sd, hit := r.named(v.Ex); sd != nil && !reported[sd] {
+			reported[sd] = true
+			env.Emit(r.finding(sd, "error-based", finding.ConfidenceCertain, v.Ex, nil, hit,
+				"a database error at this page, at the end of the scan, quotes the marker stored through the field"))
+		}
+	}})
 }
 
 // seed submits sub once with a seed in each field that takes text.
@@ -217,7 +252,7 @@ func (r *soRun) seed(ctx context.Context, sub *storing.Submission) (*soSub, []*h
 	if !ok {
 		return nil, nil
 	}
-	ss := &soSub{sub: sub, edit: editing(sub, fields)}
+	ss := &soSub{sub: sub, edit: storing.Editing(sub, fields)}
 	values := map[string]string{}
 	for _, p := range sub.Points {
 		f, known := fields[p.Name]
@@ -300,35 +335,6 @@ func newSeed(kind string, maxLen int) *soSeed {
 	return nil
 }
 
-// editing reports whether a submission edits one record, which can be set
-// again and put back: a form with a field already filled in (a profile, a
-// setting), or an API request that replaces (PUT, PATCH). A form whose
-// fields are empty creates a record each time (a comment), as does one
-// whose path says it creates (.../new, /create, /add), defaults or not.
-func editing(sub *storing.Submission, fields map[string]htmlx.Field) bool {
-	switch sub.Kind {
-	case "json":
-		return sub.Method == http.MethodPut || sub.Method == http.MethodPatch
-	case "form":
-		// A form whose path says it creates (/repo/create, /labels/new)
-		// creates, whatever defaults it shows.
-		segs := strings.Split(strings.TrimSuffix(strings.ToLower(sub.Action.Path), "/"), "/")
-		if last := segs[len(segs)-1]; last == "new" || last == "create" || last == "add" {
-			return false
-		}
-		for _, f := range fields {
-			switch f.Type {
-			case "hidden", "submit", "button", "image", "checkbox", "radio", "file", "password", "select", "select-one", "select-multiple":
-				continue
-			}
-			if f.Value != "" {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 // set submits an edit form with each of its seeds' fields holding what
 // pick returns, and reports whether it was accepted.
 func (r *soRun) set(ctx context.Context, ss *soSub, pick func(*soSeed) string) bool {
@@ -370,18 +376,18 @@ func (r *soRun) restore(ctx context.Context) {
 // toggleAll switches every edit form to the doubled quotes, finds the pages
 // that differ from how they were with the seeds, then switches each form
 // on its own, twice, to see which changes them.
-func (r *soRun) toggleAll(ctx context.Context, edits []*soSub, order []string, seeded, base map[string]*httpx.Exchange,
-	reported map[*soSeed]bool, unexplained map[string]bool) {
+func (r *soRun) toggleAll(ctx context.Context, edits []*soSub, order []storing.View, seeded, base map[storing.View]*httpx.Exchange,
+	reported map[*soSeed]bool, unexplained map[storing.View]bool) {
 	for _, ss := range edits {
 		r.set(ctx, ss, func(sd *soSeed) string { return sd.balanced })
 	}
-	var candidates []string
+	var candidates []storing.View
 	for _, u := range order {
 		if ctx.Err() != nil {
 			return
 		}
-		bal, err := r.env.HTTP.Get(ctx, u)
-		if err != nil || !pageOrJSON(bal) {
+		bal, err := u.Fetch(ctx, r.env)
+		if err != nil || !storing.PageOrJSON(bal) {
 			continue
 		}
 		if r.differs(seeded[u], bal, base[u]) {
@@ -402,19 +408,19 @@ func (r *soRun) toggleAll(ctx context.Context, edits []*soSub, order []string, s
 // toggle switches one edit form between its seeds and the doubled quotes,
 // twice, the others holding doubled quotes, and reports the pages that
 // follow: narrowed to the field, where the form has several.
-func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, reported map[*soSeed]bool, unexplained map[string]bool) {
+func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []storing.View, reported map[*soSeed]bool, unexplained map[storing.View]bool) {
 	seedOf := func(sd *soSeed) string { return sd.value }
 	balOf := func(sd *soSeed) string { return sd.balanced }
-	fetch := func(us []string) map[string]*httpx.Exchange {
-		out := map[string]*httpx.Exchange{}
+	fetch := func(us []storing.View) map[storing.View]*httpx.Exchange {
+		out := map[storing.View]*httpx.Exchange{}
 		for _, u := range us {
-			if ex, err := r.env.HTTP.Get(ctx, u); err == nil && pageOrJSON(ex) {
+			if ex, err := u.Fetch(ctx, r.env); err == nil && storing.PageOrJSON(ex) {
 				out[u] = ex
 			}
 		}
 		return out
 	}
-	var s1, b1, s2, b2 map[string]*httpx.Exchange
+	var s1, b1, s2, b2 map[storing.View]*httpx.Exchange
 	if !r.set(ctx, ss, seedOf) {
 		return
 	}
@@ -428,7 +434,7 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 	// A third round, for a page that differs without a database error: a
 	// page whose own text changes now and then (a relative time crossing
 	// a minute, a list another check added to) can line up with two.
-	var s3, b3 map[string]*httpx.Exchange
+	var s3, b3 map[storing.View]*httpx.Exchange
 	third := func() {
 		if s3 != nil {
 			return
@@ -438,7 +444,7 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 		r.set(ctx, ss, balOf)
 		b3 = fetch(candidates)
 	}
-	var follows []string
+	var follows []storing.View
 	for _, u := range candidates {
 		if s1[u] == nil || b1[u] == nil || s2[u] == nil || b2[u] == nil {
 			continue
@@ -499,7 +505,11 @@ func (r *soRun) toggle(ctx context.Context, ss *soSub, candidates []string, repo
 		}
 		f := r.finding(sd, technique, conf, s1[u], b1[u], hit, why)
 		if len(follows) > 1 {
-			f.Evidence.Data["also_used_at"] = strings.Join(follows[1:min(len(follows), 6)], ", ")
+			var also []string
+			for _, v := range follows[1:min(len(follows), 6)] {
+				also = append(also, v.String())
+			}
+			f.Evidence.Data["also_used_at"] = strings.Join(also, ", ")
 		}
 		r.env.Emit(f)
 	}
@@ -702,12 +712,6 @@ func (r *soRun) firstOf(sd *soSeed) *httpx.Exchange {
 		}
 	}
 	return nil
-}
-
-// pageOrJSON accepts pages and JSON responses (an API a page's script
-// calls may be where a stored value is used).
-func pageOrJSON(ex *httpx.Exchange) bool {
-	return storing.IsHTML(ex) || strings.Contains(strings.ToLower(ex.Response.Header.Get("Content-Type")), "json")
 }
 
 // volatileLine is a line that changes by itself: a relative time ("30

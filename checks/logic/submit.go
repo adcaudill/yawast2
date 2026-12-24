@@ -2,7 +2,6 @@ package logic
 
 import (
 	"context"
-	"net/url"
 	"regexp"
 	"slices"
 	"sort"
@@ -161,7 +160,8 @@ func (r *run) create(ctx context.Context, sub *storing.Submission, limits []limi
 	if mark != "" && !find() {
 		// The record isn't where the site led to: the pages that may list it.
 		look, stop := context.WithCancel(ctx)
-		storing.Revisit(look, r.env, nil, storing.RevisitOptions{MaxKnown: 10, MaxNew: 4, Pages: []*url.URL{sub.Page}}, func(v storing.Visit) {
+		pages := append(storing.PagesFor(storing.KnownMap(r.env).PlacesOf(sub), nil), sub.Page)
+		storing.Revisit(look, r.env, nil, storing.RevisitOptions{MaxKnown: 10, MaxNew: 4, Pages: pages}, func(v storing.Visit) {
 			if p := read(v.Ex); p != nil && v.Ex.Response.StatusCode < 400 && p.has(mark) {
 				control.pages = append(control.pages, p)
 				stop()

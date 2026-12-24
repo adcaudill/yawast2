@@ -22,11 +22,17 @@ Use parameterized queries for every query, including those built from values the
 
 The [`inject.sqli.second-order`](/checks/#inject.sqli.second-order) check (Second-order SQL injection): Stores text with quotes and a marker through each input that stores, then fetches the site's pages again for database errors naming the marker; forms that edit a record are switched between the quotes and the quotes doubled to confirm, and put back. It runs at the intrusive level.
 
+The [`inject.stored-later`](/checks/#inject.stored-later) check (Stored values shown later): Fetches the site's pages once more at the end of the scan, as each of the scan's accounts, for stored cross-site scripting and second-order SQL injection that show only some time after the value was stored. It runs at the intrusive level.
+
 ## References
 
 - [OWASP - SQL Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html)
 - [PortSwigger - SQL injection (second order)](https://portswigger.net/kb/issues/00100210_sql-injection-second-order)
 - [CWE-89](https://cwe.mitre.org/data/definitions/89.html)
+
+## Related findings
+
+- [Stored Cross-Site Scripting](/rules/inject.xss.stored/) (`inject.xss.stored`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}
