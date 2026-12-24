@@ -432,7 +432,7 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 		var lastSubmit *httpx.Exchange
 		shown := ""
 		sk := pl.sk
-		s := sender{stored: true, do: func(payload string) (*httpx.Exchange, error) {
+		s := sender{stored: true, formatted: filtered[sk.String()], do: func(payload string) (*httpx.Exchange, error) {
 			var ex *httpx.Exchange
 			if sd.sub.Kind == "json" {
 				var err error

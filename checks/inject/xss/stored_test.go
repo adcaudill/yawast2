@@ -214,7 +214,13 @@ func (a *storedApp) handler() http.Handler {
 			for _, d := range drop {
 				text = regexp.MustCompile(d).ReplaceAllString(text, "")
 			}
-			page(w, `<form method="post"><textarea name="article"></textarea><button>Save</button></form>`+text)
+			// The last one's start, as the page's description, escaped.
+			last := ""
+			if l := a.list(kind); len(l) > 0 {
+				last = l[len(l)-1]
+			}
+			page(w, `<meta name="description" content="`+html.EscapeString(last[:min(len(last), 14)])+`">`+
+				`<form method="post"><textarea name="article"></textarea><button>Save</button></form>`+text)
 		}
 	}
 	scripts := `(?is)<script\b.*?</script>`

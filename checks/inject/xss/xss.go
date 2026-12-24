@@ -299,6 +299,9 @@ func attrQuote(raw, key string) string {
 type sender struct {
 	do     func(payload string) (*httpx.Exchange, error)
 	stored bool
+	// formatted says the page keeps harmless elements of the value's by
+	// design (runsScript): one of ours on it proves nothing.
+	formatted bool
 }
 
 // confirm sends the payloads for r's context that its filtering lets
@@ -310,7 +313,7 @@ func confirm(p inject.Point, r reflection, skipped *atomic.Int64, s sender) *fin
 	var attempts []attempt
 	element := func(payload, needs string) attempt {
 		return attempt{payload: payload, verify: func(ex *httpx.Exchange) (string, bool) { return hasElement(ex.Body, tag) },
-			conf: finding.ConfidenceCertain, needs: needs}
+			conf: finding.ConfidenceCertain, needs: needs, element: true}
 	}
 
 	switch r.kind {
@@ -359,6 +362,9 @@ func confirm(p inject.Point, r reflection, skipped *atomic.Int64, s sender) *fin
 	}
 
 	for _, a := range attempts {
+		if s.formatted && a.element {
+			continue // it may be the page's text that has it, not this place
+		}
 		if r.surv != nil && !r.surv.Allows(a.needs, a.okOrRaw()...) {
 			skipped.Add(1)
 			continue
@@ -411,6 +417,7 @@ type attempt struct {
 	needs     string
 	ok        []inject.Treatment
 	technique string
+	element   bool // proved by an element of ours, anywhere on the page
 }
 
 func (a attempt) okOrRaw() []inject.Treatment {
