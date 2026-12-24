@@ -47,6 +47,8 @@ type signupApp struct {
 	// stays: it stays for seconds, takes no second try, and the hint is
 	// marked as an error, so the scan types another password meanwhile.
 	stays bool
+	// typedAway: it stays until the scan types in it again, then goes.
+	typedAway bool
 }
 
 type appUser struct {
@@ -92,12 +94,13 @@ func newSignupApp(t *testing.T, box *imapmemserver.User, captcha bool) (*httptes
 	mux.HandleFunc("GET /signup", func(w http.ResponseWriter, _ *http.Request) {
 		if a.slow {
 			class := ""
-			if a.stays {
+			if a.stays || a.typedAway {
 				class = "error"
 			}
-			page(w, `<p class="`+class+`">Your password must be at least 8 characters long.</p>`+signupForm+fmt.Sprintf(`<script>const stays = %v;`, a.stays)+` const f = document.forms[0]; let sent = false;
+			page(w, `<p class="`+class+`">Your password must be at least 8 characters long.</p>`+signupForm+fmt.Sprintf(`<script>const stays = %v, typedAway = %v;`, a.stays, a.typedAway)+` const f = document.forms[0]; let sent = false;
 				f.onsubmit = async e => { e.preventDefault(); if (sent && stays) return; sent = true;
 				  const h = await (await fetch('/signup', {method: 'POST', body: new URLSearchParams(new FormData(f))})).text();
+				  if (typedAway) { f.addEventListener('input', () => { document.body.innerHTML = h }); return }
 				  setTimeout(() => { document.body.innerHTML = h }, 3500) }</script>`)
 			return
 		}
@@ -275,12 +278,12 @@ func TestRegisterSlowForm(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
-	for _, stays := range []bool{false, true} {
-		t.Run(fmt.Sprintf("stays=%v", stays), func(t *testing.T) {
+	for _, form := range []string{"goes", "stays", "goes when typed in"} {
+		t.Run(form, func(t *testing.T) {
 			t.Parallel()
 			box, port := mailLab(t)
 			srv, app := newSignupApp(t, box, false)
-			app.slow, app.stays = true, stays
+			app.slow, app.stays, app.typedAway = true, form == "stays", form == "goes when typed in"
 			accounts, rep := registerScan(t, srv.URL+"/", port, 1)
 			if len(accounts.Accounts) != 1 || app.signups != 1 {
 				t.Fatalf("accounts %d, sign-ups %d\nnotes: %s", len(accounts.Accounts), app.signups, notes(rep))

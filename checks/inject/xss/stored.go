@@ -496,26 +496,71 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 // javascript: link, a data block in a script element, and a frame with a
 // document of its own, all of which do nothing. Any kept proves f, which
 // then shows it. With the text around them shown, and none of them kept,
-// it reports false, and notes the field. Where the submission wasn't
-// accepted, or isn't shown whole, f stands as it was.
+// each is sent alone: a filter that takes out all from a "<" to the end of
+// a "script" (DVWA's) takes the others with it. With none kept then
+// either, it reports false, and notes the field. Where the submission
+// wasn't accepted, or isn't shown whole, f stands as it was.
 func (st *storedRun) runsScript(ctx context.Context, sd *seed, sk sink, f *finding.Finding) (*finding.Finding, *httpx.Exchange, bool) {
+	proven, sub, whole := st.scriptKept(ctx, sd, sk, f, allScriptParts)
+	if proven != nil {
+		return proven, sub, true
+	}
+	if !whole {
+		return f, nil, true
+	}
+	for _, part := range allScriptParts {
+		if proven, sub, _ := st.scriptKept(ctx, sd, sk, f, []scriptPart{part}); proven != nil {
+			return proven, sub, true
+		}
+	}
+	st.env.Note(fmt.Sprintf("%s in %s is shown as HTML at %s, with event handlers, javascript: links, scripts, and frames taken out: "+
+		"a filter for formatted text, not reported as stored XSS; check that the filter is up to date", sd.point.Name, sd.sub, sk.URL))
+	return nil, nil, false
+}
+
+// scriptPart is a kind of markup that runs script.
+type scriptPart int
+
+const (
+	partHandler scriptPart = iota
+	partLink
+	partScript
+	partFrame
+)
+
+var allScriptParts = []scriptPart{partHandler, partLink, partScript, partFrame}
+
+// scriptKept submits parts and returns f proven by the first one kept, with
+// the submission. whole says the text around them was shown.
+func (st *storedRun) scriptKept(ctx context.Context, sd *seed, sk sink, f *finding.Finding, parts []scriptPart) (proven *finding.Finding, sub *httpx.Exchange, whole bool) {
 	start, end := "yw"+inject.Letters(8), "yw"+inject.Letters(8)
 	tag, mark := "yw"+inject.Letters(8), "yw"+inject.Letters(8)
-	payload := start + "<" + tag + ` onclick="0">x</` + tag + `><a href="javascript:` + mark + `">x</a>` +
-		`<script type="text/plain">` + mark + `</script><iframe srcdoc="` + mark + `"></iframe>` + end
-	var sub *httpx.Exchange
+	payload := start
+	for _, part := range parts {
+		switch part {
+		case partHandler:
+			payload += "<" + tag + ` onclick="0">x</` + tag + ">"
+		case partLink:
+			payload += `<a href="javascript:` + mark + `">x</a>`
+		case partScript:
+			payload += `<script type="text/plain">` + mark + `</script>`
+		case partFrame:
+			payload += `<iframe srcdoc="` + mark + `"></iframe>`
+		}
+	}
+	payload += end
 	if sd.sub.Kind == "json" {
 		ex, err := st.store.SendJSON(ctx, sd.point, payload)
 		if err != nil {
-			return f, nil, true
+			return nil, nil, false
 		}
 		sub = ex
 	} else if sub, _ = st.store.Submit(ctx, sd.sub, map[string]string{sd.point.Name: payload}); sub == nil {
-		return f, nil, true
+		return nil, nil, false
 	}
 	page, err := st.shownAt(ctx, sk, payload)
 	if err != nil || page == nil {
-		return f, nil, true
+		return nil, nil, false
 	}
 	kept, what := "", ""
 	is := func(v string) bool { return strings.Contains(v, mark) }
@@ -529,12 +574,7 @@ func (st *storedRun) runsScript(ctx context.Context, sd *seed, sk sink, f *findi
 		kept, what = el.raw, "a frame with a document of its own"
 	}
 	if kept == "" {
-		if !bytes.Contains(page.Body, []byte(start)) || !bytes.Contains(page.Body, []byte(end)) {
-			return f, nil, true
-		}
-		st.env.Note(fmt.Sprintf("%s in %s is shown as HTML at %s, with event handlers, javascript: links, scripts, and frames taken out: "+
-			"a filter for formatted text, not reported as stored XSS; check that the filter is up to date", sd.point.Name, sd.sub, sk.URL))
-		return nil, nil, false
+		return nil, nil, bytes.Contains(page.Body, []byte(start)) && bytes.Contains(page.Body, []byte(end))
 	}
 	ev := page.Evidence()
 	ev.Payload, ev.Highlight, ev.Data = payload, kept, f.Evidence.Data

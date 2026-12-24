@@ -50,7 +50,7 @@ func (a *storedApp) handler() http.Handler {
 		page(w, `<a href="/guestbook">g</a><a href="/comments">c</a><a href="/profile">p</a><a href="/members">m</a>`+
 			`<a href="/pictures">pic</a><a href="/filters">f</a><a href="/suggest">s</a><a href="/safe">safe</a><a href="/login">l</a>`+
 			`<a href="/wiki">w</a><a href="/notes">n</a><a href="/contacts">ct</a><a href="/tasks">t</a>`+
-			`<a href="/articles">a</a><a href="/drafts">d</a>`)
+			`<a href="/articles">a</a><a href="/drafts">d</a><a href="/reviews">Reviews</a>`)
 	})
 	// Shown raw on the same page.
 	mux.HandleFunc("/guestbook", func(w http.ResponseWriter, r *http.Request) {
@@ -210,10 +210,14 @@ func (a *storedApp) handler() http.Handler {
 			if r.Method == http.MethodPost {
 				a.add(kind, r.FormValue("article"))
 			}
-			text := strings.Join(a.list(kind), "<hr>")
-			for _, d := range drop {
-				text = regexp.MustCompile(d).ReplaceAllString(text, "")
+			var texts []string
+			for _, text := range a.list(kind) {
+				for _, d := range drop {
+					text = regexp.MustCompile(d).ReplaceAllString(text, "")
+				}
+				texts = append(texts, text)
 			}
+			text := strings.Join(texts, "<hr>")
 			// The last one's start, as the page's description, escaped.
 			last := ""
 			if l := a.list(kind); len(l) > 0 {
@@ -226,6 +230,8 @@ func (a *storedApp) handler() http.Handler {
 	scripts := `(?is)<script\b.*?</script>`
 	mux.HandleFunc("/articles", rich("articles", scripts, `(?i)\son\w+="[^"]*"`, `(?i)<a href="javascript:[^>]*>`, `(?is)<iframe[^>]*>`))
 	mux.HandleFunc("/drafts", rich("drafts", scripts))
+	// A script element, and all around it: other markup is kept without one.
+	mux.HandleFunc("/reviews", rich("reviews", `(?is)<.*<script\b.*>`))
 	// A sign-in: never seeded.
 	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
@@ -263,6 +269,7 @@ func TestStored(t *testing.T) {
 		"/filters name":          "/filters/edit attribute  anyone",
 		"/wiki body":             "/wiki markup markdown anyone",
 		"/drafts article":        "/drafts html seed anyone",
+		"/reviews article":       "/reviews html seed anyone",
 	}
 	for k, w := range want {
 		if got[k] != w {

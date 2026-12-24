@@ -315,6 +315,19 @@ func (s *signup) find() (browser.SignupForm, error) {
 	return s.tab.FindSignup()
 }
 
+// gone reports whether the form is no longer shown, once the page is read.
+func (s *signup) gone(ctx context.Context) bool {
+	for range 3 {
+		if form, err := s.find(); err == nil {
+			return !form.Found
+		}
+		if idle.Sleep(ctx, time.Second, "the page after the sign-up") != nil {
+			return false
+		}
+	}
+	return false
+}
+
 // submit fills the form and sends it. It reports whether the site's answer
 // was a success, by its status: the last request that sent something.
 func (s *signup) submit(ctx context.Context) (bool, error) {
@@ -429,6 +442,13 @@ func (s *signup) fill(ctx context.Context) string {
 				// The invitation was taken up by the form before; this was
 				// the sign-in page after it, still being drawn.
 				s.email, s.username, s.password = last.email, last.username, last.password
+				return ""
+			}
+			if step > 0 && s.gone(ctx) {
+				// The page acted on the answer to the last submission while
+				// the form was filled again: that one was taken.
+				s.email, s.username, s.password = last.email, last.username, last.password
+				s.said = s.tab.Text(1500)
 				return ""
 			}
 			return "signing up failed (" + err.Error() + ")"
