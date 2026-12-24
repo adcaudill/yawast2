@@ -37,6 +37,7 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 
 **Better detection**
 
+* Where a record's address is made of its name or title (BookStack's pages, books, and shelves), a test's value there moved the record: it wasn't put back, and every later test of its form was answered 404. Records are now put back at their new address, those edited through forms that upload a file too, and a check's notes list any that couldn't be.
 * Stored XSS is found where another account sees it (a customer's message in an administrator's queue, with a second account given), and where a page's script draws it from an API's answer. Second-order SQL injection is looked for on the other accounts' pages too. Where each input's value shows is found once and shared, instead of each check searching the site by itself.
 * Signed in as an administrator, the account's own pages linked from the site's menu (Gogs: its repositories, issues, and profile) are no longer taken for the administration area, which had left their forms untested.
 The generic checks now find many more real-world flaws on their own, without a product-specific check:

@@ -41,6 +41,27 @@ type Submission struct {
 	key    string // names it across checks (Submissions)
 	// pageActions are the actions of the forms on the form's page.
 	pageActions map[string]bool
+	// moved is where the record the form edits is, when a value submitted
+	// changed its address (a title it's made of): its form is there now.
+	moved     *url.URL
+	formMoved bool // the form was last found there
+}
+
+// at is u with the segment a value submitted changed in the record's
+// address changed too (/posts/old/edit, for a form sent to /posts/old).
+func (s *Submission) at(u *url.URL) *url.URL {
+	from, to, in := strings.Split(s.Action.EscapedPath(), "/"), strings.Split(s.moved.EscapedPath(), "/"), strings.Split(u.EscapedPath(), "/")
+	for i := range from {
+		if from[i] != to[i] && i < len(in) && in[i] == from[i] {
+			in[i] = to[i]
+		}
+	}
+	c := *u
+	c.RawPath = strings.Join(in, "/")
+	if p, err := url.PathUnescape(c.RawPath); err == nil {
+		c.Path = p
+	}
+	return &c
 }
 
 // String names the submission (its method and path).
@@ -388,7 +409,13 @@ func (st *Store) formFields(ctx context.Context, sub *Submission) map[string]htm
 // FreshForm fetches the form's page, returning its fields as now served
 // (with fresh tokens) and the cookies the page set.
 func (st *Store) FreshForm(ctx context.Context, sub *Submission) ([]htmlx.Field, string, bool) {
+	action := sub.Action
+	sub.formMoved = false
 	ex, err := st.Get(ctx, sub.Page.String())
+	if err == nil && ex.Response.StatusCode >= 400 && sub.moved != nil {
+		action, sub.formMoved = sub.moved, true
+		ex, err = st.Get(ctx, sub.at(sub.Page).String())
+	}
 	if err != nil || ex.Response.StatusCode >= 400 {
 		st.Env.Log.Debug("storing: the form's page failed", "page", sub.Page.String(), "err", err)
 		return nil, "", false
@@ -409,7 +436,7 @@ func (st *Store) FreshForm(ctx context.Context, sub *Submission) ([]htmlx.Field,
 		}
 	}
 	for _, f := range forms {
-		if f.Action != nil && f.Action.Path == sub.Action.Path && strings.EqualFold(f.Method, sub.Method) {
+		if f.Action != nil && f.Action.Path == action.Path && strings.EqualFold(f.Method, sub.Method) {
 			return f.Fields, strings.Join(cookies, "; "), true
 		}
 	}
@@ -450,9 +477,13 @@ func (st *Store) submit(ctx context.Context, sub *Submission, values map[string]
 		u.RawQuery = q.Encode()
 		req, err = http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	case "form":
+		page, action := sub.Page, sub.Action
 		fields, cookies, ok := st.FreshForm(ctx, sub)
 		if !ok {
 			return nil, nil
+		}
+		if sub.formMoved {
+			page, action = sub.at(sub.Page), sub.moved
 		}
 		v := fill(fields)
 		// The submit button the point was made with (the safe one, where
@@ -476,11 +507,11 @@ func (st *Store) submit(ctx context.Context, sub *Submission, values map[string]
 		} else {
 			body = []byte(v.Encode())
 		}
-		req, err = http.NewRequestWithContext(ctx, sub.Method, sub.Action.String(), bytes.NewReader(body))
+		req, err = http.NewRequestWithContext(ctx, sub.Method, action.String(), bytes.NewReader(body))
 		if err == nil {
 			req.Header.Set("Content-Type", ctype)
-			req.Header.Set("Origin", sub.Page.Scheme+"://"+sub.Page.Host)
-			req.Header.Set("Referer", sub.Page.String())
+			req.Header.Set("Origin", page.Scheme+"://"+page.Host)
+			req.Header.Set("Referer", page.String())
 			if cookies != "" {
 				req.Header.Set("Cookie", cookies)
 			}
@@ -495,6 +526,9 @@ func (st *Store) submit(ctx context.Context, sub *Submission, values map[string]
 	ex, after = st.do(ctx, req)
 	if ex == nil {
 		return nil, nil
+	}
+	if to := httpx.MovedTo(ex); to != nil && sub.Kind == "form" {
+		sub.moved = to
 	}
 	// A preview's confirmation (WackoPicko's comment preview, "Create"):
 	// submit it, once.

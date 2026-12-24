@@ -145,6 +145,8 @@ type Client struct {
 	tr tracer
 	// budget limits the records an endpoint makes.
 	budget *creations
+	// unrestored are edited records that couldn't be put back.
+	unrestored unrestored
 	// resolved caches host names' addresses for direct connections.
 	resolved sync.Map
 
@@ -598,7 +600,7 @@ func New(opts Options) (*Client, error) {
 	c.tr.traceTo(opts.Trace)
 	if opts.CreationBudget > 0 {
 		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, pending: map[string]int{},
-			seenIDs: map[string]map[string]bool{}, full: map[string]bool{}}
+			seenIDs: map[string]map[string]bool{}, full: map[string]bool{}, edit: map[string]bool{}}
 	}
 	if opts.RequestsPerSecond > 0 {
 		burst := max(1, int(opts.RequestsPerSecond))

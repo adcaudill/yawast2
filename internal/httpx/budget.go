@@ -38,7 +38,19 @@ type creations struct {
 	pending map[string]int // operations' calls in flight (WithOperation)
 	seenIDs map[string]map[string]bool
 	full    map[string]bool
+	edit    map[string]bool // endpoints proven to edit one record (edits)
 	held    int
+}
+
+// edits records that an endpoint edits a record, whose address changes with
+// it: each new address it leads to is the same record's.
+func (b *creations) edits(method, path string) {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.edit[endpointKey(method, path)] = true
 }
 
 // operationKey is the context key of an RPC write operation (WithOperation).
@@ -247,6 +259,9 @@ func (b *creations) record(req *http.Request, ex *Exchange) {
 				// so each counts.
 				b.count(k)
 				return
+			}
+			if b.edit[k] && req.Context().Value(restoreKey{}) != nil {
+				return // renamed, and put back
 			}
 			// A page the endpoint hasn't led to before, by any name (Gitea's
 			// new wiki page, at /wiki/<its title>): a record made. An edit
