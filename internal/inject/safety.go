@@ -438,7 +438,7 @@ func forNames(w string) (string, bool) { what, ok := nameWords[w]; return what, 
 // or an API's for the same (/api/v1/orgs/lab/actions/secrets/name).
 // Elsewhere the words are content: a dictionary's keys, a shared secret.
 var credentialSettings = regexp.MustCompile(`(?i)/(?:settings|account|profile|preferences|security)/(?:[^/]+/)*(keys|deploy[-_]keys|secrets|variables)(?:/|$)` +
-	`|/(actions/(?:secrets|variables)|user/(?:gpg[-_]?|ssh[-_]?)?keys)(?:/|$)`)
+	`|/(actions/(?:secrets|variables)|user/(?:gpg[-_]?|ssh[-_]?)?keys|repos/[^/]+/[^/]+/keys)(?:/|$)`)
 
 // match finds a word or phrase of a list in ws; prefixed also matches
 // words that begin with one of the prefixes.

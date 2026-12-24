@@ -526,6 +526,7 @@ func TestCredentialSettings(t *testing.T) {
 		{"POST", "/owner/repo/settings/actions/variables/new", true},
 		{"PUT", "/api/v1/orgs/lab/actions/secrets/deploy", true},
 		{"POST", "/api/v1/user/keys", true},
+		{"POST", "/api/v1/repos/owner/repo/keys", true},
 		{"GET", "/user/settings/keys", false},
 		{"POST", "/api/v1/actions/run", false},
 		{"POST", "/dictionary/keys", false},
