@@ -129,6 +129,8 @@ type Client struct {
 	// consumed holds pages each view uses up.
 	consumed consumed
 	count    atomic.Int64
+	// conflicts counts requests another one undid (settle).
+	conflicts atomic.Int64
 	// outOfScope counts requests the scope refused.
 	outOfScope atomic.Int64
 	// harmfulCount counts requests Options.Harmful (or AddHarmful's rules)

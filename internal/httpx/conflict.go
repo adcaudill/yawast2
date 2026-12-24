@@ -32,9 +32,15 @@ func conflicted(ex *Exchange) bool {
 		ex.Request.Context().Value(prepaidKey{}) == nil && rolledBack.Match(ex.Body) && !rolledBack.Match(ex.RequestBody)
 }
 
+// Conflicts counts the requests another one undid in the site's database.
+func (c *Client) Conflicts() int64 { return c.conflicts.Load() }
+
 // settle sends a request that lost to another again, after a short pause,
 // and returns the last answer.
 func (c *Client) settle(ex *Exchange, limit int64) *Exchange {
+	if conflicted(ex) {
+		c.conflicts.Add(1)
+	}
 	for try := 1; try <= conflictTries && conflicted(ex); try++ {
 		select {
 		case <-ex.Request.Context().Done():

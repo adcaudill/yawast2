@@ -31,8 +31,9 @@ const (
 // The points that only read come first, while other checks read and
 // compare pages too (BeginReads); the points that write (a form that
 // stores or creates) come once every check has done that, one check's at
-// a time (BeginWrites), so its new records don't show in the pages another
-// is comparing.
+// a time, so its new records don't show in the pages another is comparing;
+// checks write side by side where their writes are known not to meet
+// (WriteAreas, BeginWritesIn).
 //
 // A point whose route is paused for long is put off; one whose requests
 // were answered ErrThrottled (the route paused while it was tested) is
@@ -61,12 +62,59 @@ func EachPoint(ctx context.Context, env *engine.Env) iter.Seq2[context.Context, 
 		if !eachPass(ctx, env, reads, env.BeginReads, yield, &untested) {
 			return
 		}
-		begin := env.BeginWrites
 		if !env.Allows(engine.Intrusive) { // the check won't send any
-			begin = func(context.Context) func() { return func() {} }
+			eachPass(ctx, env, writes, func(context.Context) func() { return func() {} }, yield, &untested)
+			return
 		}
-		eachPass(ctx, env, writes, begin, yield, &untested)
+		areas, groups := byArea(env, writes)
+		for len(groups) > 0 {
+			i, end := env.BeginWritesIn(ctx, areas...)
+			area, pts := areas[i], groups[i]
+			areas, groups = slices.Delete(areas, i, i+1), slices.Delete(groups, i, i+1)
+			held := true
+			begin := func(ctx context.Context) func() {
+				if held { // the pass this group waited for
+					held = false
+					return end
+				}
+				_, again := env.BeginWritesIn(ctx, area)
+				return again
+			}
+			if !eachPass(ctx, env, pts, begin, yield, &untested) {
+				return
+			}
+		}
 	}
+}
+
+// WriteAreas says which part of the site a point's requests write to, or
+// nil where that isn't known (storing's map, once it's made).
+var WriteAreas = engine.NewKey[func(inject.Point) *engine.Area]("facts.write-areas")
+
+// byArea groups points by the area they write to, each in order, those
+// that may write anywhere last.
+func byArea(env *engine.Env, pts []inject.Point) (areas []*engine.Area, groups [][]inject.Point) {
+	of, _ := engine.Get(env.KB, WriteAreas)
+	var anywhere []inject.Point
+	for _, p := range pts {
+		var a *engine.Area
+		if of != nil {
+			a = of(p)
+		}
+		if a == nil {
+			anywhere = append(anywhere, p)
+			continue
+		}
+		i := slices.Index(areas, a)
+		if i < 0 {
+			i, areas, groups = len(areas), append(areas, a), append(groups, nil)
+		}
+		groups[i] = append(groups[i], p)
+	}
+	if len(anywhere) > 0 {
+		areas, groups = append(areas, nil), append(groups, anywhere)
+	}
+	return areas, groups
 }
 
 // eachPass yields pts between begin and the function it returns, then

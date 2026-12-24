@@ -138,6 +138,12 @@ the scan as a whole. What keeps it busy:
   that waits for something else isn't waited for. The turns are the same in
   each scan: checks with `Meta.Writes` first, since payloads left in a
   record they read and put back would mislead them, then the others by ID.
+  Checks may write side by side where the stored-value map knows their
+  writes don't meet (`engine.Area`, `storing/areas.go`): edit forms of
+  different records, neither's address inside the other's, neither's page
+  showing what the other stores. Creating forms, API requests, and anything
+  the map didn't learn have the site to themselves. After three requests
+  undone by the site's database, checks write one at a time again.
 - **Where stored values show is found once.** `storing.MapOf` plants a
   plain marker through each input that can store something, looks for them
   as each of the scan's accounts and in the pages its scripts draw, and

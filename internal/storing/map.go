@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -19,7 +20,7 @@ import (
 // searched as the scan's own session and as each other account, the pages
 // drawn in the browser as each, and the places kept for a field.
 const (
-	MaxPlanted      = 50
+	MaxPlanted      = 150
 	maxMapPages     = 300
 	maxMapNew       = 150
 	maxViewerPages  = 150
@@ -47,6 +48,7 @@ type Map struct {
 	Buttons []inject.Point // ButtonFormPoints, found while making it
 	planted map[string]bool
 	places  map[string][]Place
+	areas   map[string]*engine.Area // by submission: what an edit form's requests touch (areas.go)
 }
 
 func fieldKey(sub *Submission, field string) string { return sub.key + "\x00" + field }
@@ -149,6 +151,9 @@ type plant struct {
 	sub      *Submission
 	fields   map[string]string // each field's marker
 	original map[string]string // what an edited record held
+	left     []string          // values it holds in fields left as they are (its name)
+	inline   bool              // answered with a page, not sent on to one
+	refused  bool
 }
 
 type mapper struct {
@@ -165,6 +170,7 @@ type mapper struct {
 	// inScript are pages with a marker inside a script, for it to draw.
 	inScript []string
 	noTab    bool
+	seenOn   seenOn // for the areas
 }
 
 func makeMap(ctx context.Context, env *engine.Env) *Map {
@@ -187,6 +193,7 @@ func makeMap(ctx context.Context, env *engine.Env) *Map {
 		b.draw(ctx, v)
 	}
 	b.restore(ctx)
+	b.areas()
 	shown := 0
 	for _, pls := range m.places {
 		if len(pls) > 0 {
@@ -216,6 +223,9 @@ func (b *mapper) plant(ctx context.Context, sub *Submission) {
 		value := tok
 		switch {
 		case Leave(pt, fields):
+			if known {
+				p.left = append(p.left, f.Value)
+			}
 			continue
 		case sub.Kind == "form" && known && MarkerTypes[f.Type]:
 			value = inject.Plausible(f.Type, tok)
@@ -226,6 +236,7 @@ func (b *mapper) plant(ctx context.Context, sub *Submission) {
 		p.original[pt.Name] = pt.Value
 		if known {
 			p.original[pt.Name] = f.Value
+			b.replaces(sub, pt.Name, f.Value)
 		}
 		b.fieldOf[tok] = fieldKey(sub, pt.Name)
 		b.marks = append(b.marks, tok)
@@ -238,7 +249,10 @@ func (b *mapper) plant(ctx context.Context, sub *Submission) {
 	}
 	b.plants = append(b.plants, p)
 	b.m.planted[sub.key] = true
-	b.follow = append(b.follow, b.send(ctx, sub, p.fields)...)
+	exs := b.send(ctx, sub, p.fields)
+	p.refused = len(exs) == 0 || exs[0].Response.StatusCode >= 400
+	p.inline = !p.refused && exs[0].Response.StatusCode < 300
+	b.follow = append(b.follow, exs...)
 }
 
 // send submits sub with values (a JSON body, field by field), and returns
@@ -268,7 +282,9 @@ func (b *mapper) send(ctx context.Context, sub *Submission, values map[string]st
 func (b *mapper) restore(ctx context.Context) {
 	ctx = context.WithoutCancel(ctx)
 	var failed []string
-	for _, p := range b.plants {
+	// Last first: a form that edits the same record as one before it held
+	// that one's marker.
+	for _, p := range slices.Backward(b.plants) {
 		if p.original == nil {
 			continue
 		}
@@ -329,6 +345,7 @@ func (b *mapper) search(ctx context.Context, viewer *Viewer) {
 		if v.Ex.Response.StatusCode >= 400 || !IsHTML(v.Ex) {
 			return
 		}
+		b.seenOn.page(b, v.Ex)
 		var scripts []byte
 		inScript := false
 		for _, mark := range b.marks {
@@ -404,6 +421,9 @@ func (b *mapper) draw(ctx context.Context, viewer *Viewer) {
 		}
 		sent := b.sent[View{URL: u, Viewer: viewer}]
 		for _, mark := range b.marks {
+			if bytes.Contains(ex.Body, []byte(mark)) {
+				b.seenOn.add(b.fieldOf[mark], u)
+			}
 			if bytes.Count(ex.Body, []byte(mark)) > sent[mark] {
 				b.add(mark, Place{View: View{URL: u, Viewer: viewer, Rendered: true}})
 			}
