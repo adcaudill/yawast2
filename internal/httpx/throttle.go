@@ -97,16 +97,42 @@ type throttle struct {
 	// global is the path whose refusal last paused every path, and what
 	// that pause replaced (to put back when a probe is answered);
 	// probedAt, when the last probe was sent.
-	global       globalPause
-	probedAt     time.Time
-	deferred     atomic.Int64 // requests answered at once, their route paused for long
-	lastAnswered string       // the last path answered, and when
-	answeredAt   time.Time    //
+	global   globalPause
+	probedAt time.Time
+	deferred atomic.Int64 // requests answered at once, their route paused for long
+	// lately are the last paths answered, each once, the latest last: a
+	// route's own answers (one export of the five a page links) don't
+	// hide that the rest of the site answers.
+	lately []answer
 }
 
 // recentAnswer is how lately another page must have answered for refusals
 // from one route to be that route's.
 const recentAnswer = 10 * time.Second
+
+// answer is a path answered, and when.
+type answer struct {
+	key string
+	at  time.Time
+}
+
+// maxLately bounds the paths remembered as answered lately.
+const maxLately = 16
+
+// noteAnswer records that key's path answered (mu held).
+func (t *throttle) noteAnswer(key string) {
+	t.lately = slices.DeleteFunc(t.lately, func(a answer) bool { return a.key == key })
+	if len(t.lately) >= maxLately {
+		t.lately = slices.Delete(t.lately, 0, len(t.lately)-maxLately+1)
+	}
+	t.lately = append(t.lately, answer{key, time.Now()})
+}
+
+// answeredLately reports whether a path that is other answered within
+// recentAnswer (mu held).
+func (t *throttle) answeredLately(now time.Time, other func(key string) bool) bool {
+	return slices.ContainsFunc(t.lately, func(a answer) bool { return now.Sub(a.at) < recentAnswer && other(a.key) })
+}
 
 // maxRouteWait is the longest a request to a paused route waits.
 var maxRouteWait = 3 * time.Second
@@ -160,7 +186,7 @@ func (t *throttle) localize(key string) {
 		t.limiter.SetLimit(g.prevRate)
 	}
 	t.pause = g.prevPause
-	t.lastAnswered, t.answeredAt = "probe", time.Now()
+	t.noteAnswer("probe")
 	p := t.paths[key]
 	if p == nil {
 		p = &pathLimit{}
@@ -534,7 +560,7 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 	// Another page answered just now: the refusal is taken as this path's
 	// own (a site's limit soon refuses another path too, and then holds
 	// every request).
-	recentOther := t.lastAnswered != "" && t.lastAnswered != key && now.Sub(t.answeredAt) < recentAnswer
+	recentOther := t.answeredLately(now, func(k string) bool { return k != key })
 	if p := t.paths[key]; t.onePath(key) && (p.othersAnswered || recentOther) {
 		// Only this path refuses, while others are answered: it waits,
 		// the rest of the scan doesn't.
@@ -553,13 +579,13 @@ func (t *throttle) hit(resp *http.Response, sent time.Time) (did string, cut boo
 		// first refusal holds every request, and a crawl meets a record's
 		// exports one after another (each a refusal), so no other answer
 		// comes after it. A site's limit refuses other paths as well, and
-		// those share no segment: the site's pause again.
+		// those share no segment: the site's pause again. A route known to
+		// have its own limit needs no such answer.
 		known := seg != ""
 		if !known {
 			seg = commonSegment(t.refusedPaths)
 		}
-		if seg != "" && t.lastAnswered != "" && !inFamily(t.lastAnswered, seg) &&
-			now.Sub(t.answeredAt) < recentAnswer {
+		if known || (seg != "" && t.answeredLately(now, func(k string) bool { return !inFamily(k, seg) })) {
 			if !known {
 				t.families = append(t.families, seg)
 				clear(t.refusedPaths) // all the route's
@@ -661,14 +687,14 @@ func (t *throttle) observedRate(now time.Time) rate.Limit {
 func (t *throttle) answered(key string) {
 	if t.refused.Load() == 0 {
 		t.mu.Lock()
-		t.lastAnswered, t.answeredAt = key, time.Now()
+		t.noteAnswer(key)
 		t.mu.Unlock()
 		return
 	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.pause = 0 // the backoff doubles only over refusals in a row
-	t.lastAnswered, t.answeredAt = key, time.Now()
+	t.noteAnswer(key)
 	if seg := t.familyOf(key); seg != "" {
 		delete(t.paths, familyKey(seg)) // the route answers again
 	}
