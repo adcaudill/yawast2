@@ -239,6 +239,28 @@ func (st *Store) Prepare(ctx context.Context, sub *Submission) (map[string]htmlx
 	return fields, true
 }
 
+// LeavesForm reports whether a form is one Prepare leaves alone, by what
+// it says and asks for: sign-in, registration, and password forms, and
+// those that make the server fetch an address.
+func LeavesForm(page *url.URL, f htmlx.Form) bool {
+	where := strings.Join(f.Labels, " ")
+	if f.Action != nil {
+		where += " " + f.Action.Path
+	}
+	if page != nil {
+		where += " " + page.Path + " " + page.Fragment
+	}
+	if accountFlow.MatchString(where) {
+		return true
+	}
+	for _, fl := range f.Fields {
+		if fl.Type == "password" || passwordName.MatchString(fl.Name) || fetchField.MatchString(fl.Name) {
+			return true
+		}
+	}
+	return false
+}
+
 // Leave reports whether a point's field is left as it is: an account's
 // own name or address, filled in (a profile form), which changing would
 // rename the account; or an id, a reference and never content.
@@ -305,6 +327,19 @@ func (st *Store) FreshForm(ctx context.Context, sub *Submission) ([]htmlx.Field,
 // the response and the page a redirect leads to. A JSON submission is
 // sent field by field: use SendJSON.
 func (st *Store) Submit(ctx context.Context, sub *Submission, values map[string]string) (ex, after *httpx.Exchange) {
+	return st.submit(ctx, sub, values, inject.Fill)
+}
+
+// SubmitAsShown is Submit with the form's other fields as a browser would
+// send them: unchecked boxes left out, and, in a form that edits a record,
+// empty fields left empty, so that only values changes.
+func (st *Store) SubmitAsShown(ctx context.Context, sub *Submission, values map[string]string) (ex, after *httpx.Exchange) {
+	return st.submit(ctx, sub, values, func(fields []htmlx.Field) url.Values {
+		return inject.AsShown(htmlx.Form{Method: sub.Method, Action: sub.Action, Fields: fields}, sub.Points[0].Restore != nil)
+	})
+}
+
+func (st *Store) submit(ctx context.Context, sub *Submission, values map[string]string, fill func([]htmlx.Field) url.Values) (ex, after *httpx.Exchange) {
 	var req *http.Request
 	var err error
 	switch sub.Kind {
@@ -324,7 +359,7 @@ func (st *Store) Submit(ctx context.Context, sub *Submission, values map[string]
 		if !ok {
 			return nil, nil
 		}
-		v := inject.Fill(fields)
+		v := fill(fields)
 		// The submit button the point was made with (the safe one, where
 		// another would delete): servers often act only when it's sent.
 		for _, f := range fields {

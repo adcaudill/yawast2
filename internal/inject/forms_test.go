@@ -2,6 +2,8 @@ package inject
 
 import (
 	"net/url"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -51,5 +53,41 @@ func TestFromFormFills(t *testing.T) {
 		if got := b.Get(k); got != want {
 			t.Errorf("%s = %q, want %q", k, got, want)
 		}
+	}
+}
+
+// A form is filled with values its own page says it takes, and an empty
+// choice that a form needs is made; an edit form's choices, and a search's,
+// stay as they are.
+func TestFromFormFitsRules(t *testing.T) {
+	page := mustParse(t, "http://t.test/")
+	html := `<form action="/bookings" method="METHOD">
+<input name="age" type="number" min="18" max="99"><input name="code" pattern="[A-Z]{3}-\d{4}">
+<input name="nick" minlength="10"><input name="day" type="date" min="2030-05-01">
+<select name="room"><option value="">Choose one</option><option value="old" disabled>Old</option><option value="7">Seven</option></select>
+<input type="checkbox" name="terms" required><input type="checkbox" name="news">
+<button>Book now</button></form>`
+	body := func(method string) url.Values {
+		_, forms := htmlx.Parse(page, []byte(strings.Replace(html, "METHOD", method, 1)))
+		pts := FromForm(forms[0], "form@http://t.test/")
+		if len(pts) == 0 {
+			t.Fatal("no points")
+		}
+		if method == "GET" {
+			return pts[0].URL.Query()
+		}
+		return pts[0].Body
+	}
+	v := body("POST")
+	for name, want := range map[string]string{"age": "18", "nick": "yawastaaaa", "day": "2030-05-01", "room": "7", "terms": "on", "news": ""} {
+		if v.Get(name) != want {
+			t.Errorf("%s = %q, want %q", name, v.Get(name), want)
+		}
+	}
+	if !regexp.MustCompile(`^[A-Z]{3}-\d{4}$`).MatchString(v.Get("code")) {
+		t.Errorf("code = %q", v.Get("code"))
+	}
+	if g := body("GET"); g.Get("room") != "" || g.Get("terms") != "on" {
+		t.Errorf("search form: %v", g)
 	}
 }

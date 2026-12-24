@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/fieldrule"
 	"github.com/adcaudill/yawast2/internal/formintent"
 	"github.com/adcaudill/yawast2/internal/httpx"
 )
@@ -111,6 +112,12 @@ type Point struct {
 	// Intent is what the point's form is for (formintent.Classify): its
 	// requests carry it, for the creation budget.
 	Intent formintent.Intent
+	// Rule is what the page, or the API's description, says the parameter
+	// takes.
+	Rule fieldrule.Rule
+	// Field is the form field whose value the parameter carries, when a
+	// script sends it (facts.ClientForm).
+	Field string
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,

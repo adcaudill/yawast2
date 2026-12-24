@@ -9,15 +9,18 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
+	"math"
 	"mime/multipart"
 	"net"
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/adcaudill/yawast2/internal/fieldrule"
 	"github.com/adcaudill/yawast2/internal/inject"
 )
 
@@ -221,6 +224,7 @@ type param struct {
 	name, in string
 	required bool
 	value    any
+	schema   any
 }
 
 // params reads a parameter list, resolving references.
@@ -232,7 +236,10 @@ func params(r *resolver, v any) []param {
 		if !ok || str(m["name"]) == "" {
 			continue
 		}
-		p := param{name: str(m["name"]), in: str(m["in"]), required: m["required"] == true}
+		p := param{name: str(m["name"]), in: str(m["in"]), required: m["required"] == true, schema: m}
+		if m["schema"] != nil {
+			p.schema = m["schema"]
+		}
 		switch {
 		case m["example"] != nil:
 			p.value = m["example"]
@@ -279,7 +286,17 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 	q := url.Values{}
 	form := url.Values{}
 	var jsonBody any
+	rules := map[string]fieldrule.Rule{} // by location and name
 	for _, p := range ps {
+		switch p.in {
+		case "body":
+			r.rules(p.schema, nil, 0, rules)
+		default:
+			if s, ok := r.peek(p.schema); ok {
+				loc := map[string]inject.Location{"path": inject.LocPath, "query": inject.LocQuery, "formData": inject.LocForm}[p.in]
+				rules[string(loc)+" "+p.name] = withRequired(fieldrule.FromSchema(s), p.required)
+			}
+		}
 		switch p.in {
 		case "path":
 			values[p.name] = scalarString(p.value)
@@ -314,6 +331,7 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 			}
 			if ct != "" {
 				m, _ := media.(map[string]any)
+				r.rules(m["schema"], nil, 0, rules)
 				var v any
 				if m["example"] != nil {
 					v = m["example"]
@@ -361,6 +379,14 @@ func operationPoints(r *resolver, base *url.URL, path, method string, ps []param
 	u.RawQuery = q.Encode()
 	pts := inject.FromRequest(method, &u, contentType, body, nil, "openapi@"+source)
 	pts = append(pts, pathPoints(method, &u, prefix+strings.TrimPrefix(path, "/"), values, contentType, body, source)...)
+	for i, p := range pts {
+		k := string(p.Location) + " " + p.Name
+		if rule, ok := rules[k]; ok {
+			pts[i].Rule = rule
+		} else if p.Location == inject.LocJSON || p.Location == inject.LocForm || p.Location == inject.LocMultipart {
+			pts[i].Rule = rules["body "+p.Name]
+		}
+	}
 	built := &builtRequest{url: &u, contentType: contentType, body: body}
 	if len(pts) == 0 {
 		return nil, built, "operations with nothing to inject"
@@ -568,6 +594,63 @@ func (r *resolver) deref(v any) any {
 	return nil
 }
 
+// peek is deref for a schema already followed once: it doesn't count
+// toward the document's limit.
+func (r *resolver) peek(v any) (map[string]any, bool) {
+	n := r.refs
+	r.refs = 0
+	defer func() { r.refs = n }()
+	s, ok := r.deref(v).(map[string]any)
+	return s, ok
+}
+
+// rules collects what a body's fields take, by "body " and the name
+// inject gives each (inject.PathString).
+func (r *resolver) rules(v any, path []any, depth int, out map[string]fieldrule.Rule) {
+	s, ok := r.peek(v)
+	if !ok || depth > maxSchemaDepth || len(out) > maxProperties*maxSchemaDepth {
+		return
+	}
+	for _, k := range []string{"allOf", "oneOf", "anyOf"} {
+		alts, _ := s[k].([]any)
+		for i, part := range alts {
+			if k == "allOf" || i == 0 { // example takes the first alternative
+				r.rules(part, path, depth+1, out)
+			}
+		}
+	}
+	props, _ := s["properties"].(map[string]any)
+	required := map[string]bool{}
+	if list, ok := s["required"].([]any); ok {
+		for _, n := range list {
+			required[str(n)] = true
+		}
+	}
+	for name, prop := range props {
+		at := append(append([]any{}, path...), name)
+		if ps, ok := r.peek(prop); ok {
+			if rule := withRequired(fieldrule.FromSchema(ps), required[name]); rule.Type != "" || rule.Limits() || rule.Required {
+				out["body "+inject.PathString(at)] = rule
+			}
+		}
+		r.rules(prop, at, depth+1, out)
+	}
+	if s["items"] != nil {
+		at := append(append([]any{}, path...), 0)
+		if is, ok := r.peek(s["items"]); ok {
+			if rule := fieldrule.FromSchema(is); rule.Limits() {
+				out["body "+inject.PathString(at)] = rule
+			}
+		}
+		r.rules(s["items"], at, depth+1, out)
+	}
+}
+
+func withRequired(r fieldrule.Rule, required bool) fieldrule.Rule {
+	r.Required = required
+	return r
+}
+
 // example makes a value for a schema: its example, default, or first enum
 // value, or one made up from its type.
 func (r *resolver) example(v any, depth int) any {
@@ -634,10 +717,20 @@ func (r *resolver) example(v any, depth int) any {
 			return []any{x}
 		}
 		return []any{}
-	case "integer":
-		return 1
-	case "number":
-		return 1.5
+	case "integer", "number":
+		rule := fieldrule.FromSchema(s)
+		guess := "1"
+		if typ == "number" && rule.Step == 0 {
+			guess = "1.5"
+		}
+		n, err := strconv.ParseFloat(rule.Fit(guess), 64)
+		if err != nil {
+			return 1
+		}
+		if n == math.Trunc(n) && math.Abs(n) < 1e15 {
+			return int(n)
+		}
+		return n
 	case "boolean":
 		return true
 	case "string":
@@ -655,7 +748,7 @@ func (r *resolver) example(v any, depth int) any {
 		case "binary", "byte":
 			return "dGVzdA=="
 		}
-		return "test"
+		return fieldrule.FromSchema(s).Fit("test")
 	}
 	return nil
 }

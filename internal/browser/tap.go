@@ -37,8 +37,9 @@ type Outbound struct {
 // it should be quick. WebSocket messages can't be held: they are
 // captured as they are sent.
 type Tap struct {
-	tab   *Tab
-	block func(Outbound) bool
+	tab    *Tab
+	block  func(Outbound) bool
+	status int64 // what a held request is answered with
 
 	mu   sync.Mutex
 	out  []Outbound
@@ -50,8 +51,10 @@ type Tap struct {
 
 // StartTap starts capturing (see Tap). block may be nil: nothing is
 // blocked.
-func (t *Tab) StartTap(block func(Outbound) bool) (*Tap, error) {
-	tp := &Tap{tab: t, block: block, ws: map[network.RequestID]string{}, page: func() string {
+func (t *Tab) StartTap(block func(Outbound) bool) (*Tap, error) { return t.startTap(block, 200) }
+
+func (t *Tab) startTap(block func(Outbound) bool, status int64) (*Tap, error) {
+	tp := &Tap{tab: t, block: block, status: status, ws: map[network.RequestID]string{}, page: func() string {
 		t.mu.Lock()
 		defer t.mu.Unlock()
 		return t.page
@@ -105,7 +108,7 @@ func (tp *Tap) event(ev any) {
 			}
 			tp.record(o)
 			if o.Blocked {
-				_, _ = call(tp.tab.ctx, fetch.FulfillRequest, fetch.FulfillRequestParams{RequestID: id, ResponseCode: 200,
+				_, _ = call(tp.tab.ctx, fetch.FulfillRequest, fetch.FulfillRequestParams{RequestID: id, ResponseCode: tp.status,
 					ResponseHeaders: []*fetch.HeaderEntry{{Name: "Content-Type", Value: "text/plain"}, {Name: "Access-Control-Allow-Origin", Value: "*"}}})
 				return
 			}

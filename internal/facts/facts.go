@@ -15,6 +15,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/apidesc"
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
+	"github.com/adcaudill/yawast2/internal/fieldrule"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
@@ -114,6 +115,10 @@ var (
 	// pages made while rendered in a browser. Appended in PhaseAnalysis by
 	// discovery.render.
 	APIRequests = engine.NewKey[[]browser.Request]("render.api-requests")
+
+	// ClientForms are the forms whose limits the browser found
+	// (discovery.form-limits). Appended in PhaseAnalysis.
+	ClientForms = engine.NewKey[[]ClientForm]("form.client-limits")
 
 	// LoadedFiles are the URLs of the files in scope rendered pages
 	// loaded by GET: frames' documents, scripts, stylesheets (what their
@@ -305,12 +310,66 @@ func SortedPages(kb *engine.KB) []*httpx.Exchange {
 	return out
 }
 
+// ClientForm is a form tried in the browser, with its requests held.
+type ClientForm struct {
+	Page *url.URL
+	Form htmlx.Form
+	// Values are ones the page sent the form with, by field name. Changed
+	// are the fields that needed another value than the one the checks
+	// fill in by themselves (inject.PlausibleValue).
+	Values  map[string]string
+	Changed []string
+	// Limits are the ones only the page's script has.
+	Limits []ClientLimit
+	// Points are the request's parameters, when the script sends something
+	// other than the form itself (a JSON request to an API).
+	Points []inject.Point
+}
+
+// ClientLimit is a limit the page's script keeps to: it doesn't send
+// its Value.
+type ClientLimit struct {
+	Field string
+	fieldrule.Break
+}
+
+// accepted gives a form's points the values its page was found to take.
+func accepted(forms []ClientForm, p inject.Point) inject.Point {
+	if len(p.Body) == 0 || p.Restore != nil || (p.Location != inject.LocForm && p.Location != inject.LocMultipart) {
+		return p
+	}
+	for _, f := range forms {
+		if len(f.Changed) == 0 || f.Form.Action == nil || f.Form.Action.Path != p.URL.Path || !strings.EqualFold(f.Form.Method, p.Method) {
+			continue
+		}
+		body := url.Values{}
+		for k, vs := range p.Body {
+			body[k] = slices.Clone(vs)
+		}
+		same := true
+		for _, name := range f.Changed {
+			same = same && body.Has(name)
+			body.Set(name, f.Values[name])
+		}
+		if !same {
+			continue // another form with the same action
+		}
+		p.Body = body
+		if slices.Contains(f.Changed, p.Name) {
+			p.Value = f.Values[p.Name]
+		}
+		return p
+	}
+	return p
+}
+
 // InjectionPoints returns the points the injection checks test: the target
 // request's first, then those discovered, once each (by Point.Key), and
 // only the parameters named by --param, if any.
 func InjectionPoints(env *engine.Env) []inject.Point {
 	seen := map[string]int{} // key: its index in out
 	var out []inject.Point
+	forms := engine.Slice(env.KB, ClientForms)
 	for _, p := range append(engine.Slice(env.KB, TargetPoints), engine.Slice(env.KB, Points)...) {
 		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
 			continue
@@ -318,6 +377,7 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		if ownSignInName(env, p) {
 			continue
 		}
+		p = accepted(forms, p)
 		k := p.Key()
 		i, dup := seen[k]
 		if !dup {

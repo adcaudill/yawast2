@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/adcaudill/yawast2/internal/fieldrule"
 	"golang.org/x/net/html"
 )
 
@@ -32,6 +33,9 @@ type Field struct {
 	// Checked says a checkbox or radio button is checked: only checked
 	// ones are submitted.
 	Checked bool
+	// Rule is what the field takes, as its attributes say: its range,
+	// length, pattern, and, for a select, the values it offers.
+	Rule fieldrule.Rule
 }
 
 // Form is an HTML form resolved against the page URL.
@@ -233,9 +237,13 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 						_, dis := attr(n, "disabled")
 						ml, _ := attr(n, "maxlength")
 						maxLen, _ := strconv.Atoi(strings.TrimSpace(ml))
+						rule := fieldrule.FromAttrs(typ, func(k string) (string, bool) { return attr(n, k) })
+						if n.Data == "select" {
+							rule.Options = options(n)
+						}
 						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked, Accept: accept,
 							Autocomplete: strings.ToLower(strings.TrimSpace(auto)), Label: fieldLabel(n, labelFor), ReadOnly: ro || dis,
-							MaxLength: maxLen})
+							MaxLength: maxLen, Rule: rule})
 					}
 				}
 			}
@@ -281,6 +289,37 @@ func rawText(n *html.Node) string {
 		}
 	}
 	return b.String()
+}
+
+// maxOptions bounds the options kept: a longer list (a country's towns)
+// is one a script may be completing.
+const maxOptions = 500
+
+// options returns the values a select offers, those disabled left out.
+func options(n *html.Node) []string {
+	var out []string
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		for c := n.FirstChild; c != nil && len(out) < maxOptions; c = c.NextSibling {
+			if c.Type != html.ElementNode {
+				continue
+			}
+			if _, off := attr(c, "disabled"); off {
+				continue
+			}
+			if c.Data != "option" {
+				walk(c) // optgroup
+				continue
+			}
+			v, ok := attr(c, "value")
+			if !ok {
+				v = strings.TrimSpace(rawText(c))
+			}
+			out = append(out, v)
+		}
+	}
+	walk(n)
+	return out
 }
 
 // selected returns the value a select submits: its selected option's, or
