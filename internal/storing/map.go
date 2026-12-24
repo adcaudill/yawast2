@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 
@@ -19,7 +20,7 @@ import (
 // searched as the scan's own session and as each other account, the pages
 // drawn in the browser as each, and the places kept for a field.
 const (
-	MaxPlanted      = 50
+	MaxPlanted      = 150
 	maxMapPages     = 300
 	maxMapNew       = 150
 	maxViewerPages  = 150
@@ -268,7 +269,9 @@ func (b *mapper) send(ctx context.Context, sub *Submission, values map[string]st
 func (b *mapper) restore(ctx context.Context) {
 	ctx = context.WithoutCancel(ctx)
 	var failed []string
-	for _, p := range b.plants {
+	// Last first: a form that edits the same record as one before it held
+	// that one's marker.
+	for _, p := range slices.Backward(b.plants) {
 		if p.original == nil {
 			continue
 		}
