@@ -77,3 +77,43 @@ func TestOOBFinding(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestAtEnd: what a check left for the end of the scan is done after the
+// wait for interactions, on an interrupted scan too, and its note is the
+// check's.
+func TestAtEnd(t *testing.T) {
+	for _, interrupted := range []bool{false, true} {
+		ctx, cancel := context.WithCancel(context.Background())
+		done := false
+		check := fakeCheck{
+			meta: engine.Meta{ID: "a.leaves", Phase: engine.PhaseActive},
+			run: func(_ context.Context, env *engine.Env) error {
+				env.AtEnd(func(ctx context.Context) string {
+					done = ctx.Err() == nil
+					return "put back"
+				})
+				if interrupted {
+					cancel()
+				}
+				return nil
+			},
+		}
+		early := false
+		last := fakeCheck{
+			meta: engine.Meta{ID: "b.last", Phase: engine.PhaseFinal},
+			run:  func(context.Context, *engine.Env) error { early = done; return nil },
+		}
+		cat, _ := rules.Default()
+		u, _ := url.Parse("http://example.test/")
+		rep, _ := engine.Run(ctx, engine.Config{Target: u, Checks: []engine.Check{check, last}, Catalog: cat, Level: engine.Safe})
+		cancel()
+		if !done || early {
+			t.Errorf("interrupted %v: done %v, before the last check %v", interrupted, done, early)
+		}
+		for _, c := range rep.Checks {
+			if c.ID == "a.leaves" && (len(c.Notes) != 1 || c.Notes[0] != "put back") {
+				t.Errorf("interrupted %v: notes %v", interrupted, c.Notes)
+			}
+		}
+	}
+}

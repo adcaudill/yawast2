@@ -155,7 +155,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | Capability | yawast | Burp DAST | Invicti | StackHawk | Bright | Escape | Snyk A&W | Next |
 |---|---|---|---|---|---|---|---|---|
 | Reflected XSS | ✅ parameters, headers, PATH_INFO | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
-| Stored XSS | ✅ Markdown and BBCode too | ✅ | ✅ | 🟡 JSON only | ✅ | ✅ | ✅ | – |
+| Stored XSS | ✅ Markdown and BBCode too; blind with `--oob` | ✅ | ✅ | 🟡 JSON only | ✅ | ✅ | ✅ | – |
 | DOM XSS | ✅ static taint and in the browser | ✅ 40+ DOM issue types | ✅ | ✅ | 🟡 | ❔ | ❔ | – |
 | Client-side template injection | ✅ AngularJS, Vue | ✅ | ✅ | ❌ | ❔ | 🟡 | ❔ | – |
 | Client-side prototype pollution | ✅ in the browser | ✅ | ✅ | ❌ | ✅ | ✅ | ❔ | – |

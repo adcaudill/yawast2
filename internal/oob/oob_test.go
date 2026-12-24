@@ -28,10 +28,11 @@ func TestSession(t *testing.T) {
 	got := map[string][]oob.Interaction{}
 	hosts := make([]string, 3)
 	for i := range hosts {
-		hosts[i] = s.Payload(func(is []oob.Interaction) {
+		hosts[i] = s.Payload(func(is []oob.Interaction) bool {
 			mu.Lock()
 			defer mu.Unlock()
 			got[hosts[i]] = append(got[hosts[i]], is...)
+			return true
 		})
 	}
 	if hosts[0] == hosts[1] || !strings.HasSuffix(hosts[0], "."+c.Domain()) || len(strings.SplitN(hosts[0], ".", 2)[0]) != 33 {
@@ -76,5 +77,39 @@ func TestServerURL(t *testing.T) {
 		if _, err := oob.Register(context.Background(), bad, "", nil); err == nil {
 			t.Errorf("%q accepted", bad)
 		}
+	}
+}
+
+// TestPayloadKeepsWaiting: a callback that hasn't what it waits for is
+// called again when more arrives, with all of it, until it has.
+func TestPayloadKeepsWaiting(t *testing.T) {
+	srv := oobtest.New()
+	defer srv.Close()
+	ctx := context.Background()
+	c, err := oob.Register(ctx, srv.URL, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := oob.NewSession(c, 20*time.Millisecond)
+	s.Start(ctx)
+	calls := make(chan int, 10)
+	host := s.Payload(func(is []oob.Interaction) bool {
+		calls <- len(is)
+		return is[len(is)-1].Protocol == "http"
+	})
+	for i, proto := range []string{"dns", "http"} {
+		srv.Hit(host, proto, "192.0.2.10", "")
+		select {
+		case n := <-calls:
+			if n != i+1 {
+				t.Errorf("after the %s: %d interactions, want %d", proto, n, i+1)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("not called after the %s", proto)
+		}
+	}
+	srv.Hit(host, "http", "192.0.2.10", "")
+	if st := s.Finish(ctx, 200*time.Millisecond); st.Matched != 1 || len(calls) != 0 {
+		t.Errorf("matched %d, %d more calls", st.Matched, len(calls))
 	}
 }

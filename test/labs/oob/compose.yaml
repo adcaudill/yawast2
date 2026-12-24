@@ -110,3 +110,15 @@ services:
     networks: {oob: {ipv4_address: 172.31.40.54}}
     ports: ["127.0.0.1:9154:3000"]
     depends_on: [interactsh]
+
+  # Blind stored XSS: what the public site stores is shown only on internal
+  # pages, which a staff member's browser opens.
+  desk:
+    build: ./desk
+    networks: {oob: {ipv4_address: 172.31.40.60}}
+    ports: ["127.0.0.1:9156:8000"]
+  staff:
+    build: {context: ./desk, dockerfile: staff.Dockerfile}
+    dns: [172.31.40.10]
+    networks: {oob: {ipv4_address: 172.31.40.61}}
+    depends_on: [interactsh, desk]

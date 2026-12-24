@@ -262,6 +262,7 @@ type Env struct {
 	reported func(*url.URL) bool
 	observe  func(Meta, finding.Observation)
 	oobHit   func(Meta, finding.Finding)
+	atEnd    func(string, func(context.Context) string)
 	queue    *queue
 }
 
@@ -338,17 +339,29 @@ func (e *Env) Emit(f finding.Finding) { e.emit(e.meta, f) }
 // payload out. hit makes the finding when the target reaches the host,
 // with what it did (a DNS lookup, an HTTP request): it may be called after
 // the check has returned, as late as the end of the scan, and from another
-// goroutine; returning false reports nothing.
+// goroutine; returning false reports nothing, and hit is called again, with
+// all of them, when more arrives.
 func (e *Env) OOBHost(hit func([]oob.Interaction) (finding.Finding, bool)) (string, bool) {
 	if e.Settings.OOB == nil || e.oobHit == nil {
 		return "", false
 	}
 	m, report := e.meta, e.oobHit
-	return e.Settings.OOB.Payload(func(is []oob.Interaction) {
-		if f, ok := hit(is); ok {
+	return e.Settings.OOB.Payload(func(is []oob.Interaction) bool {
+		f, ok := hit(is)
+		if ok {
 			report(m, f)
 		}
+		return ok
 	}), true
+}
+
+// AtEnd has f called once the scan is over, after the wait for out-of-band
+// interactions, also when it was interrupted: to put back what had to stay
+// until then. What f returns, unless empty, is added to the check's notes.
+func (e *Env) AtEnd(f func(context.Context) string) {
+	if e.atEnd != nil {
+		e.atEnd(e.meta.ID, f)
+	}
 }
 
 // Run executes the configured checks phase by phase and returns the report.
@@ -416,6 +429,7 @@ type runner struct {
 	fatal        error                // first failure of a Required check
 	active       map[string]time.Time // checks running, since when
 	data         []finding.DataSource
+	atEnd        []endTask
 	late         map[string]int // findings added after their check ended (out of band), by check
 	oobStats     *oob.Stats
 	idle         idleTime
@@ -491,6 +505,7 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 			rep.Incomplete = "scan interrupted: " + err.Error()
 			stop()
 			r.finishOOB(ctx, -1)
+			r.runAtEnd(ctx)
 			return r.finish(rep), err
 		}
 		r.mu.Lock()
@@ -500,12 +515,49 @@ func (r *runner) run(ctx context.Context) (*finding.Report, error) {
 			rep.Incomplete = fatal.Error()
 			stop()
 			r.finishOOB(ctx, -1)
+			r.runAtEnd(ctx)
 			return r.finish(rep), fatal
 		}
 	}
 	q.join(false)
 	r.finishOOB(ctx, r.cfg.Settings.OOBWait)
+	r.runAtEnd(ctx)
 	return r.finish(rep), nil
+}
+
+// endTask is what a check left to do after the scan (Env.AtEnd).
+type endTask struct {
+	check string
+	do    func(context.Context) string
+}
+
+// maxAtEnd bounds the end tasks together, on an interrupted scan too.
+const maxAtEnd = 2 * time.Minute
+
+// runAtEnd runs the end tasks, the last left first.
+func (r *runner) runAtEnd(ctx context.Context) {
+	r.mu.Lock()
+	tasks := r.atEnd
+	r.atEnd = nil
+	r.mu.Unlock()
+	if len(tasks) == 0 {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), maxAtEnd)
+	defer cancel()
+	for _, t := range slices.Backward(tasks) {
+		note := t.do(httpx.WithCheck(ctx, t.check))
+		if note == "" {
+			continue
+		}
+		r.mu.Lock()
+		for i := range r.results {
+			if r.results[i].ID == t.check {
+				r.results[i].Notes = append(r.results[i].Notes, note)
+			}
+		}
+		r.mu.Unlock()
+	}
 }
 
 // finishOOB waits for out-of-band interactions that come late (10s when
@@ -571,6 +623,11 @@ func (r *runner) runCheck(ctx context.Context, c Check, q *queue) {
 		reported: r.reportedAt,
 		observe:  observe,
 		oobHit:   r.addLateFinding,
+		atEnd: func(check string, f func(context.Context) string) {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			r.atEnd = append(r.atEnd, endTask{check, f})
+		},
 		note: func(msg string) {
 			countMu.Lock()
 			defer countMu.Unlock()

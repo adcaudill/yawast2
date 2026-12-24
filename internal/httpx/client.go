@@ -600,7 +600,7 @@ func New(opts Options) (*Client, error) {
 	c.tr.traceTo(opts.Trace)
 	if opts.CreationBudget > 0 {
 		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, pending: map[string]int{},
-			seenIDs: map[string]map[string]bool{}, full: map[string]bool{}, edit: map[string]bool{}}
+			seenIDs: map[string]map[string]bool{}, full: map[string]bool{}, edit: map[string]bool{}, extra: map[string]int{}}
 	}
 	if opts.RequestsPerSecond > 0 {
 		burst := max(1, int(opts.RequestsPerSecond))
@@ -775,7 +775,7 @@ func (c *Client) do(req *http.Request, limit int64) (*Exchange, error) {
 	c.restoreFirst(req)
 	start := time.Now()
 	// Putting a record back makes none, and is never held for the budget.
-	restoring := req.Context().Value(restoringKey{}) != nil
+	restoring := req.Context().Value(restoringKey{}) != nil || req.Context().Value(noBudgetKey{}) != nil
 	if !restoring && (!c.budget.allowsTerms(req) || !c.budget.allows(req)) { // allows reserves an operation's call: last
 		c.record(req, nil, ErrCreationBudget, start)
 		return nil, ErrCreationBudget
