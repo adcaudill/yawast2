@@ -44,6 +44,9 @@ type signupApp struct {
 	// slow: the form is sent by a script and stays, with a hint that reads
 	// as an error, a moment after the site has answered (Metabase's).
 	slow bool
+	// stays: it stays for seconds, takes no second try, and the hint is
+	// marked as an error, so the scan types another password meanwhile.
+	stays bool
 }
 
 type appUser struct {
@@ -88,10 +91,14 @@ func newSignupApp(t *testing.T, box *imapmemserver.User, captcha bool) (*httptes
 	})
 	mux.HandleFunc("GET /signup", func(w http.ResponseWriter, _ *http.Request) {
 		if a.slow {
-			page(w, "<p>Your password must be at least 8 characters long.</p>"+signupForm+`<script>const f = document.forms[0];
-				f.onsubmit = async e => { e.preventDefault();
+			class := ""
+			if a.stays {
+				class = "error"
+			}
+			page(w, `<p class="`+class+`">Your password must be at least 8 characters long.</p>`+signupForm+fmt.Sprintf(`<script>const stays = %v;`, a.stays)+` const f = document.forms[0]; let sent = false;
+				f.onsubmit = async e => { e.preventDefault(); if (sent && stays) return; sent = true;
 				  const h = await (await fetch('/signup', {method: 'POST', body: new URLSearchParams(new FormData(f))})).text();
-				  setTimeout(() => { document.body.innerHTML = h }, 800) }</script>`)
+				  setTimeout(() => { document.body.innerHTML = h }, 3500) }</script>`)
 			return
 		}
 		page(w, signupForm)
@@ -268,12 +275,21 @@ func TestRegisterSlowForm(t *testing.T) {
 	if testing.Short() {
 		t.Skip("starts a browser")
 	}
-	box, port := mailLab(t)
-	srv, app := newSignupApp(t, box, false)
-	app.slow = true
-	accounts, rep := registerScan(t, srv.URL+"/", port, 1)
-	if len(accounts.Accounts) != 1 || app.signups != 1 {
-		t.Fatalf("accounts %d, sign-ups %d\nnotes: %s", len(accounts.Accounts), app.signups, notes(rep))
+	for _, stays := range []bool{false, true} {
+		t.Run(fmt.Sprintf("stays=%v", stays), func(t *testing.T) {
+			t.Parallel()
+			box, port := mailLab(t)
+			srv, app := newSignupApp(t, box, false)
+			app.slow, app.stays = true, stays
+			accounts, rep := registerScan(t, srv.URL+"/", port, 1)
+			if len(accounts.Accounts) != 1 || app.signups != 1 {
+				t.Fatalf("accounts %d, sign-ups %d\nnotes: %s", len(accounts.Accounts), app.signups, notes(rep))
+			}
+			a := accounts.Accounts[0]
+			if u := app.users[a.EmailOf()]; u == nil || u.password != a.Password() {
+				t.Errorf("the password kept isn't the one the site took")
+			}
+		})
 	}
 }
 

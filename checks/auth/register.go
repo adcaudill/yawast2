@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
@@ -239,6 +240,20 @@ func (s *signup) finish(ctx context.Context, act activation, i int) (*auth.Accou
 			problem = ""
 		}
 	}
+	if problem != "" && acct.Form != nil && acct.MagicLink == nil && acct.Password() == s.password {
+		// A form that looked refused may have been taken, with the password
+		// typed before the last: signing in tells.
+		for i, tries := len(s.typed)-1, 2; i >= 0 && tries > 0 && problem != "" && ctx.Err() == nil; i-- {
+			if s.typed[i] == s.password {
+				continue
+			}
+			tries--
+			acct.Form = &auth.Form{User: s.email, Password: auth.NewSecret(s.typed[i])}
+			if _, p2 := signInAccount(ctx, env, acct, signInApart); p2 == "" {
+				problem = ""
+			}
+		}
+	}
 	if problem != "" {
 		why := "the new account didn't sign in (" + problem + ")"
 		page := "sign-up page"
@@ -268,7 +283,8 @@ type signup struct {
 	password               string
 	passwords              []string // shapes the form's rules allow, in order
 	tried                  int
-	said                   string // what the page said after the last step
+	typed                  []string // the passwords put in the form, in order
+	said                   string   // what the page said after the last step
 	passwordless           bool
 	confirmed, passwordSet bool
 	lettersOnly            bool
@@ -299,14 +315,26 @@ func (s *signup) find() (browser.SignupForm, error) {
 	return s.tab.FindSignup()
 }
 
-func (s *signup) submit(ctx context.Context) error {
-	var err error
-	if s.invited {
-		_, err = s.tab.SubmitAccept(ctx, s.value)
-	} else {
-		_, err = s.tab.SubmitSignup(ctx, s.value)
+// submit fills the form and sends it. It reports whether the site's answer
+// was a success, by its status: the last request that sent something.
+func (s *signup) submit(ctx context.Context) (bool, error) {
+	if !slices.Contains(s.typed, s.password) {
+		s.typed = append(s.typed, s.password)
 	}
-	return err
+	send := s.tab.SubmitSignup
+	if s.invited {
+		send = s.tab.SubmitAccept
+	}
+	a, err := send(ctx, s.value)
+	if err != nil {
+		return false, err
+	}
+	for _, r := range slices.Backward(a.Requests) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+			return r.Status >= 200 && r.Status < 300, nil
+		}
+	}
+	return false, nil
 }
 
 // choosePassword takes the passwords that fit form's rules, the first to
@@ -346,6 +374,10 @@ var (
 	serverTrouble = regexp.MustCompile(`(?i)database is locked|deadlock|lock wait timeout|try again (?:later|in a)|temporar(?:il)?y (?:unavailable|error|problem)|service unavailable|too many requests|an exception occurred|internal server error|unexpected error`)
 	userRefused   = regexp.MustCompile(`(?i)(user ?name|login|handle|screen name)[^.\n]{0,80}(taken|exists|in use|already|invalid|only|must|cannot|can't|letters|characters)`)
 )
+
+// maxTakenWait is how long, in seconds, a form whose answer was a success
+// may still be shown before it counts as refused.
+const maxTakenWait = 8
 
 // fill fills the sign-up form and the steps after it until none is left
 // (or a code is asked for), retrying a refused form with another password
@@ -391,7 +423,8 @@ func (s *signup) fill(ctx context.Context) string {
 		confirms := confirmWords.MatchString(s.tab.Text(1500))
 		last := sent
 		sent.email, sent.username, sent.password = s.email, s.username, s.password
-		if err := s.submit(ctx); err != nil {
+		took, err := s.submit(ctx)
+		if err != nil {
 			if s.invited && step > 0 && refusals == 0 {
 				// The invitation was taken up by the form before; this was
 				// the sign-in page after it, still being drawn.
@@ -412,11 +445,19 @@ func (s *signup) fill(ctx context.Context) string {
 			continue // the next step
 		}
 		// The same form, perhaps while the page still acts on the answer
-		// (Metabase's, whose hint reads as an error): once more, shortly.
-		if idle.Sleep(ctx, time.Second, "the page to take the sign-up") != nil {
-			return "signing up failed (" + ctx.Err().Error() + ")"
+		// (Metabase's, whose hint reads as an error): once more, shortly,
+		// or for longer when the site's answer was a success.
+		tries := 1
+		if took && s.tab.Errors() == "" {
+			tries = maxTakenWait
 		}
-		if next, err = s.find(); err != nil || !next.Found {
+		for ; tries > 0 && err == nil && next.Found; tries-- {
+			if idle.Sleep(ctx, time.Second, "the page to take the sign-up") != nil {
+				return "signing up failed (" + ctx.Err().Error() + ")"
+			}
+			next, err = s.find()
+		}
+		if err != nil || !next.Found {
 			s.said = s.tab.Text(1500)
 			return ""
 		}
