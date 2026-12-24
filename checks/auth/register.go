@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/big"
+	"net/http"
 	"net/url"
 	"regexp"
 	"slices"
@@ -100,14 +101,23 @@ func registerAccounts(ctx context.Context, env *engine.Env) {
 		}
 		names = append(names, n)
 	}
-	env.Note("registered " + fmt.Sprint(len(made)) + " account(s) on the site, which remain there: " + strings.Join(names, ", "))
+	how := ""
+	if r.Invite != nil {
+		if by, err := cfg.Inviter(); err == nil {
+			how = ", invited by " + by.Name
+		}
+	}
+	env.Note("registered " + fmt.Sprint(len(made)) + " account(s) on the site" + how + ", which remain there: " + strings.Join(names, ", "))
 	env.Observe(finding.Observation{Kind: "auth.registered", Subject: env.Target.String(), Value: fmt.Sprint(len(made)), Items: names})
 }
 
-// registerOne makes account i: through the sign-up form (and any later
+// registerOne makes account i: by invitation (inviteOne), or through the sign-up form (and any later
 // steps) in a browser context of its own, then the confirmation the site
 // emails (a link, or a code), then a sign-in to show it works.
 func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *inbox.Inbox, r *auth.Register, i int) (*auth.Account, string) {
+	if r.Invite != nil {
+		return inviteOne(ctx, env, pool, in, r, i)
+	}
 	tab, err := pool.NewIsolatedTab(ctx, nil)
 	if err != nil {
 		return nil, "the headless browser could not start (" + err.Error() + ")"
@@ -122,7 +132,7 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 			where = r.URL
 		}
 		return nil, "no sign-up form (an address or username and a password, or an address alone, saying it signs up) found at " +
-			where + " (set register.url)"
+			where + " (set register.url, or register.invite when accounts are made by invitation)"
 	}
 	s := &signup{env: env, tab: tab, r: r}
 	s.newIdentity()
@@ -201,7 +211,17 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 	}
 	env.Log.Debug("signed up", "page", page.String(), "email", s.email, "confirmed", s.confirmed, "passwordless", s.passwordless,
 		"text", truncate(s.said, 300))
+	acct, problem := s.finish(ctx, act, i)
+	if problem == "" && !s.confirmed && !s.passwordless && !confirmWords.MatchString(s.said) {
+		engine.Set(env.KB, noConfirmation, true)
+	}
+	return acct, problem
+}
 
+// finish signs the new account in, to show it works, and keeps what its
+// email gave (act) for the activation tests.
+func (s *signup) finish(ctx context.Context, act activation, i int) (*auth.Account, string) {
+	env := s.env
 	acct := &auth.Account{Name: fmt.Sprintf("registered-%d", i), Email: s.email, Role: auth.RoleUser, Registered: true, Username: s.username}
 	switch {
 	case s.passwordless && !s.passwordSet && act.password != "" && !act.typed:
@@ -220,18 +240,32 @@ func registerOne(ctx context.Context, env *engine.Env, pool *browser.Pool, in *i
 			problem = ""
 		}
 	}
+	if problem != "" && acct.Form != nil && acct.MagicLink == nil && acct.Password() == s.password {
+		// A form that looked refused may have been taken, with the password
+		// typed before the last: signing in tells.
+		for i, tries := len(s.typed)-1, 2; i >= 0 && tries > 0 && problem != "" && ctx.Err() == nil; i-- {
+			if s.typed[i] == s.password {
+				continue
+			}
+			tries--
+			acct.Form = &auth.Form{User: s.email, Password: auth.NewSecret(s.typed[i])}
+			if _, p2 := signInAccount(ctx, env, acct, signInApart); p2 == "" {
+				problem = ""
+			}
+		}
+	}
 	if problem != "" {
 		why := "the new account didn't sign in (" + problem + ")"
-		if !s.confirmed {
+		page := "sign-up page"
+		if s.invited {
+			page = "invitation's page"
+		} else if !s.confirmed {
 			why += "; no confirmation email reached " + s.email
 		}
 		if t := strings.TrimSpace(s.said); t != "" {
-			why += "; the sign-up page said: " + truncate(strings.Join(strings.Fields(t), " "), 160)
+			why += "; the " + page + " said: " + truncate(strings.Join(strings.Fields(t), " "), 160)
 		}
 		return nil, why
-	}
-	if !s.confirmed && !s.passwordless && !confirmWords.MatchString(s.said) {
-		engine.Set(env.KB, noConfirmation, true)
 	}
 	if act.link != "" || act.code != "" || act.password != "" {
 		act.account = acct.Name
@@ -249,11 +283,13 @@ type signup struct {
 	password               string
 	passwords              []string // shapes the form's rules allow, in order
 	tried                  int
-	said                   string // what the page said after the last step
+	typed                  []string // the passwords put in the form, in order
+	said                   string   // what the page said after the last step
 	passwordless           bool
 	confirmed, passwordSet bool
 	lettersOnly            bool
-	troubled               int // sign-ups the site failed for a passing trouble of its own
+	invited                bool // by invitation: fill fills the page its link opens, for the address invited
+	troubled               int  // sign-ups the site failed for a passing trouble of its own
 }
 
 // newIdentity takes a fresh address and username (the last one taken, or
@@ -263,8 +299,57 @@ func (s *signup) newIdentity() {
 	s.email = s.env.Settings.Inbox.Address(tag)
 	s.username = tag
 	if s.lettersOnly {
-		s.username = "yw" + randomString(8, "abcdefghijklmnopqrstuvwxyz")
+		s.newUsername()
 	}
+}
+
+// newUsername takes a fresh username, of letters only.
+func (s *signup) newUsername() { s.username = "yw" + randomString(8, "abcdefghijklmnopqrstuvwxyz") }
+
+// find looks for the form to fill: the sign-up's, or the one an
+// invitation's link opens.
+func (s *signup) find() (browser.SignupForm, error) {
+	if s.invited {
+		return s.tab.FindAccept()
+	}
+	return s.tab.FindSignup()
+}
+
+// submit fills the form and sends it. It reports whether the site's answer
+// was a success, by its status: the last request that sent something.
+func (s *signup) submit(ctx context.Context) (bool, error) {
+	if !slices.Contains(s.typed, s.password) {
+		s.typed = append(s.typed, s.password)
+	}
+	send := s.tab.SubmitSignup
+	if s.invited {
+		send = s.tab.SubmitAccept
+	}
+	a, err := send(ctx, s.value)
+	if err != nil {
+		return false, err
+	}
+	for _, r := range slices.Backward(a.Requests) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && r.Method != http.MethodOptions {
+			return r.Status >= 200 && r.Status < 300, nil
+		}
+	}
+	return false, nil
+}
+
+// choosePassword takes the passwords that fit form's rules, the first to
+// be used: false if none does.
+func (s *signup) choosePassword(form browser.SignupForm) bool {
+	for _, pw := range passwordCandidates(form.Rules) {
+		if s.tab.PasswordFits(pw) {
+			s.passwords = append(s.passwords, pw)
+		}
+	}
+	if len(s.passwords) == 0 {
+		return false
+	}
+	s.password = s.passwords[0]
+	return true
 }
 
 // maxSignupSteps bounds the forms one sign-up fills: its steps, and its
@@ -290,17 +375,27 @@ var (
 	userRefused   = regexp.MustCompile(`(?i)(user ?name|login|handle|screen name)[^.\n]{0,80}(taken|exists|in use|already|invalid|only|must|cannot|can't|letters|characters)`)
 )
 
+// maxTakenWait is how long, in seconds, a form whose answer was a success
+// may still be shown before it counts as refused.
+const maxTakenWait = 8
+
 // fill fills the sign-up form and the steps after it until none is left
 // (or a code is asked for), retrying a refused form with another password
 // shape, address, or username as the page's errors say.
 func (s *signup) fill(ctx context.Context) string {
 	refusals := 0
+	// What was last sent: when the form goes after it looked refused (a
+	// hint read as an error while the site was still answering:
+	// Metabase's), that's what the account was made with, not the next to
+	// try.
+	var sent struct{ email, username, password string }
 	for step := 0; step < maxSignupSteps && ctx.Err() == nil; step++ {
-		form, err := s.tab.FindSignup()
+		form, err := s.find()
 		if err != nil || !form.Found {
 			if step == 0 {
 				return "the sign-up form went away"
 			}
+			s.email, s.username, s.password = sent.email, sent.username, sent.password
 			return ""
 		}
 		if form.Captcha {
@@ -315,38 +410,61 @@ func (s *signup) fill(ctx context.Context) string {
 			s.passwordless = false
 		}
 		if form.Has("password") && s.passwords == nil {
-			for _, pw := range passwordCandidates(form.Rules) {
-				if s.tab.PasswordFits(pw) {
-					s.passwords = append(s.passwords, pw)
-				}
-			}
-			if len(s.passwords) == 0 {
+			if !s.choosePassword(form) {
 				return "no password yawast makes fits the sign-up form's rules (" + truncate(form.Rules.Hint, 120) + ")"
 			}
-			s.password = s.passwords[0]
 		}
 		if s.password == "" {
 			s.password = randomPassword() // set later from an emailed link, or never
 		}
 		shape := formShape(form)
-		if _, err := s.tab.SubmitSignup(ctx, s.value); err != nil {
+		// Words the form itself has ("Confirm password") say nothing of a
+		// next step.
+		confirms := confirmWords.MatchString(s.tab.Text(1500))
+		last := sent
+		sent.email, sent.username, sent.password = s.email, s.username, s.password
+		took, err := s.submit(ctx)
+		if err != nil {
+			if s.invited && step > 0 && refusals == 0 {
+				// The invitation was taken up by the form before; this was
+				// the sign-in page after it, still being drawn.
+				s.email, s.username, s.password = last.email, last.username, last.password
+				return ""
+			}
 			return "signing up failed (" + err.Error() + ")"
 		}
 		s.said = s.tab.Text(1500)
 		if s.tab.AsksForCode() {
 			return ""
 		}
-		next, err := s.tab.FindSignup()
+		next, err := s.find()
 		if err != nil || !next.Found {
 			return ""
 		}
-		if formShape(next) != shape || confirmWords.MatchString(s.said) {
+		if formShape(next) != shape || (!confirms && confirmWords.MatchString(s.said)) {
 			continue // the next step
+		}
+		// The same form, perhaps while the page still acts on the answer
+		// (Metabase's, whose hint reads as an error): once more, shortly,
+		// or for longer when the site's answer was a success.
+		tries := 1
+		if took && s.tab.Errors() == "" {
+			tries = maxTakenWait
+		}
+		for ; tries > 0 && err == nil && next.Found; tries-- {
+			if idle.Sleep(ctx, time.Second, "the page to take the sign-up") != nil {
+				return "signing up failed (" + ctx.Err().Error() + ")"
+			}
+			next, err = s.find()
+		}
+		if err != nil || !next.Found {
+			s.said = s.tab.Text(1500)
+			return ""
 		}
 		// The same form again: refused. Its errors say why. The site's own
 		// trouble: tried again, later, as someone new (the account may have
 		// been made before the error).
-		if serverTrouble.MatchString(s.said) && !mailTaken.MatchString(s.said) && s.troubled < maxSignupTrouble {
+		if serverTrouble.MatchString(s.said) && !mailTaken.MatchString(s.said) && !s.invited && s.troubled < maxSignupTrouble {
 			s.troubled++
 			s.env.Log.Debug("sign-up failed on the site's side; trying again", "try", s.troubled, "said", truncate(strings.Join(strings.Fields(s.said), " "), 200))
 			if idle.Sleep(ctx, time.Duration(s.troubled)*signupTroubleWait, "the site to take sign-ups") != nil {
@@ -364,14 +482,18 @@ func (s *signup) fill(ctx context.Context) string {
 				return "the site refused every password yawast tried (" + truncate(firstMatch(pwRefused, s.said), 160) + ")"
 			}
 			s.password = s.passwords[s.tried]
-		case mailTaken.MatchString(s.said):
+		case mailTaken.MatchString(s.said) && !s.invited:
 			s.newIdentity()
 		case mailRefused.MatchString(s.said):
 			return "the site refused the address " + s.email + " (" + truncate(firstMatch(mailRefused, s.said), 120) +
 				"); if it refuses plus-addresses, give the inbox an address on a catch-all domain, or oob: true"
 		case userRefused.MatchString(s.said):
 			s.lettersOnly = true
-			s.newIdentity()
+			if s.invited {
+				s.newUsername() // the invitation is for this address
+			} else {
+				s.newIdentity()
+			}
 		default:
 			if refusals > 1 {
 				return "the site refused the sign-up form (it said: " + truncate(strings.Join(strings.Fields(s.said), " "), 200) + ")"
@@ -386,6 +508,13 @@ func (s *signup) value(f browser.SignupField) string {
 	if v, ok := s.r.Fields[f.Name]; ok {
 		return v
 	}
+	if f.Label != "" {
+		for name, v := range s.r.Fields {
+			if strings.EqualFold(name, f.Label) {
+				return v
+			}
+		}
+	}
 	switch f.Role {
 	case "email", "email2":
 		return s.email
@@ -399,7 +528,7 @@ func (s *signup) value(f browser.SignupField) string {
 		return "Tester"
 	case "name":
 		return "Scan Tester"
-	case "terms", "radio":
+	case "terms", "radio", "sendmail":
 		return "on"
 	case "select":
 		// The page's choice, if it made one (a language, a time zone):

@@ -98,7 +98,7 @@ func (t *Tab) SubmitReset(ctx context.Context, identifier string) error {
 	if f.Captcha {
 		return errors.New("browser: the password-reset form has a CAPTCHA")
 	}
-	if _, err := Evaluate[bool](t, `(() => { const e = document.querySelector('[data-yawast=rsid]'); e.focus(); e.value = ''; return true; })()`); err != nil {
+	if _, err := Evaluate[bool](t, `(() => { const e = document.querySelector('[data-yawast=rsid]'); e.focus(); `+clearInput+`(e); return true; })()`); err != nil {
 		return err
 	}
 	tctx, cancel := context.WithTimeout(t.ctx, 10*time.Second)

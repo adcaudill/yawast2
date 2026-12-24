@@ -105,6 +105,7 @@ check.
 | Token from a command, refreshed on 401 | ✅ a `command` account: plain or JSON output, any header; run again on a lost token, before `expires_in`, and every `every` (`test/labs/oauth2`) | ✅ script | ❌ | ❌ | ❌ | ❌ | – |
 | Detect a lost session and sign in again | ✅ including a single-page app's short-lived bearer token, replaced in captured requests by the current one | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Registering accounts (opt-in, email confirmation followed) | ✅ up to five, plus-addressed or interactsh addresses, random passwords; the confirmation link followed, later steps, emailed codes, set-password links, and passwordless sign-ups followed; passwords fit to each form's rules; honeypots skipped; each account kept only if it signs in, and used as the scan's account or a peer for access control; forms in a dialog, codes of mixed-case letters (validated on Gitea, BookStack, Redmine, WordPress, Joomla, Keycloak, Mattermost, Wiki.js, Nextcloud, OpenProject, Paperless-ngx, Flarum) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Accounts made by invitation (opt-in, on sites without sign-up) | ✅ an account you give invites or adds each user: the form found from its links, menus, and settings, an ordinary role chosen and never an administrator's unless named; taken up by the emailed link, a link shown or copied, or the password typed, emailed, or shown, with the first sign-in's forced change made (validated on 17 apps: BookStack, Redmine, Gitea, WordPress, OpenProject, Joomla, Nextcloud, Paperless-ngx, Flarum, Wiki.js, Mattermost, Ghost, Grafana, Metabase, Directus, n8n, Mealie) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Magic-link sign-in (a link or code emailed for an address) | ✅ `magic-link` accounts through the inbox: the link followed only on the target's host, a session required, a new link when the session is lost (validated on Ghost 6 members) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Emailed sign-in codes (an inbox the scan reads) | ✅ IMAP, POP3, or interactsh addresses; the code emailed after the password, matched to the account's address and the sign-in's time (validated on Ghost 6) | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Scan as several users | ✅ any number of accounts with roles (admin, user, guest): each account's pages, crawled as it, tried as every account with no more access, peers both ways, users on admin pages (vertical); the scan's other checks run as the first (validated on Kimai: CVE-2026-28685 both ways) | ✅ | ✅ crawls once per user | ❌ | ❌ | ❌ | P3: run every check as each account, not only access control |
@@ -232,7 +233,8 @@ the target's name.
 
 ## Accounts, end to end
 
-With `register:` and an inbox, yawast makes accounts of its own and takes
+With `register:` and an inbox, yawast makes accounts of its own (signing up,
+or invited by an account you give, where nobody can sign up) and takes
 them through what a user does, intrusive and on those accounts alone: an
 account it was given is never reset, changed, or deleted. None of the other
 tools does any of it; each row was checked against their documentation and

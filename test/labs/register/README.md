@@ -72,6 +72,15 @@ alphanumeric pattern, are covered by `TestRegisterOdd` in
 `checks/auth/register_odd_test.go`. That test also covers two-step forms,
 a terms page, a code instead of a link, and passwordless sign-up.
 
+## Registration by invitation
+
+With `register: {count: 2, invite: true}` and only the administrator's
+account given, the eleven apps with one (all but Keycloak, whose users are
+made in another realm's console) each gave two accounts that signed in, by
+an emailed link, a typed password, or Mattermost's shared link
+(2026-12-23). `../invite/validate.py --register` repeats it; what each app
+needed is in [its README](../invite/#things-the-apps-needed).
+
 ## Password reset
 
 The same lab tests `auth.password-reset` on the accounts the scan registers:

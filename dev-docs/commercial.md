@@ -118,7 +118,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | Emailed codes and magic links | ✅ an inbox you own (IMAP, POP3) or interactsh | ❔ | ❔ | ❔ | 🟡 Bright's inboxes, codes only | ✅ Escape's inbox | 🟡 a poller you build | – |
 | Lost session, signed in again | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Several accounts with roles | ✅ any number, every check | 🟡 one per scan, no comparison | 🟡 two users and an admin, APIs only | ✅ needs OpenAPI | 🟡 AI pentest module | ✅ | 🟡 a second user, APIs only | – |
-| Accounts the scan registers itself | ✅ up to five, confirmed through the inbox | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
+| Accounts the scan registers itself | ✅ up to five, by sign-up or by an administrator's invitation, confirmed through the inbox | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | – |
 | Secrets from a vault | ✅ 1Password, environment, files | ❔ | ✅ Vault, Azure Key Vault | ✅ environment | ❔ | ❔ | ✅ credentials manager | P3 S: HashiCorp Vault |
 | mTLS client certificates | ✅ PEM or PKCS#12, every check and the browser; servers taking any certificate reported | ❔ | ❔ | ✅ | ✅ smart cards too | ❔ | ✅ | – |
 | Request signing (AWS SigV4, HMAC) | ❌ | ✅ SigV4, Hawk, EdgeGrid, OAuth 1.0a | 🟡 scripts | 🟡 scripts | 🟡 scripts | ❔ | ✅ | P2 M |
@@ -274,7 +274,8 @@ Most of it is outside what yawast is for, but users will ask.
   per-developer price. Every commercial tool here needs its vendor's
   platform; four of the six run the scan in their own cloud (Invicti's
   can also run on-prem).
-- **Accounts, end to end.** Registering its own accounts through your inbox
+- **Accounts, end to end.** Registering its own accounts through your inbox,
+  or having an administrator's account invite them,
   and testing lockout, reset, two-factor, email changes, deletion, and an
   administrator's actions against them. No commercial scanner tests these;
   Escape and Bright test a few, in their AI pentest products.

@@ -397,6 +397,60 @@ accounts:
 	}
 }
 
+func TestParseInvite(t *testing.T) {
+	const box = "inbox: {address: scan@example.com, imap: {host: h, user: u, password: p}}\n"
+	accounts := func(s string) string { return box + "accounts:\n" + s }
+	const admin, bob, carol = "  - {name: root, role: admin, form: {user: root, password: p}}\n",
+		"  - {name: bob, form: {user: bob, password: p}}\n", "  - {name: carol, form: {user: carol, password: p}}\n"
+	for _, tt := range []struct{ name, doc, by, err string }{
+		{"the administrator", accounts(bob+admin) + "register: {invite: true}", "root", ""},
+		{"empty settings", accounts(bob+admin) + "register: {invite: {}}", "root", ""},
+		{"the one named", accounts(bob+admin) + "register: {invite: {by: bob, url: /team, role: Viewer}}", "bob", ""},
+		{"the only one", accounts(bob) + "register: {invite: true}", "bob", ""},
+		{"off", accounts(bob+admin) + "register: {invite: false}", "", ""},
+		{"nobody to choose", accounts(bob+carol) + "register: {invite: true}", "", "name the account that invites"},
+		{"no accounts", box + "register: {invite: true}", "", "name the account that invites"},
+		{"a name not given", accounts(bob) + "register: {invite: {by: dave}}", "", `"dave" isn't one of the scan's accounts`},
+		{"one without the browser", accounts("  - {name: api, bearer: t}\n") + "register: {invite: {by: api}}", "", "doesn't sign in through the browser"},
+		{"a misspelled key", accounts(admin) + "register: {invite: {rol: Viewer}}", "", `unknown key "rol"`},
+		{"neither", accounts(admin) + "register: {invite: maybe}", "", "invite: is true"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			c, err := Parse([]byte(tt.doc))
+			if tt.err != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.err) {
+					t.Fatalf("%v (want %q)", err, tt.err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.by == "" {
+				if c.Register.Invite != nil {
+					t.Fatal("on")
+				}
+				return
+			}
+			// Not one the scan made.
+			c.Accounts = append([]*Account{{Name: "registered-1", Role: RoleAdmin, Registered: true, Form: &Form{User: "x"}}}, c.Accounts...)
+			if a, err := c.Inviter(); err != nil || a.Name != tt.by {
+				t.Fatalf("%v, %v", a, err)
+			}
+			// Left out of the scan's accounts, it doesn't invite.
+			if tt.by == "bob" && c.Find("root") != nil {
+				picked, err := c.Pick([]string{"root"})
+				if err != nil {
+					t.Fatal(err)
+				}
+				if a, err := picked.Inviter(); err == nil {
+					t.Fatalf("%s invites, not chosen for the scan", a.Name)
+				}
+			}
+		})
+	}
+}
+
 func TestParseRegister(t *testing.T) {
 	c, err := Parse([]byte(`
 inbox: {address: scan@example.com, imap: {host: h, user: u, password: p}}

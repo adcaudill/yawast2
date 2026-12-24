@@ -118,7 +118,7 @@ func (t *Tab) ChangePassword(ctx context.Context, current, next string) bool {
 			v = current
 		}
 		_, _ = Evaluate[bool](t, `(() => { document.querySelectorAll('[data-yawast-pwfill]').forEach(e => e.removeAttribute('data-yawast-pwfill'));
-  const e = document.querySelectorAll('[data-yawast-pwc]')[`+itoa(i)+`]; e.setAttribute('data-yawast-pwfill', ''); e.focus(); e.value = ''; return true; })()`)
+  const e = document.querySelectorAll('[data-yawast-pwc]')[`+itoa(i)+`]; e.setAttribute('data-yawast-pwfill', ''); e.focus(); `+clearInput+`(e); return true; })()`)
 		tctx, cancel := context.WithTimeout(t.ctx, 10*time.Second)
 		err := chromedp.Do(tctx, chromedp.SendKeys(chromedp.CSS(`[data-yawast-pwfill]`), v))
 		cancel()

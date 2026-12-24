@@ -38,7 +38,9 @@ type activation struct {
 	typed    bool
 	// unverified says the account signed in (as unverifiedAs) before its
 	// confirmation link was followed.
-	unverified   bool
+	unverified bool
+	// invited: the email was an invitation another user had the site send.
+	invited      bool
 	unverifiedAs string
 }
 
@@ -61,7 +63,7 @@ func passwordIn(m *inbox.Message, typed string) (string, bool) {
 		p := strings.TrimRight(sub[1], ".,;)")
 		// A password has letters and digits or symbols; a word ("below",
 		// "reset") or a URL isn't one.
-		if strings.Contains(p, "://") || !strings.ContainsAny(p, "0123456789!@#$%^&*-_+=?") {
+		if strings.Contains(p, "://") || strings.HasPrefix(p, "//") || !strings.ContainsAny(p, "0123456789!@#$%^&*-_+=?") {
 			continue
 		}
 		return p, false
@@ -362,10 +364,14 @@ func reportEmailed(env *engine.Env, acts []activation) {
 		if a.password == "" || !a.typed {
 			continue
 		}
+		how := "the email confirming the sign-up repeats the password typed into the sign-up form"
+		if a.invited {
+			how = "the email telling a new user of their account repeats the password typed into the form that made it"
+		}
 		env.Emit(finding.Finding{RuleID: rulePasswordEmailed, Confidence: finding.ConfidenceCertain,
 			Location: finding.Location{URL: env.Target.String()}, Key: "emailed",
 			Evidence: finding.Evidence{Data: map[string]string{"account": a.account, "email": a.email,
-				"how": "the email confirming the sign-up repeats the password typed into the sign-up form"}}})
+				"how": how}}})
 		return
 	}
 }
@@ -467,11 +473,15 @@ func (l *lifecycle) testReuse(ctx context.Context) {
 	real, session := open(l.act.link)
 	bad, _ := open(strings.Replace(l.act.link, l.act.token, alterToken(l.act.token), 1))
 	at := finding.Location{URL: l.act.link}
+	what := "activation link"
+	if l.act.invited {
+		what = "invitation link"
+	}
 	if session != nil && l.oracle != nil {
 		if ex, err := l.oracle.get(ctx, l.env, session); err == nil && l.oracle.isSignedIn(ex) {
 			ev := ex.Evidence()
 			ev.Data = map[string]string{"email": l.act.email, "checked_at": l.oracle.url,
-				"how": "the activation link, opened again after the account was activated, signed it in"}
+				"how": "the " + what + ", opened again after the account was activated, signed it in"}
 			l.env.Emit(finding.Finding{RuleID: ruleActivationLoginReused, Confidence: finding.ConfidenceCertain, Location: at, Evidence: ev})
 			return
 		}
@@ -488,7 +498,7 @@ func (l *lifecycle) testReuse(ctx context.Context) {
 	l.env.Emit(finding.Finding{RuleID: ruleActivationReusable, Confidence: finding.ConfidenceFirm, Location: at,
 		Evidence: finding.Evidence{Data: map[string]string{"email": l.act.email, "page": truncate(oneLine(real), 200),
 			"refused": truncate(oneLine(bad), 200),
-			"how":     "the activation link, opened again after the account was activated, is still accepted; the same link with its token changed is refused"}}})
+			"how":     "the " + what + ", opened again after the account was activated, is still accepted; the same link with its token changed is refused"}}})
 }
 
 // alterToken changes a token's last four characters, keeping its shape.

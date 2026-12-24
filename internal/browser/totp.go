@@ -222,7 +222,7 @@ func (t *Tab) TOTPReveal(ctx context.Context) bool { return t.clickMarked(ctx, "
 func (t *Tab) SubmitTOTP(ctx context.Context, value, name string) error {
 	fill := func(mark, v string) error {
 		sel := `[data-yawast=` + mark + `]`
-		if ok, _ := Evaluate[bool](t, `(() => { const e = document.querySelector('`+sel+`'); if (!e) return false; e.focus(); e.value = ''; return true; })()`); !ok {
+		if ok, _ := Evaluate[bool](t, `(() => { const e = document.querySelector('`+sel+`'); if (!e) return false; e.focus(); `+clearInput+`(e); return true; })()`); !ok {
 			return nil
 		}
 		tctx, cancel := context.WithTimeout(t.ctx, 10*time.Second)

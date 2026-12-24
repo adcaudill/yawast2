@@ -232,6 +232,7 @@ auth:
   register:
     count: 2                    # accounts to make (default 1, at most 5)
     # url: /user/sign_up        # the sign-up page (default: found)
+    # invite: true              # by invitation, on a site without sign-up (see below)
     # fields: {company: Lab}    # values for other fields, by name
     # totp: true                # set up an authenticator app on each (see below)
     # totp_url: /settings/2fa   # the page that sets one up (default: found)
@@ -247,6 +248,40 @@ For each account, yawast takes an address from the inbox (`scan+yw<random>@examp
 The password fits the form's rules: its input's length limits and pattern, and what the form says ("8-12 characters, letters and numbers only"). The strongest shape comes first, with two of each kind of character. If the site refuses the form, yawast reads the error and tries another password shape, a new address, or a letters-only username.
 
 yawast follows the steps after the form: a second page of fields, a terms page, or a code the site emails. It follows an emailed confirmation link, pressing the page's one button if that's all the page asks. If the page sets or asks for a password, yawast gives it, replacing any suggested one. A sign-up with only an address and no password at all makes an account that signs in by magic link. yawast then signs in with the new account and keeps it only if that works. With no account given, the first one made is the scan's own. The others are added as peers, so `auth.cross-account` has accounts to compare without your making any. A sign-up form with a CAPTCHA isn't attempted, and the scan says so. If a site refuses plus-addresses, the scan says so too: give the inbox an address on a catch-all domain, or use `oob: true`. The report notes each account made, and their passwords are redacted. Some sites make the first account on a new site its administrator: give such a site one first.
+
+##### Accounts made by invitation
+
+On many sites, corporate ones most of all, nobody signs up: an administrator, or another user, invites them. With `invite`, an account you give does that for the scan:
+
+```yaml
+auth:
+  accounts:
+    - name: admin
+      role: admin
+      form: {user: siteadmin, password: {env: ADMIN_PASSWORD}}
+  inbox: {address: scan@example.com, imap: {host: mail.example.com, user: scan@example.com, password: {env: INBOX_PASSWORD}}}
+  register:
+    count: 2
+    invite: true                # the account with role: admin invites
+    # invite:
+    #   by: carol               # or another account that may
+    #   url: /settings/members  # the page that invites (default: found)
+    #   role: Viewer            # the role to give (default: an ordinary one)
+```
+
+`invite: true` uses the first account with `role: admin`, or the only account you give. The inviter must be one of the scan's accounts and sign in through the browser. For each account, one at a time, yawast signs the inviter in, in a browser of its own, and looks for the form that invites or adds a user. It starts from the page signing in leads to: its "Invite people" and "New user" links and buttons, its menus, its links to users, members, or settings, then the usual paths. It gives the form an address from the inbox, a name and username, and a password if it asks for one, and ticks "send an invitation". `register.fields` answers other fields, by name or by label.
+
+**The accounts are never administrators unless you ask.** If the form's role is an administrator's, an owner's, or a manager's, yawast chooses an ordinary one (a member or user, then a viewer, then an editor). If it can't, it sends nothing and says so: name one with `role`.
+
+The new account is then taken up in another browser, whichever way the site gives it:
+
+- the link it emails, or shows the inviter to pass on: accepted, and a password (and a name) given;
+- a password the inviter typed, or a temporary one the site emails or shows, replaced if the first sign-in asks;
+- a link for anybody ("Copy invite link"), where that's all the site offers. A link to decline is never opened.
+
+As with sign-up, an account is kept only if it signs in. These accounts are used like any registered ones, by every check below: an invitation's link is tested as an activation link is. The scan itself still signs in as the first account you give. If you already have a link anyone can sign up with, you don't need `invite`: set it as `register.url`.
+
+If yawast doesn't find the form, set `invite.url`. If the site refuses it, the scan says what the site said, or which field it needs.
 
 #### Account activation and deletion
 
