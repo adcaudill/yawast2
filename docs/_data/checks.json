@@ -6915,7 +6915,7 @@
   {
     "id": "inject.xss.stored",
     "name": "Stored cross-site scripting",
-    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
+    "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again, as each of the scan's accounts and as the browser draws them, to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
     "phase": "write",
     "intrusiveness": "intrusive",
     "tags": [
@@ -6947,6 +6947,24 @@
         "level": "dangerous",
         "adds": "On a page that sets a cookie, where the server may be Ruby: X-Forwarded-Host as a long run of letters and \"..\", which Rails before 6.1.7.1 and 7.0.4.1 matched with a quadratic pattern to find a cookie's domain (CVE-2023-22792). The header is the response's host: a cache keeping the response would serve it to others."
       }
+    ]
+  },
+  {
+    "id": "inject.stored-later",
+    "name": "Stored values shown later",
+    "description": "Fetches the site's pages once more at the end of the scan, as each of the scan's accounts, for stored cross-site scripting and second-order SQL injection that show only some time after the value was stored.",
+    "phase": "load",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "injection",
+      "stored"
+    ],
+    "rules": [
+      "inject.xss.stored",
+      "inject.sqli.second-order"
+    ],
+    "after": [
+      "inject.redos"
     ]
   },
   {

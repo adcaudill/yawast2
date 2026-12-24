@@ -39,6 +39,10 @@ type Viewer struct {
 // maxViewerSignIns bounds how often a viewer signs in again.
 const maxViewerSignIns = 5
 
+// checkViewerEvery is how often at most a viewer's session is checked: it
+// may be refused many pages in a row.
+const checkViewerEvery = 5 * time.Second
+
 // NewViewer returns the viewer signed in with session.
 func NewViewer(name, role string, session *httpx.Session) *Viewer {
 	return &Viewer{Name: name, Role: role, session: session}
@@ -78,7 +82,7 @@ func (v *Viewer) Get(ctx context.Context, env *engine.Env, u string) (*httpx.Exc
 // renewIfEnded signs in again if the page signing in led to says the
 // session ended (mu held).
 func (v *Viewer) renewIfEnded(ctx context.Context, env *engine.Env) {
-	if v.SignIn == nil || v.SignedOut == nil || v.Landing == "" || v.gaveUp || v.uninformative || time.Since(v.checked) < 5*time.Second {
+	if v.SignIn == nil || v.SignedOut == nil || v.Landing == "" || v.gaveUp || v.uninformative || time.Since(v.checked) < checkViewerEvery {
 		return
 	}
 	ended := func() (bool, error) {

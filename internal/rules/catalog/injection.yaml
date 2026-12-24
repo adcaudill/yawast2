@@ -240,7 +240,9 @@ rules:
       their actions in the application, and what the page shows them are the
       attacker's. The evidence names the page it's shown on (shown_at), who
       sees it (seen_by: anyone, when the page shows it without the scan's
-      session), the context, and what each special character becomes there.
+      session; or another account, where only it is shown the value, such as
+      an administrator reading what a customer sent), whether the page's own
+      script draws it (drawn_by), the context, and what each special character becomes there.
       yawast confirmed it with markup that does nothing (an element or
       attribute of its own, a script string joined to another); test content
       it submitted stays on the site, listed in the check's notes.

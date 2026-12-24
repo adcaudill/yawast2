@@ -37,6 +37,8 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 
 **Better detection**
 
+* Stored XSS is found where another account sees it (a customer's message in an administrator's queue, with a second account given), and where a page's script draws it from an API's answer. Second-order SQL injection is looked for on the other accounts' pages too. Where each input's value shows is found once and shared, instead of each check searching the site by itself.
+* Signed in as an administrator, the account's own pages linked from the site's menu (Gogs: its repositories, issues, and profile) are no longer taken for the administration area, which had left their forms untested.
 The generic checks now find many more real-world flaws on their own, without a product-specific check:
 
 * Forms and API requests are filled in with values that fit what the page or the API's description asks for (ranges, patterns, lengths, dates, lists without a default choice), and with values the page's script accepts, so tests get past validation.
