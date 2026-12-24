@@ -2,11 +2,13 @@ package inject
 
 import (
 	"context"
+	"errors"
 	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -95,5 +97,37 @@ func TestDeferRestore(t *testing.T) {
 	putBack()
 	if want := []string{"z", "mine", "mine", "mine"}; !slices.Equal(got, want) {
 		t.Errorf("two inputs: sent %q, want %q", got, want)
+	}
+}
+
+// TestRestorePastBudget: an endpoint whose creation budget is spent still
+// has its record put back.
+func TestRestorePastBudget(t *testing.T) {
+	t.Parallel()
+	about, n := "mine", 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		about = r.FormValue("about")
+		n++
+		http.Redirect(w, r, "/log/"+strconv.Itoa(n), http.StatusFound) // each looks like a new record
+	}))
+	defer srv.Close()
+	page, _ := url.Parse(srv.URL + "/me/profile/edit")
+	_, forms := htmlx.Parse(page, []byte(`<form method="post" action="/me/profile"><textarea name="about">mine</textarea></form>`))
+	opts := httpx.DefaultOptions()
+	opts.CreationBudget = 3
+	c, _ := httpx.New(opts)
+	ctx, putBack := c.DeferRestore(httpx.WithCheck(t.Context(), "inject.test"))
+	held := false
+	for i := range 6 {
+		req, err := FromForm(forms[0], "form@"+page.String())[0].Build(ctx, "v"+strconv.Itoa(i), Replace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = c.Do(req)
+		held = held || errors.Is(err, httpx.ErrCreationBudget)
+	}
+	putBack()
+	if !held || about != "mine" || len(c.Unrestored()) != 0 {
+		t.Errorf("held %v, left %q, not put back %v", held, about, c.Unrestored())
 	}
 }
