@@ -37,6 +37,8 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 
 **Better detection**
 
+* Blind cross-site scripting (`inject.xss.blind`, `--level dangerous` with `--oob`): a script stored through each input, and sent in the headers applications log, reports the page it runs on when someone opens one the scan can't see, such as a support queue or a log viewer. It asks for an image and does nothing else. Edited records are put back at the end of the scan.
+* With `--oob`, a DNS lookup that comes first (a mail gateway's) no longer hides what reaches the same host later, and an inbox on the out-of-band server reads every message sent to an address, not only the first.
 * Stored XSS is no longer missed at random where a filter takes out a script element and the markup around it: each kind of markup that runs script is tried alone before a field counts as filtered.
 * A sign-up whose form went away while the scan filled it again counts as made, so the account is used.
 * A form that edits a record is put back once an input's tests are done, in place of after every value, so a scan sends fewer writes. It's still put back at once after a server error, when a value moves the record, and before the same value or the record's own is sent. The checks that read the page an edit leads to now see the value they tested there; it had been put back by then.

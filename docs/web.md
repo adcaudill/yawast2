@@ -70,6 +70,7 @@ The out-of-band checks run at `--level safe`. As with every check, GET parameter
 - **Blind command injection** (`inject.cmdi`): `nslookup <host>` after each common shell separator, one host per separator, so a hit names the one that worked.
 - **Blind XML external entities** (`inject.xxe`): a general entity, and an external DTD, naming a host.
 - **Second-order SQL injection** (`inject.sqli.second-order`, at `--level dangerous` only): SQL that makes the database look up a host, stored through every form and left there. Whatever puts the stored value in SQL later, a page or a nightly job the scan never sees, is reported when its lookup arrives, naming the field. It stores code on the site, so it's for disposable test systems.
+- **Blind cross-site scripting** (`inject.xss.blind`, at `--level dangerous` only): a script stored through every form, query, and JSON body, and sent in the headers applications log (User-Agent, Referer, X-Forwarded-For). When someone opens a page that shows it unencoded, such as a support queue or a log viewer the scan can't see, their browser asks the out-of-band server for an image, and the finding names the input and the page. See [below](#blind-cross-site-scripting).
 - **SQL injection** (`inject.sqli`): a name lookup from inside the statement, in each database's way (Oracle's UTL_INADDR, PostgreSQL's dblink, SQL Server's UNC paths, MySQL's LOAD_FILE on Windows). Each needs a privilege or a feature the database may not grant, but where one works it finds injection nothing else can, such as a query a background job runs later.
 - **Blind code injection** (`inject.code`): in each language and context the check tries (the whole value, single- and double-quoted strings), an expression that only looks a host up, in a form only that language parses. PHP's is `(fn()=>gethostbyname('<host>'))()`, so Perl, which also has `gethostbyname`, runs nothing of it. Python uses `socket.gethostbyname`, Perl `scalar(gethostbyname(...))`, Ruby `Resolv.getaddress`, and Node.js `dns.lookup`. One host per language and context, so a hit names both. This finds code evaluated where nothing shows: no result, no error, no time to measure.
 - **Blind template injection** (`inject.ssti`): each engine's way from a template to a lookup, such as Jinja2 through `lipsum.__globals__`, Mako, Tornado, Twig (`map('file_get_contents')`, an HTTP request), Smarty, Nunjucks, EJS, Pug, ERB, FreeMarker, Velocity, Thymeleaf, Pebble, and Razor, with the engines the stack rules out left out. This finds a template rendered where its output never shows, such as an email.
@@ -79,6 +80,20 @@ The out-of-band checks run at `--level safe`. As with every check, GET parameter
 - **SSRF through headers**, **open proxies**, **Host routing**, and **httpoxy**: a callback host in Referer and the forwarding headers, in absolute URLs and CONNECT tunnels, in the Host header, and in a Proxy header.
 
 A target that connected to the host (HTTP, LDAP) is reported as certain. One that only looked the host up (DNS) is reported as firm, because a resolver along the way, or a validator checking the name, makes lookups too.
+
+### Blind cross-site scripting
+
+`inject.xss.blind` leaves a live script on the site, which runs in the browser of whoever opens the page that shows it. That's often a member of staff, so use it on test systems, and tell the people who work there.
+
+```sh
+yawast scan https://staging.example.com --level dangerous --oob https://oast.example.com --oob-token '…' --oob-wait 1h
+```
+
+- **What the script does:** it asks the out-of-band server for one image, and sends the address of the page it ran on, without the query string. It loads no script and reads no cookies or page content. As with any request, the server also sees the visitor's IP address and browser. With `--oob public`, a third party runs that server, so internal page addresses go to them; prefer your own.
+- **What's reported:** only a script that ran. The request has to hold a product the script worked out, so a mail gateway that fetches every address in a message isn't a finding.
+- **How long it listens:** until the scan ends. Raise `--oob-wait` to give someone time to open the pages, or open them yourself while the scan waits.
+- **What stays:** new records (a ticket, a comment) stay, and the check's notes list where they were made. Records that a form edits, such as a profile, keep their text with the script after it, and are put back at the end of the scan, also when you stop it with Ctrl-C.
+- **What it doesn't cover:** sign-in, registration, and password forms, script that needs a click, and a value inside a script that encodes quotes but not `</script>`, since trying that could break the page for the people using it. If the application is served over HTTPS, the out-of-band server has to answer HTTPS too, as browsers block the image otherwise.
 
 ## Limits only the client has
 

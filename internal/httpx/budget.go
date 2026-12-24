@@ -39,6 +39,7 @@ type creations struct {
 	seenIDs map[string]map[string]bool
 	full    map[string]bool
 	edit    map[string]bool // endpoints proven to edit one record (edits)
+	extra   map[string]int  // requests let past a spent budget (WithExtraRecords)
 	held    int
 }
 
@@ -186,10 +187,35 @@ func (b *creations) allows(req *http.Request) bool {
 		return true
 	}
 	if b.full[k] {
+		if req.Context().Value(extraRecordsKey{}) != nil && b.extra[k] < maxExtraRecords {
+			b.extra[k]++
+			return true
+		}
 		b.held++
 		return false
 	}
 	return true
+}
+
+type noBudgetKey struct{}
+
+// WithoutCreationBudget returns ctx for requests that put records back
+// themselves: they make none, and are never held for the budget.
+func WithoutCreationBudget(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noBudgetKey{}, true)
+}
+
+type extraRecordsKey struct{}
+
+// maxExtraRecords is how many requests WithExtraRecords lets past an
+// endpoint's spent budget.
+const maxExtraRecords = 6
+
+// WithExtraRecords returns ctx for a check that needs only a record or two
+// of each endpoint, but runs after others that spent its budget: a few of
+// its requests are sent all the same.
+func WithExtraRecords(ctx context.Context) context.Context {
+	return context.WithValue(ctx, extraRecordsKey{}, true)
 }
 
 // record counts a response that made a record: for an operation, a call

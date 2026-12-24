@@ -259,6 +259,39 @@ rules:
       - title: OWASP - Cross Site Scripting Prevention Cheat Sheet
         url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
 
+  - id: inject.xss.blind
+    name: Blind Cross-Site Scripting
+    severity: high
+    description: >-
+      Input the application stores is shown, on a page the scan didn't see (a
+      support queue, a moderation page, a log viewer, or another application
+      that reads the same data), without encoding suitable for where it
+      lands: a script submitted through it ran in the browser of whoever
+      opened that page. They're usually staff, so an attacker's script would
+      act with an administrator's or agent's access. The evidence names the
+      input (stored_by), the page the script ran on (ran_on, without its
+      query string), and the request its browser made. yawast's script asks
+      for an image on the out-of-band server and does nothing else; the
+      request holds a product the script worked out, so a program that only
+      fetches addresses it finds in text isn't reported. Records made while
+      testing stay on the site, listed in the check's notes; edited ones are
+      put back at the end of the scan.
+    remediation: >-
+      Encode stored data for the context it's written into on the page named
+      in ran_on, and on every other internal page that shows it: back-office
+      tools and log viewers need the same output encoding as public pages.
+      Use a templating system that encodes by default, and a vetted HTML
+      sanitizer where formatting is allowed. A restrictive
+      Content-Security-Policy on internal applications limits what injected
+      markup can run.
+    cwe: [79]
+    tags: [injection, xss, stored]
+    references:
+      - title: OWASP - Cross Site Scripting Prevention Cheat Sheet
+        url: https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html
+      - title: OWASP WSTG - Testing for Stored Cross Site Scripting
+        url: https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/07-Input_Validation_Testing/02-Testing_for_Stored_Cross_Site_Scripting
+
   - id: inject.css.reflected
     name: CSS Injection (Reflected)
     severity: medium

@@ -24,6 +24,10 @@ func init() { engine.Register(Stored{}) }
 
 const ruleStored = "inject.xss.stored"
 
+// provenStored names the fields stored XSS was confirmed in, which need no
+// blind test.
+var provenStored = engine.NewKey[[]string]("xss.stored.proven")
+
 // Bounds: the submissions seeded (each a write to the site), the pages
 // fetched to find where seeds are shown, and the pages tried per seed.
 const (
@@ -163,6 +167,7 @@ func (Stored) Run(ctx context.Context, env *engine.Env) error {
 		}
 		if f := st.exploit(ctx, sd, sinks[sd.token], &skipped); f != nil {
 			env.Emit(*f)
+			engine.Append(env.KB, provenStored, sd.sub.String()+" "+sd.point.Name)
 		} else if sd.probe != nil {
 			unproven = append(unproven, sd)
 		}

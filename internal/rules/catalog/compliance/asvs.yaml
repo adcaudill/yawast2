@@ -48,8 +48,8 @@ requirements:
   - id: "V1.3.1"
     title: "All untrusted HTML input from WYSIWYG editors or similar is sanitized using a well-known and secure HTML sanitization library or… (L1)"
     testable: true
-    note: "Partly covered: inject.xss.stored; rich-text editors not targeted specifically"
-    rules: [inject.xss.stored]
+    note: "Partly covered: inject.xss.stored, inject.xss.blind; rich-text editors not targeted specifically"
+    rules: [inject.xss.stored, inject.xss.blind]
 
   - id: "V1.3.2"
     title: "Application avoids the use of eval() or other dynamic code execution features such as Spring Expression Language (SpEL) (L1)"

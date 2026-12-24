@@ -55,7 +55,7 @@ below, so a change here belongs there too.
 | V1.2.3 | Output encoding or escaping is used when dynamically building JavaScript content (including JSON), to avoid changing the message or… | ✅ | `inject.xss.reflected` in script contexts, JSON served as HTML, `inject.json` (a value that closes its string and adds a member to a JSON response) |
 | V1.2.4 | Data selection or database queries (e.g., SQL, HQL, NoSQL, Cypher) use parameterized queries, ORMs, entity frameworks, or are otherwise… | ✅ | `inject.sqli`, `inject.sqli.second-order`, `inject.nosqli`, `http.sql-statement` |
 | V1.2.5 | Application protects against OS command injection and that operating system calls use parameterized OS queries or use contextual command… | ✅ | `inject.cmdi`, `app.bash.shellshock` |
-| V1.3.1 | All untrusted HTML input from WYSIWYG editors or similar is sanitized using a well-known and secure HTML sanitization library or… | 🟡 | `inject.xss.stored`; rich-text editors not targeted specifically |
+| V1.3.1 | All untrusted HTML input from WYSIWYG editors or similar is sanitized using a well-known and secure HTML sanitization library or… | 🟡 | `inject.xss.stored`, `inject.xss.blind`; rich-text editors not targeted specifically |
 | V1.3.2 | Application avoids the use of eval() or other dynamic code execution features such as Spring Expression Language (SpEL) | ✅ | `inject.code`, `inject.el`, `inject.ssti`, `app.commons-text.cve-2022-42889`, `app.spring.cve-2022-22965` |
 | V1.5.1 | Application configures XML parsers to use a restrictive configuration and that unsafe features such as resolving external entities are… | ✅ | `inject.xxe`, `inject.xinclude`, XXE in uploads |
 

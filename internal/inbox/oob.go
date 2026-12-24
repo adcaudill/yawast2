@@ -23,14 +23,18 @@ func (b *oobBackend) newAddress(tag string) string {
 	if tag == "" {
 		tag = randomTag()
 	}
-	host := b.session.Payload(func(hits []oob.Interaction) {
+	read := 0 // of the address's interactions: each message comes with those before it
+	host := b.session.Payload(func(hits []oob.Interaction) bool {
 		b.mu.Lock()
 		defer b.mu.Unlock()
-		for _, h := range hits {
+		news := hits[read:]
+		read = len(hits)
+		for _, h := range news {
 			if strings.EqualFold(h.Protocol, "smtp") && h.RawRequest != "" {
 				b.msgs = append(b.msgs, []byte(smtpBody(h.RawRequest)))
 			}
 		}
+		return false // more may be sent to it
 	})
 	addr := strings.ToLower(tag + "@" + host)
 	b.mu.Lock()

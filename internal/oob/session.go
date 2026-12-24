@@ -8,9 +8,10 @@ import (
 )
 
 // Session hands out payload hosts for a scan and reports what reaches each:
-// it polls the server in the background, and calls a host's callback once,
-// with every interaction it had, a poll after the first (a DNS lookup and
-// the HTTP request after it arrive together). Finish waits for late ones.
+// it polls the server in the background, and calls a host's callback with
+// every interaction it had, a poll after the first (a DNS lookup and the
+// HTTP request after it arrive together): once, or again as more arrive
+// until the callback has what it waits for. Finish waits for late ones.
 type Session struct {
 	c        *Client
 	interval time.Duration
@@ -27,10 +28,11 @@ type Session struct {
 }
 
 type expect struct {
-	hit   func([]Interaction)
+	hit   func([]Interaction) bool
 	got   []Interaction
 	first time.Time
-	fired bool
+	fired bool // done, or being told
+	known bool // counted as matched
 }
 
 // Stats says what a session did.
@@ -54,9 +56,12 @@ func NewSession(c *Client, interval time.Duration) *Session {
 // Server is the server's host.
 func (s *Session) Server() string { return s.c.Server() }
 
-// Payload returns a new host for a payload; hit is called, once, with the
-// interactions that reach it (from the poller's goroutine).
-func (s *Session) Payload(hit func([]Interaction)) string {
+// Payload returns a new host for a payload; hit is called with the
+// interactions that reach it (from the poller's goroutine): once, when it
+// returns true; after false, again with all of them when more arrive (a
+// mail gateway that looks the host up mustn't hide the browser that comes
+// later).
+func (s *Session) Payload(hit func([]Interaction) bool) string {
 	id, host := s.c.NewHost()
 	s.mu.Lock()
 	s.expects[id] = &expect{hit: hit}
@@ -106,15 +111,23 @@ func (s *Session) poll(ctx context.Context, final bool) {
 		e.got = append(e.got, i)
 	}
 	for _, e := range s.expects {
-		if !e.fired && len(e.got) > 0 && (final || now.Sub(e.first) >= s.interval) {
+		if !e.fired && !e.first.IsZero() && (final || now.Sub(e.first) >= s.interval) {
 			e.fired = true
-			s.matched++
+			if !e.known {
+				e.known = true
+				s.matched++
+			}
 			fire = append(fire, e)
 		}
 	}
 	s.mu.Unlock()
 	for _, e := range fire {
-		e.hit(e.got)
+		if e.hit(e.got) {
+			continue
+		}
+		s.mu.Lock()
+		e.fired, e.first = false, time.Time{}
+		s.mu.Unlock()
 	}
 }
 

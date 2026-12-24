@@ -6913,6 +6913,24 @@
     ]
   },
   {
+    "id": "inject.xss.blind",
+    "name": "Blind cross-site scripting",
+    "description": "With --oob: submits, through each form, query, and JSON body that may store something, and in the headers applications log, a script that asks for an image on the out-of-band server and names the page it runs on (without its query), so stored XSS on a page the scan can't open (a support queue, a log viewer) is reported when someone opens it. Nothing else is read or loaded. Edited records are put back at the end of the scan; new ones stay, and are listed.",
+    "phase": "write",
+    "intrusiveness": "dangerous",
+    "tags": [
+      "injection",
+      "xss",
+      "stored"
+    ],
+    "rules": [
+      "inject.xss.blind"
+    ],
+    "after": [
+      "inject.xss.stored"
+    ]
+  },
+  {
     "id": "inject.xss.stored",
     "name": "Stored cross-site scripting",
     "description": "Submits a character-survival probe through each field of each form, query, and JSON body, fetches the site's pages again, as each of the scan's accounts and as the browser draws them, to find where each is shown and what its filtering lets through, then confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
