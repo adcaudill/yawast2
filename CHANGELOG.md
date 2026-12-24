@@ -37,6 +37,8 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 
 **Better detection**
 
+* Stored XSS is no longer missed at random where a filter takes out a script element and the markup around it: each kind of markup that runs script is tried alone before a field counts as filtered.
+* A sign-up whose form went away while the scan filled it again counts as made, so the account is used.
 * A form that edits a record is put back once an input's tests are done, in place of after every value, so a scan sends fewer writes. It's still put back at once after a server error, when a value moves the record, and before the same value or the record's own is sent. The checks that read the page an edit leads to now see the value they tested there; it had been put back by then.
 * Where stored values are shown is found for up to 150 forms and requests, from 50, and stored XSS tests as many.
 * Two forms that edit the same record are put back in the right order, so neither's marker stays.
