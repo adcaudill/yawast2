@@ -49,6 +49,9 @@ document.querySelector('form').addEventListener('submit', function (ev) {
   fetch('/api/ratings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({title: document.getElementById('title').value, stars: stars})});
 });</script>`
 
+// itemPage is one of many alike, each with one field that takes anything.
+const itemPage = `<!doctype html><form method="post" action="/item/%[1]s/label"><input name="label_%[1]s"><button>Save</button></form>`
+
 type limitSite struct {
 	mu     sync.Mutex
 	strict bool
@@ -60,6 +63,10 @@ func (s *limitSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	w.Header().Set("Content-Type", "text/html")
+	if id, ok := strings.CutPrefix(r.URL.Path, "/item/"); ok && r.Method == http.MethodGet {
+		fmt.Fprintf(w, itemPage, html.EscapeString(id))
+		return
+	}
 	switch r.Method + " " + r.URL.Path {
 	case "GET /order":
 		fmt.Fprint(w, orderPage)
@@ -122,11 +129,16 @@ func TestFormLimits(t *testing.T) {
 	}
 	for _, strict := range []bool{false, true} {
 		t.Run(fmt.Sprintf("strict=%v", strict), func(t *testing.T) {
+			t.Parallel()
 			site := &limitSite{strict: strict}
 			srv := httptest.NewServer(site)
 			defer srv.Close()
 			var seed enginetest.Seed
-			for p, src := range map[string]string{"/order": orderPage, "/rate": ratePage} {
+			pages := map[string]string{"/order": orderPage, "/rate": ratePage}
+			for _, id := range []string{"1", "2", "3", "4", "5"} {
+				pages["/item/"+id] = fmt.Sprintf(itemPage, id)
+			}
+			for p, src := range pages {
 				u, _ := url.Parse(srv.URL + p)
 				_, forms := htmlx.Parse(u, []byte(src))
 				seed.Forms = append(seed.Forms, facts.Form{Page: u, Form: forms[0]})
@@ -145,8 +157,11 @@ func TestFormLimits(t *testing.T) {
 			if before != 0 {
 				t.Errorf("trying the forms sent the site %d of them: %v", before, site.posts)
 			}
-			limits := map[string]string{}
+			limits, items := map[string]string{}, 0
 			for _, c := range client {
+				if strings.HasPrefix(c.Page.Path, "/item/") {
+					items++
+				}
 				for _, l := range c.Limits {
 					limits[l.Field+" "+l.Kind] = l.Limit
 				}
@@ -159,6 +174,9 @@ func TestFormLimits(t *testing.T) {
 			}
 			if len(limits) != 6 {
 				t.Errorf("limits: %v", limits)
+			}
+			if items != 3 {
+				t.Errorf("%d forms alike tried, want 3", items)
 			}
 			// The other checks use a code the page takes, and test the API.
 			code, api := false, false

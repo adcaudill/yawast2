@@ -57,6 +57,7 @@ func (FormLimits) Meta() engine.Meta {
 // Bounds on the time spent in the browser.
 const (
 	maxLimitForms = 40
+	maxSameShape  = 3 // forms alike but for the record they're for
 	maxFormTries  = 120
 	maxFormLoads  = 10
 	limitTabs     = 3
@@ -191,11 +192,11 @@ func clientFormKey(page *url.URL, f htmlx.Form, index int) string {
 }
 
 // formSet is the forms tried, over all the tabs.
-type formSet struct{ ch chan map[string]bool }
+type formSet struct{ ch chan map[string]int }
 
 func newFormSet() formSet {
-	s := formSet{make(chan map[string]bool, 1)}
-	s.ch <- map[string]bool{}
+	s := formSet{make(chan map[string]int, 1)}
+	s.ch <- map[string]int{}
 	return s
 }
 
@@ -203,11 +204,37 @@ func (s formSet) take(lf limitForm) bool {
 	m := <-s.ch
 	defer func() { s.ch <- m }()
 	k := clientFormKey(lf.page, lf.form, lf.index)
-	if m[k] || len(m) >= maxLimitForms {
+	if m[k] > 0 || m[""] >= maxLimitForms {
 		return false
 	}
-	m[k] = true
+	shape := "shape " + formShape(lf)
+	if m[shape] >= maxSameShape {
+		return false
+	}
+	m[k]++
+	m[shape]++
+	m[""]++
 	return true
+}
+
+var digits = regexp.MustCompile(`\d+`)
+
+// formShape is the same for the forms of records alike: the product pages
+// of a shop (product_12_qty, product_13_qty), or each record's edit page.
+func formShape(lf limitForm) string {
+	k := clientFormKey(lf.page, lf.form, lf.index)
+	for _, fl := range lf.form.Fields {
+		if !digits.MatchString(fl.Name) {
+			continue
+		}
+		var names []string
+		for _, fl := range lf.form.Fields {
+			names = append(names, digits.ReplaceAllString(fl.Name, "#"))
+		}
+		sort.Strings(names)
+		return strings.Join(names, ",")
+	}
+	return digits.ReplaceAllString(k, "#")
 }
 
 func load(ctx context.Context, tab *browser.Tab, page *url.URL) (string, bool) {
@@ -375,14 +402,22 @@ func (t *formTry) try(values map[string]string, patience time.Duration) *browser
 // site that carries the most of its values.
 func (t *formTry) pick(sent []browser.Outbound, values map[string]string) *browser.Outbound {
 	best, most := -1, 0
+	if t.target != "" {
+		most = -1 // sent where the form is sent: enough by itself
+	}
 	for i, o := range sent {
 		u, err := url.Parse(o.URL)
 		if err != nil || !strings.EqualFold(u.Hostname(), t.lf.page.Hostname()) || (t.target != "" && t.target != o.Method+" "+u.Path) {
 			continue
 		}
+		// Decoded: browsers escape characters url.QueryEscape doesn't (~).
+		body, err := url.QueryUnescape(string(o.Body))
+		if err != nil {
+			body = string(o.Body)
+		}
 		n := 0
 		for _, v := range values {
-			if len(v) > 0 && (bytes.Contains(o.Body, []byte(v)) || bytes.Contains(o.Body, []byte(url.QueryEscape(v)))) {
+			if len(v) > 0 && (bytes.Contains(o.Body, []byte(v)) || strings.Contains(body, v)) {
 				n++
 			}
 		}
