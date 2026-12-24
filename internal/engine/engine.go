@@ -757,6 +757,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	rep.Checks = append([]finding.CheckResult{}, r.results...)
 	if r.cfg.HTTP != nil {
 		sessionNotes(rep, r.cfg.HTTP)
+		unrestoredNotes(rep, r.cfg.HTTP)
 		targetNotes(rep, r.cfg.HTTP)
 		consumedNotes(rep, r.cfg.HTTP)
 	}
@@ -899,6 +900,18 @@ func sessionNotes(rep *finding.Report, c *httpx.Client) {
 	}
 	if i >= 0 {
 		rep.Checks[i].Notes = append(rep.Checks[i].Notes, note)
+	}
+}
+
+// unrestoredNotes says, with the checks that left them, which records the
+// scan edited and couldn't put back.
+func unrestoredNotes(rep *finding.Report, c *httpx.Client) {
+	by := c.Unrestored()
+	for i := range rep.Checks {
+		if forms := by[rep.Checks[i].ID]; len(forms) > 0 {
+			rep.Checks[i].Notes = append(rep.Checks[i].Notes, "couldn't put back the record edited through: "+strings.Join(forms, ", ")+
+				"; it holds a test's value, and tests of the form after that may not have reached it")
+		}
 	}
 }
 

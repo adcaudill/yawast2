@@ -18,6 +18,7 @@ import (
 // (a login's password) that get the same treatment, with their own args.
 // An empty op sends the plain values instead, as the control.
 func (p Point) Object(ctx context.Context, op, arg string, siblings map[string]string) (*http.Request, error) {
+	ctx = p.context(ctx)
 	switch p.Location {
 	case LocJSON:
 		wrap := func(a string) any {

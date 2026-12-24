@@ -3,6 +3,7 @@ package xss
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -401,9 +402,15 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 		return st.finish(ctx, sd, f, v, submitted)
 	}
 	// The seed's own proof, anywhere: free.
+	filtered := map[string]bool{} // views whose text is kept as markup, without script
 	for _, pl := range places {
-		if f := seedProof(sd, pl.r, pl.sk); f != nil {
-			return finish(f, pl.sk.View, nil)
+		if f := seedProof(sd, pl.r, pl.sk); f != nil && !filtered[pl.sk.String()] {
+			f, sub, ok := st.runsScript(ctx, sd, pl.sk, f)
+			if !ok {
+				filtered[pl.sk.String()] = true
+				continue
+			}
+			return finish(f, pl.sk.View, sub)
 		}
 	}
 	// Payloads, where they're most likely to work first: page text that
@@ -418,11 +425,14 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 		if pl.r.kind == ctxRaw && pl.r.tag == "script" && sd.probe != nil && pl.r.surv.Allows("</") {
 			continue // inferred below, without breaking the page's script
 		}
+		if pl.r.kind == ctxHTML && filtered[pl.sk.String()] {
+			continue
+		}
 		tried++
 		var lastSubmit *httpx.Exchange
 		shown := ""
 		sk := pl.sk
-		s := sender{stored: true, do: func(payload string) (*httpx.Exchange, error) {
+		s := sender{stored: true, formatted: filtered[sk.String()], do: func(payload string) (*httpx.Exchange, error) {
 			var ex *httpx.Exchange
 			if sd.sub.Kind == "json" {
 				var err error
@@ -446,6 +456,17 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 			return page, err
 		}}
 		if f := confirm(sd.point, pl.r, skipped, s); f != nil {
+			if pl.r.kind == ctxHTML {
+				var ok bool
+				var sub *httpx.Exchange
+				if f, sub, ok = st.runsScript(ctx, sd, sk, f); !ok {
+					filtered[sk.String()] = true
+					continue
+				}
+				if sub != nil {
+					lastSubmit = sub
+				}
+			}
 			return finish(f, storing.View{URL: evidenceURL(f, shown), Viewer: sk.Viewer, Rendered: sk.Rendered}, lastSubmit)
 		}
 	}
@@ -466,6 +487,60 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 		break // one write
 	}
 	return nil
+}
+
+// runsScript asks, of a value kept as markup (f, an element of ours became
+// one), whether what runs script is kept too. A field for formatted text
+// (a wiki's pages, a comment's HTML) keeps harmless elements by design, and
+// a filter takes the rest out. One submission holds an event handler, a
+// javascript: link, a data block in a script element, and a frame with a
+// document of its own, all of which do nothing. Any kept proves f, which
+// then shows it. With the text around them shown, and none of them kept,
+// it reports false, and notes the field. Where the submission wasn't
+// accepted, or isn't shown whole, f stands as it was.
+func (st *storedRun) runsScript(ctx context.Context, sd *seed, sk sink, f *finding.Finding) (*finding.Finding, *httpx.Exchange, bool) {
+	start, end := "yw"+inject.Letters(8), "yw"+inject.Letters(8)
+	tag, mark := "yw"+inject.Letters(8), "yw"+inject.Letters(8)
+	payload := start + "<" + tag + ` onclick="0">x</` + tag + `><a href="javascript:` + mark + `">x</a>` +
+		`<script type="text/plain">` + mark + `</script><iframe srcdoc="` + mark + `"></iframe>` + end
+	var sub *httpx.Exchange
+	if sd.sub.Kind == "json" {
+		ex, err := st.store.SendJSON(ctx, sd.point, payload)
+		if err != nil {
+			return f, nil, true
+		}
+		sub = ex
+	} else if sub, _ = st.store.Submit(ctx, sd.sub, map[string]string{sd.point.Name: payload}); sub == nil {
+		return f, nil, true
+	}
+	page, err := st.shownAt(ctx, sk, payload)
+	if err != nil || page == nil {
+		return f, nil, true
+	}
+	kept, what := "", ""
+	is := func(v string) bool { return strings.Contains(v, mark) }
+	if el, ok := elementWith(page.Body, tag, "onclick", func(string) bool { return true }); ok {
+		kept, what = el.raw, "an event handler"
+	} else if link := markupLink(page.Body, mark); link != "" {
+		kept, what = link, "a link to a javascript: URL"
+	} else if i := bytes.Index(page.Body, []byte(`<script type="text/plain">`+mark)); i >= 0 && !sk.Rendered { // drawn by a script, it wouldn't run
+		kept, what = `<script type="text/plain">`+mark, "a script element"
+	} else if el, ok := elementWith(page.Body, "iframe", "srcdoc", is); ok {
+		kept, what = el.raw, "a frame with a document of its own"
+	}
+	if kept == "" {
+		if !bytes.Contains(page.Body, []byte(start)) || !bytes.Contains(page.Body, []byte(end)) {
+			return f, nil, true
+		}
+		st.env.Note(fmt.Sprintf("%s in %s is shown as HTML at %s, with event handlers, javascript: links, scripts, and frames taken out: "+
+			"a filter for formatted text, not reported as stored XSS; check that the filter is up to date", sd.point.Name, sd.sub, sk.URL))
+		return nil, nil, false
+	}
+	ev := page.Evidence()
+	ev.Payload, ev.Highlight, ev.Data = payload, kept, f.Evidence.Data
+	ev.Data["why"] = "the stored value is shown as HTML, and " + what + " in it is kept (" + kept + ")"
+	f.Evidence = ev
+	return f, sub, true
 }
 
 // finish completes a finding shown at v (the seed's page, or the page a

@@ -163,9 +163,23 @@ func (p Point) Idempotent() bool {
 // break in a header or a cookie.
 var ErrUnsendable = errors.New("inject: a header can't carry a line break")
 
+// context returns ctx for a request to the point, however it's built: which
+// input it tests, what its form is for, and, for an edit form, how to put
+// its record back.
+func (p Point) context(ctx context.Context) context.Context {
+	ctx = httpx.WithPoint(ctx, string(p.Location)+":"+p.Name)
+	if p.Restore != nil && (p.Location == LocForm || p.Location == LocMultipart) {
+		ctx = httpx.WithRestore(ctx, p.restoreRequest)
+	}
+	if p.Intent != formintent.Unknown {
+		ctx = httpx.WithFormIntent(ctx, string(p.Intent))
+	}
+	return ctx
+}
+
 // Build creates a request with payload placed at this point.
 func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Request, error) {
-	ctx = httpx.WithPoint(ctx, string(p.Location)+":"+p.Name) // for the trace
+	ctx = p.context(ctx)
 	if p.Decode != nil {
 		ctx = httpx.WithDecoder(ctx, p.Decode)
 	}
@@ -174,12 +188,6 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	}
 	if p.Operation != "" {
 		ctx = httpx.WithOperation(ctx, p.Operation)
-	}
-	if p.Restore != nil && p.Location == LocForm {
-		ctx = httpx.WithRestore(ctx, p.restoreRequest)
-	}
-	if p.Intent != formintent.Unknown {
-		ctx = httpx.WithFormIntent(ctx, string(p.Intent))
 	}
 	val := payload
 	if mode == Append {
@@ -297,12 +305,19 @@ func (p Point) body(val string) (string, string, error) {
 
 // restoreRequest sends the edit form's own values again.
 func (p Point) restoreRequest(ctx context.Context) (*http.Request, error) {
-	req, err := http.NewRequestWithContext(ctx, strings.ToUpper(p.Method), p.URL.String(), strings.NewReader(p.Restore.Encode()))
+	body, ctype := p.Restore.Encode(), "application/x-www-form-urlencoded"
+	if p.Multipart {
+		var err error
+		if body, ctype, err = multipartBody(p.Restore, p.Files); err != nil { // its files, none chosen
+			return nil, err
+		}
+	}
+	req, err := http.NewRequestWithContext(ctx, strings.ToUpper(p.Method), p.URL.String(), strings.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
 	p.copyHeaders(req)
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Content-Type", ctype)
 	return req, nil
 }
 

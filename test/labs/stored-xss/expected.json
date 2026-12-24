@@ -14,6 +14,11 @@
   "gogs": [
     "/user/settings full_name -> /labowner/demo/issues (html; seen by anyone)"
   ],
+  "helpdesk": [
+    "/chat body -> /chat (html; seen by signed-in users)",
+    "/company name -> /agent/invoices (second-order SQL injection)",
+    "/ticket message -> /agent/tickets (html; seen by the account agent (user), where the account that stored it isn't shown it)"
+  ],
   "mantis": [
     "/query_store.php query_name -> /manage_filter_edit_page.php (attribute; seen by signed-in users)"
   ],

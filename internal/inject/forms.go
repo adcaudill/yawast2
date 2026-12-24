@@ -155,7 +155,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 	values := submitted(f)
 	intent := formintent.Classify(f.Action, f)
 	var restore url.Values
-	if intent == formintent.Edit && !strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data") {
+	if intent == formintent.Edit {
 		restore = cloneValues(values)
 	}
 	// Empty visible fields get a plausible value, as a person fills them:

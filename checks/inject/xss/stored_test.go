@@ -49,7 +49,8 @@ func (a *storedApp) handler() http.Handler {
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		page(w, `<a href="/guestbook">g</a><a href="/comments">c</a><a href="/profile">p</a><a href="/members">m</a>`+
 			`<a href="/pictures">pic</a><a href="/filters">f</a><a href="/suggest">s</a><a href="/safe">safe</a><a href="/login">l</a>`+
-			`<a href="/wiki">w</a><a href="/notes">n</a><a href="/contacts">ct</a><a href="/tasks">t</a>`)
+			`<a href="/wiki">w</a><a href="/notes">n</a><a href="/contacts">ct</a><a href="/tasks">t</a>`+
+			`<a href="/articles">a</a><a href="/drafts">d</a>`)
 	})
 	// Shown raw on the same page.
 	mux.HandleFunc("/guestbook", func(w http.ResponseWriter, r *http.Request) {
@@ -202,6 +203,29 @@ func (a *storedApp) handler() http.Handler {
 	mux.HandleFunc("GET /contacts/export", csvOf("contacts", false))
 	mux.HandleFunc("/tasks", listed("tasks", "task", "/tasks/export"))
 	mux.HandleFunc("GET /tasks/export", csvOf("tasks", true))
+	// Formatted text, its scripts taken out: all of what runs script
+	// (BookStack's pages), and only script elements.
+	rich := func(kind string, drop ...string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost {
+				a.add(kind, r.FormValue("article"))
+			}
+			text := strings.Join(a.list(kind), "<hr>")
+			for _, d := range drop {
+				text = regexp.MustCompile(d).ReplaceAllString(text, "")
+			}
+			// The last one's start, as the page's description, escaped.
+			last := ""
+			if l := a.list(kind); len(l) > 0 {
+				last = l[len(l)-1]
+			}
+			page(w, `<meta name="description" content="`+html.EscapeString(last[:min(len(last), 14)])+`">`+
+				`<form method="post"><textarea name="article"></textarea><button>Save</button></form>`+text)
+		}
+	}
+	scripts := `(?is)<script\b.*?</script>`
+	mux.HandleFunc("/articles", rich("articles", scripts, `(?i)\son\w+="[^"]*"`, `(?i)<a href="javascript:[^>]*>`, `(?is)<iframe[^>]*>`))
+	mux.HandleFunc("/drafts", rich("drafts", scripts))
 	// A sign-in: never seeded.
 	mux.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
@@ -238,6 +262,7 @@ func TestStored(t *testing.T) {
 		"/pictures/preview text": "/pictures html seed anyone",
 		"/filters name":          "/filters/edit attribute  anyone",
 		"/wiki body":             "/wiki markup markdown anyone",
+		"/drafts article":        "/drafts html seed anyone",
 	}
 	for k, w := range want {
 		if got[k] != w {
@@ -259,7 +284,8 @@ func TestStored(t *testing.T) {
 	for _, c := range rep.Checks {
 		notes += strings.Join(c.Notes, " ")
 	}
-	if !strings.Contains(notes, "remove what it left") || !strings.Contains(notes, "POST /login") {
+	if !strings.Contains(notes, "remove what it left") || !strings.Contains(notes, "POST /login") ||
+		!strings.Contains(notes, "article in POST /articles is shown as HTML") {
 		t.Errorf("notes: %s", notes)
 	}
 }
