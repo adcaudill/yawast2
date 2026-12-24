@@ -513,3 +513,24 @@ func TestLockoutFieldPoints(t *testing.T) {
 		}
 	}
 }
+
+// TestCredentialSettings: forms that add keys, secrets, or variables under
+// settings are held; reading them, and the same words as content, aren't.
+func TestCredentialSettings(t *testing.T) {
+	for _, c := range []struct {
+		method, path string
+		held         bool
+	}{
+		{"POST", "/user/settings/keys", true},
+		{"POST", "/user/settings/actions/secrets", true},
+		{"POST", "/owner/repo/settings/actions/variables/new", true},
+		{"GET", "/user/settings/keys", false},
+		{"POST", "/dictionary/keys", false},
+		{"POST", "/secrets", false},
+		{"POST", "/user/settings/profile", false},
+	} {
+		if h := HazardOf(c.method, &url.URL{Scheme: "http", Host: "git.test", Path: c.path}, Signals{}); h.Found() != c.held {
+			t.Errorf("%s %s: held %v (%s), want %v", c.method, c.path, h.Found(), h, c.held)
+		}
+	}
+}

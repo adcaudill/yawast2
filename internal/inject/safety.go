@@ -432,6 +432,12 @@ func forSubmit(w string) (string, bool) {
 
 func forNames(w string) (string, bool) { what, ok := nameWords[w]; return what, ok }
 
+// credentialSettings is a path under an account's or a project's settings
+// that adds keys that let someone in, or secrets and variables its jobs
+// run with (Gitea's /user/settings/keys, /user/settings/actions/secrets).
+// Elsewhere the words are content: a dictionary's keys, a shared secret.
+var credentialSettings = regexp.MustCompile(`(?i)/(?:settings|account|profile|preferences|security)/(?:[^/]+/)*(keys|deploy[-_]keys|secrets|variables)(?:/|$)`)
+
 // match finds a word or phrase of a list in ws; prefixed also matches
 // words that begin with one of the prefixes.
 func match(ws []string, lookup func(string) (string, bool), prefixed bool) (string, string) {
@@ -555,6 +561,11 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 			}
 			if (verb && noun) || statusRuns[strings.ToLower(seg)] {
 				return hazard(whatStatus, seg)
+			}
+		}
+		if method != http.MethodGet && method != http.MethodHead {
+			if m := credentialSettings.FindStringSubmatch(u.Path); m != nil {
+				return hazard(whatAccount, m[1])
 			}
 		}
 		q := u.Query()
