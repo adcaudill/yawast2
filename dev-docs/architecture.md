@@ -130,7 +130,8 @@ the scan as a whole. What keeps it busy:
   write then do, each with the site to itself (`internal/engine/gate.go`).
   Otherwise one check's stored records show in the pages another is
   comparing, and two that post at once can have the site undo one's
-  request. `facts.EachPoint` does this for the points it yields. A check
+  request. `facts.EachPoint` does this for the points it yields, and puts an edit
+  form's record back after each point's tests (`httpx.DeferRestore`). A check
   that writes some other way sets `Meta.Writes`, or, when it waits for
   something afterwards (an email), puts its sending between
   `env.BeginWrites` and the function that returns. A check waiting to write

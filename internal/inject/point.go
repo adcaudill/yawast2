@@ -180,6 +180,11 @@ func (p Point) context(ctx context.Context) context.Context {
 // Build creates a request with payload placed at this point.
 func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Request, error) {
 	ctx = p.context(ctx)
+	val := payload
+	if mode == Append {
+		val = p.Value + payload
+	}
+	ctx = httpx.WithEditValue(ctx, val, val == p.Value)
 	if p.Decode != nil {
 		ctx = httpx.WithDecoder(ctx, p.Decode)
 	}
@@ -188,10 +193,6 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	}
 	if p.Operation != "" {
 		ctx = httpx.WithOperation(ctx, p.Operation)
-	}
-	val := payload
-	if mode == Append {
-		val = p.Value + payload
 	}
 	u := *p.URL
 	method := strings.ToUpper(p.Method)

@@ -41,6 +41,7 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 
 **Better detection**
 
+* A form that edits a record is put back once an input's tests are done, in place of after every value, so a scan sends fewer writes. It's still put back at once after a server error, when a value moves the record, and before the same value or the record's own is sent. The checks that read the page an edit leads to now see the value they tested there; it had been put back by then.
 * Where stored values are shown is found for up to 150 forms and requests, from 50, and stored XSS tests as many.
 * Two forms that edit the same record are put back in the right order, so neither's marker stays.
 * Stored XSS in a field that keeps formatting (a wiki's pages) is reported only when something that runs script is kept too: an event handler, a `javascript:` link, a script element, or a frame with its own document. Where a filter takes them all out, a note names the field instead.
