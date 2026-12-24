@@ -17,6 +17,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # name: (target, extra arguments, environment)
 TARGETS = {
     "app": ("http://127.0.0.1:8661/", ["--checks", "recon.root,discovery.*,inject.xss.stored"], {}),
+    "helpdesk": ("http://127.0.0.1:8666/", ["--login-user", "customer", "--login-user2", "agent", "--login-url", "http://127.0.0.1:8666/login",
+                 "--checks", "recon.root,auth.login,discovery.*,inject.sqli.second-order,inject.xss.stored,inject.stored-later"],
+                 {"YAWAST_LOGIN_PASSWORD": "customer-pass-1", "YAWAST_LOGIN_PASSWORD2": "agent-pass-1"}),
     "wackopicko": ("http://127.0.0.1:8662/", ["--login-user", "scanner1", "--login-url", "http://127.0.0.1:8662/users/login.php"],
                    {"YAWAST_LOGIN_PASSWORD": "scanner1"}),
     "dvwa": ("http://127.0.0.1:8663/vulnerabilities/xss_s/", ["--login-user", "admin", "--login-url", "http://127.0.0.1:8663/login.php"],
@@ -40,10 +43,13 @@ def scan(yawast, name, out):
         report = json.load(f)
     got = []
     for fd in report.get("findings", []):
-        if fd["rule_id"] != "inject.xss.stored":
-            continue
         d = fd["evidence"].get("data", {})
         src = re.sub(r"^https?://[^/]+", "", fd["location"]["url"]).split("?")[0]
+        if fd["rule_id"] == "inject.sqli.second-order":
+            used = re.sub(r"^https?://[^/]+", "", d.get("used_at", "")).split("?")[0]
+            got.append(f'{src} {fd["location"]["parameter"]} -> {used} (second-order SQL injection)')
+        if fd["rule_id"] != "inject.xss.stored":
+            continue
         shown = re.sub(r"^https?://[^/]+", "", d.get("shown_at", "")).split("?")[0]
         got.append(f'{src} {fd["location"]["parameter"]} -> {shown} ({d.get("context")}; seen by {d.get("seen_by")})')
     return sorted(got), report.get("stats", {}).get("requests")

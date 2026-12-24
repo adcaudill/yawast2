@@ -6,6 +6,7 @@ with known stored XSS, for `inject.xss.stored`.
 | Service | Port | What |
 |---|---|---|
 | app | 8661 | Flask and SQLite ([app/app.py](app/app.py)): see below |
+| helpdesk | 8666 | Flask ([app/helpdesk.py](app/helpdesk.py)): values shown to another account, or drawn by a script; see below |
 | wackopicko | 8662 | WackoPicko, built for "Why Johnny Can't Pentest" (Doupé, Cova, Vigna, DIMVA 2010): the guestbook, and picture comments that are previewed, then created. amd64 |
 | dvwa | 8663 | DVWA's stored XSS guestbook (`vulnerabilities/xss_s`), at the level in `DEFAULT_SECURITY_LEVEL` |
 | gogs | 8664 | Gogs 0.12.8: CVE-2022-31038, a user's full name unescaped on a repository's issue list |
@@ -24,6 +25,16 @@ The application's pages:
 | `/api/notes` (OpenAPI at `/openapi.json`) | on `/notes`, as posted | found |
 | `/suggestions` | never: held for moderation | clean |
 | `/safe-guestbook` | encoded | clean |
+
+The help desk's, sent by `customer`; `agent` signs in as the second account:
+
+| Page | Stored, then shown | Expected |
+|---|---|---|
+| `/ticket` | to the agent only, on `/agent/tickets`, as sent | found |
+| `/complaint` | to the agent only, encoded | clean |
+| `/company` | never; put in SQL by the agent's `/agent/invoices` | found (second-order SQL injection) |
+| `/chat` | by the page's script, with `innerHTML` | found |
+| `/wall` | by the page's script, with `textContent` | clean |
 
 ## Running it
 

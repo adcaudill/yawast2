@@ -67,3 +67,26 @@ func TestRecordPath(t *testing.T) {
 		}
 	}
 }
+
+// TestAdminAreaSignedInMenu: the home page fetched before signing in has
+// no menu; the one the crawl fetched signed in does, and what it links to
+// isn't the administration (Gogs): an account's own pages. Where the menu
+// links to the site's setup, that still is.
+func TestAdminAreaSignedInMenu(t *testing.T) {
+	const nav = `<a href="/admin">Admin Panel</a><a href="/issues">Issues</a><a href="/repo/create">New repository</a>` +
+		`<a href="/owner">Your profile</a><a href="/user/settings">Your settings</a><a href="/settings">Site settings</a><a href="/users">Users</a>`
+	root := adminPage(t, "http://gogs.test/", `<a href="/user/login">Sign in</a>`)
+	env := &engine.Env{Target: root.Request.URL, KB: engine.NewKB()}
+	engine.Set(env.KB, Root, root)
+	engine.Append(env.KB, Pages, adminPage(t, "http://gogs.test/", nav),
+		adminPage(t, "http://gogs.test/admin", nav+`<a href="/admin/users">Accounts</a><a href="/mirrors">Mirrors</a>`))
+	for u, want := range map[string]bool{
+		"/owner/demo/issues/1/comments": false, "/user/settings": false, "/repo/create": false, "/issues": false,
+		"/admin/users/new": true, "/settings": true, "/users/2": true, "/mirrors": true,
+	} {
+		pu, _ := url.Parse("http://gogs.test" + u)
+		if _, in := InAdminArea(env, "POST", pu); in != want {
+			t.Errorf("POST %s: in the admin area %v, want %v (%+v)", u, in, want, AdminArea(env))
+		}
+	}
+}

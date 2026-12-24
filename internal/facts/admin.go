@@ -10,6 +10,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/htmlx"
+	"github.com/adcaudill/yawast2/internal/inject"
 )
 
 // The administration area: a signed-in administrator's pages that set up
@@ -106,6 +107,24 @@ func findAdminArea(env *engine.Env) *AdminAreaInfo {
 			}
 		}
 	}
+	// As the scan sees it signed in: Root was fetched before, without the
+	// menu an account gets (with only that, Gogs's administrator's own
+	// repositories, issues, and profile, in the menu on every page, were
+	// taken for the administration, and none of their forms tested). A
+	// menu may hold the site's setup too, which stays the area's.
+	for _, ex := range pages {
+		if ex.Request.Method != http.MethodGet || ex.Response.StatusCode != http.StatusOK || hubs[ex.Request.URL.Path] ||
+			strings.TrimSuffix(ex.Request.URL.Path, "/") != strings.TrimSuffix(env.Target.Path, "/") {
+			continue
+		}
+		links, _ := htmlx.ParseLinks(ex.Request.URL, ex.Body)
+		for _, l := range links {
+			if sameHost(l.URL) && !hubs[l.URL.Path] && !setupPath.MatchString(strings.TrimPrefix(l.URL.Path, strings.TrimSuffix(env.Target.Path, "/"))) &&
+				!inject.HazardOf(http.MethodPost, l.URL, inject.Signals{}).Found() {
+				common[l.URL.Path] = true
+			}
+		}
+	}
 	a := &AdminAreaInfo{}
 	seen := map[string]bool{}
 	add := func(p string) {
@@ -135,6 +154,11 @@ func findAdminArea(env *engine.Env) *AdminAreaInfo {
 	}
 	return a
 }
+
+// setupPath is a path, from the site's root, that names what an
+// administrator sets up. (/user/settings is an account's own.)
+var setupPath = regexp.MustCompile(`(?i)^/(?:[\w-]*admin[\w-]*|users|groups|roles|permissions|settings|config(?:uration)?|system|setup|core|` +
+	`plugins|extensions|modules|themes|trackers|workflows|custom[-_]fields|enumerations|auth[-_]sources|integrations|webhooks)(?:/|$)`)
 
 // InAdminArea reports whether a request (other than GET or HEAD) to u
 // would change the administration area's setup, and the area's path it's

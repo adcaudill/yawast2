@@ -5,6 +5,12 @@ services:
   app:
     build: app
     ports: ["127.0.0.1:8661:8000"]
+  # A help desk whose stored values show elsewhere: to another account, or
+  # through a script (app/helpdesk.py).
+  helpdesk:
+    build: app
+    command: ["python", "helpdesk.py"]
+    ports: ["127.0.0.1:8666:8000"]
   # WackoPicko, built for "Why Johnny Can't Pentest" (DIMVA 2010) to
   # measure scanners: stored XSS in the guestbook (anonymous) and picture
   # comments (signed in). amd64 only.

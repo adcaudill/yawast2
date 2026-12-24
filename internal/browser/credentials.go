@@ -80,6 +80,10 @@ func (t *Tab) setCookies(u *url.URL, header string) error {
 	return err
 }
 
+// SetCookies sets a Cookie header value's cookies for u's host in the
+// tab's browser context: another account's session, in an isolated tab.
+func (t *Tab) SetCookies(u *url.URL, header string) error { return t.setCookies(u, header) }
+
 // enableFetch pauses the tab's requests (for credentials, a tap, or both),
 // answering HTTP authentication prompts when there are credentials.
 func (t *Tab) enableFetch() error {

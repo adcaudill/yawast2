@@ -114,24 +114,21 @@ func (CrossAccount) Run(ctx context.Context, env *engine.Env) error {
 	failed := map[*auth.Account]bool{}
 	hits := &crossHits{}
 	// side returns the account's session (signed in apart, so the scan's
-	// stays as it is) and, as an owner, its pages.
-	side := func(a *auth.Account, owner bool) *crossSide {
+	// stays as it is) and its pages.
+	side := func(a *auth.Account) *crossSide {
 		if failed[a] {
 			return nil
 		}
 		sd := sides[a]
 		if sd == nil {
-			in, problem := signInAccount(ctx, env, a, signInApart)
-			if problem != "" {
+			v, problem := viewerOf(ctx, env, a)
+			if v == nil {
 				env.Note("signing in as " + a.Name + " failed (" + problem + "); its pairs weren't tested")
 				failed[a] = true
 				return nil
 			}
-			sd = &crossSide{acct: a, session: in.session, landing: in.landing}
+			sd = &crossSide{acct: a, session: v.Session(ctx, env), pages: v.Pages}
 			sides[a] = sd
-		}
-		if owner && sd.pages == nil && sd.session != nil {
-			sd.pages = crawlAs(ctx, env, sd, info.LoginURL)
 		}
 		return sd
 	}
@@ -141,7 +138,7 @@ func (CrossAccount) Run(ctx context.Context, env *engine.Env) error {
 		}
 		// The reader's pages too: a link they show anywhere isn't one the
 		// site keeps from it.
-		owner, reader := side(p.Owner, true), side(p.Reader, true)
+		owner, reader := side(p.Owner), side(p.Reader)
 		if owner == nil || reader == nil {
 			continue
 		}
@@ -157,7 +154,6 @@ func (CrossAccount) Run(ctx context.Context, env *engine.Env) error {
 type crossSide struct {
 	acct    *auth.Account
 	session *httpx.Session
-	landing string
 	pages   []*httpx.Exchange
 }
 
@@ -169,15 +165,15 @@ func (s *crossSide) as(ctx context.Context) context.Context {
 	return httpx.WithSession(ctx, s.session)
 }
 
-// crawlAs fetches, as the side's account, the pages it is shown: from the
+// crawlAs fetches, as another account, the pages it is shown: from the
 // page signing in led to and the target, by GET, following the links and
 // buttons the pages show on the target's host, but none that looks like
 // it changes something or signs out (storing.NewLinks). Up to
 // maxSidePages.
-func crawlAs(ctx context.Context, env *engine.Env, sd *crossSide, loginURL *url.URL) []*httpx.Exchange {
+func crawlAs(ctx context.Context, env *engine.Env, v *storing.Viewer, loginURL *url.URL) []*httpx.Exchange {
 	queue := []string{env.Target.String()}
-	if sd.landing != "" {
-		queue = append([]string{sd.landing}, queue...)
+	if v.Landing != "" {
+		queue = append([]string{v.Landing}, queue...)
 	}
 	seen := map[string]bool{}
 	var out []*httpx.Exchange
@@ -190,7 +186,7 @@ func crawlAs(ctx context.Context, env *engine.Env, sd *crossSide, loginURL *url.
 			continue
 		}
 		seen[storing.WithoutTokens(u)] = true
-		ex, err := env.HTTP.Get(sd.as(ctx), raw)
+		ex, err := v.Get(ctx, env, raw)
 		if err != nil || ex.Response.StatusCode < 200 || ex.Response.StatusCode >= 300 || !htmlPage(ex) || signInPage(ex, loginURL) {
 			continue
 		}

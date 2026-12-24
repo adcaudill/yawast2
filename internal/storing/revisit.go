@@ -21,9 +21,13 @@ import (
 // submission made.
 type Visit struct {
 	URL, Parent string
+	Viewer      *Viewer // who fetched it (nil: the scan's own session)
 	Ex          *httpx.Exchange
 	ParentLinks map[string]bool
 }
+
+// View is the page visited, as who visited it.
+func (v Visit) View() View { return View{URL: v.URL, Viewer: v.Viewer} }
 
 // RevisitOptions bound and filter what Revisit fetches.
 type RevisitOptions struct {
@@ -40,6 +44,12 @@ type RevisitOptions struct {
 	// Pages are fetched after what the submissions led to, before the
 	// crawled pages (the forms' own pages).
 	Pages []*url.URL
+	// Viewer fetches as another account, starting from the pages it's
+	// shown in place of the crawl's.
+	Viewer *Viewer
+	// Only leaves the crawled pages out: Pages, what the submissions led
+	// to, and the new links on both (where Map says a value is shown).
+	Only bool
 }
 
 // Revisit fetches the pages that could show (or use) what was submitted,
@@ -109,10 +119,14 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 	before := map[string]*httpx.Exchange{}  // each page as the crawl saw it
 	var variants []*url.URL
 	firstOf := map[string]bool{}
-	for _, ex := range facts.SortedPages(env.KB) {
+	known := facts.SortedPages(env.KB)
+	if opts.Viewer != nil {
+		known = opts.Viewer.Pages
+	}
+	for _, ex := range known {
 		crawled[ex.Request.URL.String()] = true
 		before[ex.Request.URL.String()] = ex
-		if ex.Request.Method != http.MethodGet || ex.Response.StatusCode >= 400 || !accept(ex) {
+		if opts.Only || ex.Request.Method != http.MethodGet || ex.Response.StatusCode >= 400 || !accept(ex) {
 			continue
 		}
 		if p := ex.Request.URL.Path; !firstOf[p] {
@@ -130,7 +144,7 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 			return
 		}
 		u := urls[i]
-		ex, err := env.HTTP.Get(ctx, u)
+		ex, err := get(ctx, env, opts.Viewer, u)
 		if err != nil || !accept(ex) {
 			continue
 		}
@@ -162,7 +176,7 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 			}
 			from = ""
 		}
-		visit(Visit{URL: u, Parent: parentOf[u], Ex: ex, ParentLinks: linksAt[parentOf[u]]})
+		visit(Visit{URL: u, Viewer: opts.Viewer, Parent: parentOf[u], Ex: ex, ParentLinks: linksAt[parentOf[u]]})
 	}
 }
 

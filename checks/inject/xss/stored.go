@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -25,22 +26,24 @@ const ruleStored = "inject.xss.stored"
 // Bounds: the submissions seeded (each a write to the site), the pages
 // fetched to find where seeds are shown, and the pages tried per seed.
 const (
-	maxStoredSubmissions = 50
+	maxStoredSubmissions = storing.MaxPlanted
 	maxStoredPages       = 300
 	maxSinksPerSeed      = 20
 	maxStoredNewPages    = 150
 )
 
-// Stored finds stored (persistent) cross-site scripting in three steps:
+// Stored finds stored (persistent) cross-site scripting. Where each input
+// is shown, and to which of the scan's accounts, is storing.MapOf's, which
+// other checks share. Then, in three steps:
 //
 //  1. Seed: every input that can store something (forms, query strings,
 //     JSON bodies) is sent once, each field holding a character-survival
 //     probe of its own (or, for typed fields, a marker in a value of their
 //     type), one submission per form.
-//  2. Find where each seed is shown: the crawled pages, the pages the
-//     submissions lead to, and new links on them, fetched again. A seed on
-//     a page fetched afterwards was stored. The probe shows its context
-//     and filtering there.
+//  2. Find each seed: on the pages the map names, those the submissions
+//     lead to, and new links on them, fetched again. A seed on a page
+//     fetched afterwards was stored. The probe shows its context and
+//     filtering there.
 //  3. Confirm: for each input and page, the payloads its filtering lets
 //     through are submitted, and the page is fetched to verify them.
 //
@@ -49,7 +52,8 @@ const (
 // script strings joined ('+'), never ended. A script that '<' and '/'
 // would end is reported from the seed alone, without sending </script>.
 // Whether anyone sees it is checked by fetching the page without the
-// scan's session.
+// scan's session. What was seeded is looked for once more at the end of
+// the scan (storing.Watch).
 type Stored struct{}
 
 func (Stored) Meta() engine.Meta {
@@ -57,7 +61,8 @@ func (Stored) Meta() engine.Meta {
 		ID:   "inject.xss.stored",
 		Name: "Stored cross-site scripting",
 		Description: "Submits a character-survival probe through each field of each form, query, and JSON body, " +
-			"fetches the site's pages again to find where each is shown and what its filtering lets through, then " +
+			"fetches the site's pages again, as each of the scan's accounts and as the browser draws them, to find where " +
+			"each is shown and what its filtering lets through, then " +
 			"confirms with inert markup that leaves the page working (and, where it shows as text, a Markdown and a " +
 			"BBCode link to a javascript: URL); whether anyone sees it is checked without the scan's session. Where a CSV " +
 			"export shows a stored value, a formula (=marker) is stored, and reported when the export writes it as it is.",
@@ -83,8 +88,9 @@ type seed struct {
 // sink is a page that shows a seed. parent is the page whose new link or
 // button led to it ("" for a page the crawl knew).
 type sink struct {
-	url, parent string
-	ex          *httpx.Exchange
+	storing.View
+	parent string
+	ex     *httpx.Exchange
 	// parentLinks are the parent's links when the sink was found (without
 	// tokens): after another submission, its links not among them are what
 	// that submission made.
@@ -92,11 +98,11 @@ type sink struct {
 }
 
 func (Stored) Run(ctx context.Context, env *engine.Env) error {
-	subs := storing.Submissions(env, storing.ButtonFormPoints(ctx, env))
+	st := &storedRun{env: env, store: storing.New(env), shown: storing.MapOf(ctx, env)}
+	subs := st.shown.Submissions(env)
 	if len(subs) == 0 {
 		return nil
 	}
-	st := &storedRun{env: env, store: storing.New(env)}
 	var seeds []*seed
 	var followUps []*httpx.Exchange
 	sent := 0
@@ -121,11 +127,15 @@ func (Stored) Run(ctx context.Context, env *engine.Env) error {
 	// Submissions none of whose seeds were found again: again with the
 	// short probe, then with plain markers (a column shorter than the value
 	// makes the database refuse the whole row; a server may cap a field
-	// the page doesn't).
+	// the page doesn't). Those the map found nowhere are left at that: its
+	// markers are the plainest.
 	for _, size := range []seedSize{seedShort, seedPlain} {
 		var retry []*seed
 		var retryPages []*httpx.Exchange
 		for _, sub := range subs {
+			if st.shown.Planted(sub) && !st.shown.Shown(sub) {
+				continue
+			}
 			found := false
 			for _, sd := range seeds {
 				found = found || (sd.sub == sub && len(sinks[sd.token]) > 0)
@@ -145,14 +155,18 @@ func (Stored) Run(ctx context.Context, env *engine.Env) error {
 		seeds = append(seeds, retry...)
 	}
 	var skipped atomic.Int64
+	var unproven []*seed
 	for _, sd := range seeds {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		if f := st.exploit(ctx, sd, sinks[sd.token], &skipped); f != nil {
 			env.Emit(*f)
+		} else if sd.probe != nil {
+			unproven = append(unproven, sd)
 		}
 	}
+	st.watch(unproven)
 	st.testCSV(ctx, seeds)
 	st.store.Notes("stored XSS testing submitted test content (markers, then inert markup)", "yw")
 	return nil
@@ -161,27 +175,104 @@ func (Stored) Run(ctx context.Context, env *engine.Env) error {
 type storedRun struct {
 	env   *engine.Env
 	store *storing.Store
+	shown *storing.Map
 }
 
-// findSinks fetches the pages a seed could be shown on (storing.Revisit)
-// and finds every seed's.
-func (st *storedRun) findSinks(ctx context.Context, seeds []*seed, followUps []*httpx.Exchange) map[string][]sink {
-	opts := storing.RevisitOptions{MaxKnown: maxStoredPages, MaxNew: maxStoredNewPages}
-	for _, sd := range seeds {
-		opts.Skip = append(opts.Skip, sd.token)
-		opts.Pages = append(opts.Pages, sd.sub.Page)
+// watch has the seeds that proved nothing looked for at the end of the
+// scan: one shown only later (once a moderator let it through) can still
+// prove itself.
+func (st *storedRun) watch(seeds []*seed) {
+	if len(seeds) == 0 {
+		return
 	}
-	out := map[string][]sink{}
-	storing.Revisit(ctx, st.env, followUps, opts, func(v storing.Visit) {
-		if v.Ex.Response.StatusCode >= 400 {
+	w := storing.Watch{}
+	for _, sd := range seeds {
+		w.Marks = append(w.Marks, sd.token)
+	}
+	reported := map[*seed]bool{}
+	w.Seen = func(ctx context.Context, env *engine.Env, v storing.Visit) {
+		if v.Ex.Response.StatusCode >= 400 || !storing.IsHTML(v.Ex) {
 			return
 		}
 		for _, sd := range seeds {
-			if len(out[sd.token]) < maxSinksPerSeed && bytes.Contains(v.Ex.Body, []byte(sd.token)) {
-				out[sd.token] = append(out[sd.token], sink{url: v.URL, parent: v.Parent, ex: v.Ex, parentLinks: v.ParentLinks})
+			if reported[sd] || !bytes.Contains(v.Ex.Body, []byte(sd.token)) {
+				continue
+			}
+			sk := sink{View: v.View(), ex: v.Ex}
+			for _, r := range findReflections(v.Ex.Body, sd.token) {
+				r.surv = sd.probe.Read(v.Ex.Body, r.offset)
+				f := seedProof(sd, r, sk)
+				if f == nil {
+					f = inferred(sd, r, sk)
+				}
+				if f != nil {
+					reported[sd] = true
+					later := &storedRun{env: env, store: st.store}
+					f = later.finish(ctx, sd, f, sk.View, nil)
+					f.Evidence.Data["shown_when"] = "later: not when it was stored, but at the end of the scan"
+					env.Emit(*f)
+					break
+				}
 			}
 		}
-	})
+	}
+	engine.Append(st.env.KB, storing.Watches, w)
+}
+
+// findSinks fetches the pages the map says the seeds' fields are shown on,
+// and those the submissions led to (storing.Revisit), and finds every
+// seed's.
+func (st *storedRun) findSinks(ctx context.Context, seeds []*seed, followUps []*httpx.Exchange) map[string][]sink {
+	var skip []string
+	var subs []*storing.Submission
+	seen := map[*storing.Submission]bool{}
+	for _, sd := range seeds {
+		skip = append(skip, sd.token)
+		if !seen[sd.sub] {
+			seen[sd.sub] = true
+			subs = append(subs, sd.sub)
+		}
+	}
+	out := map[string][]sink{}
+	note := func(sk sink) {
+		for _, sd := range seeds {
+			if len(out[sd.token]) < maxSinksPerSeed && bytes.Contains(sk.ex.Body, []byte(sd.token)) {
+				out[sd.token] = append(out[sd.token], sk)
+			}
+		}
+	}
+	places := st.shown.PlacesOf(subs...)
+	viewers := []*storing.Viewer{nil}
+	for _, pl := range places {
+		if !slices.Contains(viewers, pl.Viewer) {
+			viewers = append(viewers, pl.Viewer)
+		}
+	}
+	for _, viewer := range viewers {
+		opts := storing.RevisitOptions{MaxKnown: maxStoredPages, MaxNew: maxStoredNewPages, Skip: skip, Viewer: viewer, Only: true,
+			Pages: storing.PagesFor(places, viewer)}
+		follow := followUps
+		if viewer != nil {
+			follow = nil
+		} else {
+			for _, sub := range subs {
+				opts.Pages = append(opts.Pages, sub.Page)
+			}
+		}
+		storing.Revisit(ctx, st.env, follow, opts, func(v storing.Visit) {
+			if v.Ex.Response.StatusCode < 400 {
+				note(sink{View: v.View(), parent: v.Parent, ex: v.Ex, parentLinks: v.ParentLinks})
+			}
+		})
+	}
+	for _, pl := range places {
+		if !pl.Rendered || ctx.Err() != nil {
+			continue
+		}
+		if ex, err := pl.Fetch(ctx, st.env); err == nil {
+			note(sink{View: pl.View, ex: ex})
+		}
+	}
 	return out
 }
 
@@ -280,10 +371,13 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 			}
 			// The same context escaped the same way is the same template.
 			k := r.kind + "|" + r.tag + "|" + r.attr + "|" + r.quote + "|" + r.surv.Summary()
+			if sk.Rendered {
+				k += "|rendered"
+			}
 			if r.surv == nil {
 				// Nothing known: each page may differ, but a page's other
 				// queries (sort orders, view types) are the same template.
-				if pu, err := url.Parse(sk.url); err == nil {
+				if pu, err := url.Parse(sk.URL); err == nil {
 					k += "|" + pu.Path
 				}
 			}
@@ -296,32 +390,20 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 	if len(sinks) > 0 {
 		var where []string
 		for _, pl := range places {
-			where = append(where, pl.sk.url+" "+pl.r.kind+" "+pl.r.surv.Summary())
+			where = append(where, pl.sk.String()+" "+pl.r.kind+" "+pl.r.surv.Summary())
 		}
 		st.env.Log.Debug("stored seed shown", "submission", sd.sub.String(), "field", sd.point.Name,
 			"sinks", len(sinks), "places", strings.Join(where, "; "))
 	}
 	// finish completes a finding shown at the page u (the seed's page, or
 	// the page a submission made).
-	finish := func(f *finding.Finding, u string, submitted *httpx.Exchange) *finding.Finding {
-		f.RuleID = ruleStored
-		f.Evidence.Data["shown_at"] = u
-		// What the finding rests on: a later submission replaces a field
-		// that holds one value (a profile's name), so the seed may be gone.
-		proof := f.Evidence.Highlight
-		if proof == "" {
-			proof = sd.token
-		}
-		f.Evidence.Data["seen_by"] = st.seenBy(ctx, u, proof)
-		if submitted != nil {
-			f.Evidence.Related = append(f.Evidence.Related, submitted.Exchange("The submission"))
-		}
-		return f
+	finish := func(f *finding.Finding, v storing.View, submitted *httpx.Exchange) *finding.Finding {
+		return st.finish(ctx, sd, f, v, submitted)
 	}
 	// The seed's own proof, anywhere: free.
 	for _, pl := range places {
 		if f := seedProof(sd, pl.r, pl.sk); f != nil {
-			return finish(f, pl.sk.url, nil)
+			return finish(f, pl.sk.View, nil)
 		}
 	}
 	// Payloads, where they're most likely to work first: page text that
@@ -351,7 +433,7 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 				ex, _ = st.store.Submit(ctx, sd.sub, map[string]string{sd.point.Name: payload})
 			}
 			lastSubmit = ex
-			shown = sk.url
+			shown = sk.URL
 			page, err := st.shownAt(ctx, sk, payload)
 			if page != nil {
 				status := 0
@@ -364,12 +446,12 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 			return page, err
 		}}
 		if f := confirm(sd.point, pl.r, skipped, s); f != nil {
-			return finish(f, evidenceURL(f, shown), lastSubmit)
+			return finish(f, storing.View{URL: evidenceURL(f, shown), Viewer: sk.Viewer, Rendered: sk.Rendered}, lastSubmit)
 		}
 	}
 	for _, pl := range places {
 		if f := inferred(sd, pl.r, pl.sk); f != nil {
-			return finish(f, pl.sk.url, nil)
+			return finish(f, pl.sk.View, nil)
 		}
 	}
 	// Text a renderer may read as Markdown or BBCode: one link of each to
@@ -379,11 +461,32 @@ func (st *storedRun) exploit(ctx context.Context, sd *seed, sinks []sink, skippe
 			continue
 		}
 		if f, sub := st.tryMarkup(ctx, sd, pl.sk); f != nil {
-			return finish(f, pl.sk.url, sub)
+			return finish(f, pl.sk.View, sub)
 		}
 		break // one write
 	}
 	return nil
+}
+
+// finish completes a finding shown at v (the seed's page, or the page a
+// submission made).
+func (st *storedRun) finish(ctx context.Context, sd *seed, f *finding.Finding, v storing.View, submitted *httpx.Exchange) *finding.Finding {
+	f.RuleID = ruleStored
+	f.Evidence.Data["shown_at"] = v.URL
+	if v.Rendered {
+		f.Evidence.Data["drawn_by"] = "the page's script (the page is shown as the browser drew it)"
+	}
+	// What the finding rests on: a later submission replaces a field
+	// that holds one value (a profile's name), so the seed may be gone.
+	proof := f.Evidence.Highlight
+	if proof == "" {
+		proof = sd.token
+	}
+	f.Evidence.Data["seen_by"] = st.seenBy(ctx, v, proof)
+	if submitted != nil {
+		f.Evidence.Related = append(f.Evidence.Related, submitted.Exchange("The submission"))
+	}
+	return f
 }
 
 // markupLink finds a link to a javascript: URL that holds a marker, as
@@ -437,12 +540,15 @@ var payloadMarker = regexp.MustCompile(`yw[a-z0-9]{8}`)
 // saved filters, each with an edit page), the new page that the seed's
 // page's parent now links to.
 func (st *storedRun) shownAt(ctx context.Context, sk sink, payload string) (*httpx.Exchange, error) {
-	ex, err := st.env.HTTP.Get(ctx, sk.url)
+	ex, err := sk.Fetch(ctx, st.env)
 	marker := payloadMarker.FindString(payload)
-	if err != nil || marker == "" || bytes.Contains(ex.Body, []byte(marker)) || sk.parent == "" {
+	if err != nil || marker == "" || bytes.Contains(ex.Body, []byte(marker)) || sk.parent == "" || sk.Rendered {
 		return ex, err
 	}
-	parent, err := st.env.HTTP.Get(ctx, sk.parent)
+	fetch := func(u string) (*httpx.Exchange, error) {
+		return storing.View{URL: u, Viewer: sk.Viewer}.Fetch(ctx, st.env)
+	}
+	parent, err := fetch(sk.parent)
 	if err != nil {
 		return ex, nil
 	}
@@ -456,7 +562,7 @@ func (st *storedRun) shownAt(ctx context.Context, sk sink, payload string) (*htt
 		}
 	}
 	sinkPath := ""
-	if su, err := url.Parse(sk.url); err == nil {
+	if su, err := url.Parse(sk.URL); err == nil {
 		sinkPath = su.Path
 	}
 	sort.SliceStable(fresh, func(i, j int) bool { return fresh[i].Path == sinkPath && fresh[j].Path != sinkPath })
@@ -465,7 +571,7 @@ func (st *storedRun) shownAt(ctx context.Context, sk sink, payload string) (*htt
 		if tried++; tried > 30 || ctx.Err() != nil {
 			break
 		}
-		if got, err := st.env.HTTP.Get(ctx, u.String()); err == nil && bytes.Contains(got.Body, []byte(marker)) {
+		if got, err := fetch(u.String()); err == nil && bytes.Contains(got.Body, []byte(marker)) {
 			return got, nil
 		}
 	}
@@ -539,9 +645,13 @@ func inferred(sd *seed, r reflection, sk sink) *finding.Finding {
 }
 
 // seenBy says who sees the stored value: anyone (it's on the page fetched
-// without the scan's session), or signed-in users.
-func (st *storedRun) seenBy(ctx context.Context, u, token string) string {
-	req, err := http.NewRequestWithContext(httpx.Anonymous(ctx), http.MethodGet, u, nil)
+// without the scan's session), signed-in users, or only another of the
+// scan's accounts. A page a script draws isn't drawn again for a visitor.
+func (st *storedRun) seenBy(ctx context.Context, v storing.View, token string) string {
+	if v.Viewer != nil {
+		return "the account " + v.Viewer.Name + " (" + v.Viewer.Role + "), where the account that stored it isn't shown it"
+	}
+	req, err := http.NewRequestWithContext(httpx.Anonymous(ctx), http.MethodGet, v.URL, nil)
 	if err == nil {
 		if ex, err := st.env.HTTP.Do(req); err == nil && bytes.Contains(ex.Body, []byte(token)) {
 			return "anyone"
