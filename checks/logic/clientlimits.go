@@ -136,6 +136,7 @@ type proven struct {
 
 func (ClientLimits) Run(ctx context.Context, env *engine.Env) error {
 	r := &run{env: env, store: storing.New(env), found: map[string]*group{}}
+	r.store.KeepCookies = true
 	client := engine.Slice(env.KB, facts.ClientForms)
 	for _, sub := range storing.Submissions(env, nil) {
 		if ctx.Err() != nil {

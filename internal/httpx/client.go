@@ -438,6 +438,15 @@ func Anonymous(ctx context.Context) context.Context {
 // HasSession reports whether a session is set.
 func (c *Client) HasSession() bool { return c.session.Load() != nil }
 
+// OwnCookies returns the cookies every request carries (--cookie, and the
+// session's), as a Cookie header value.
+func (c *Client) OwnCookies() string {
+	if s := c.session.Load(); s != nil {
+		return mergeCookies(s.Cookie, c.opts.Cookie)
+	}
+	return c.opts.Cookie
+}
+
 // mergeCookies appends to header the cookies of extra whose names it does
 // not already have (a probe's own cookie wins).
 func mergeCookies(header, extra string) string {

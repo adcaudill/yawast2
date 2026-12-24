@@ -1,0 +1,4 @@
+@model List<Order>
+<!doctype html><html><head><title>Orders</title></head><body><a asp-action="Create">New order</a><h1>Orders</h1><table>
+@foreach (var o in Model) { <tr><td>@o.Customer</td><td>@o.Boxes</td><td>@o.Reference</td></tr> }
+</table></body></html>

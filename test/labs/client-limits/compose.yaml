@@ -1,0 +1,19 @@
+# Forms and an API whose limits are the client's alone (VULNERABLE=1) and
+# the same with the server checking them too. See README.md.
+services:
+  node-vulnerable:
+    build: node
+    environment: {VULNERABLE: "1"}
+    ports: ["127.0.0.1:9621:3000"]
+  node-safe:
+    build: node
+    environment: {VULNERABLE: "0"}
+    ports: ["127.0.0.1:9622:3000"]
+  dotnet-vulnerable:
+    build: dotnet
+    environment: {VULNERABLE: "1"}
+    ports: ["127.0.0.1:9623:8080"]
+  dotnet-safe:
+    build: dotnet
+    environment: {VULNERABLE: "0"}
+    ports: ["127.0.0.1:9624:8080"]

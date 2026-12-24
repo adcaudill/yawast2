@@ -117,15 +117,19 @@ func (a *app) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		fmt.Fprint(w, "</table>")
 	case "GET /mug":
-		fmt.Fprint(w, `<h1>A mug</h1><form method="post" action="/basket"><input type="hidden" name="unit_price" value="45.00"><input type="number" name="qty" min="1" max="50" value="1"><button>Add to basket</button></form>`)
+		fmt.Fprint(w, `<h1>A mug</h1><form method="post" action="/basket"><input type="hidden" name="unit_price" value="45.00"><input type="number" name="qty" min="1" max="73" value="1"><button>Add to basket</button></form>`)
 	case "POST /basket":
 		n, _ := strconv.Atoi(r.PostForm.Get("qty"))
-		if strict && (n < 1 || n > 50) {
+		if strict && (n < 1 || n > 73) {
+			if a.mode == "flash" {
+				http.Redirect(w, r, "/basket", http.StatusFound) // without a word
+				return
+			}
 			fmt.Fprintf(w, "<p>Mug: %d is not allowed</p>", n)
 			return
 		}
 		if a.mode == "clamp" {
-			n = min(50, max(1, n))
+			n = min(73, max(1, n))
 		}
 		a.cart += n
 		a.price = "45.00"

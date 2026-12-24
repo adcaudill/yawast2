@@ -1,0 +1,5 @@
+@model Order
+<!doctype html><html><head><title>New order</title></head><body><a asp-action="Index">Orders</a><h1>New order</h1>
+<form asp-action="Create" method="post"><div asp-validation-summary="All"></div>
+<label asp-for="Customer"></label><input asp-for="Customer"><label asp-for="Boxes"></label><input asp-for="Boxes">
+<label asp-for="Reference"></label><input asp-for="Reference"><button type="submit">Add order</button></form></body></html>

@@ -137,7 +137,7 @@ func (p *page) record(m string) (*html.Node, []string) {
 		return nil, nil
 	}
 	best := linesOf(at)
-	for n := at.Parent; n != nil && n.Type == html.ElementNode && n.Data != "body" && n.Data != "html"; n = n.Parent {
+	for n := at.Parent; n != nil && n.Type == html.ElementNode && n.Data != "html"; n = n.Parent {
 		ls := linesOf(n)
 		all := strings.Join(ls, " ")
 		others := slices.ContainsFunc(marker.FindAllString(all, -1), func(s string) bool {

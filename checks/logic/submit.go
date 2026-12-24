@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -48,7 +49,7 @@ func mint(good map[string]string) (values map[string]string, renamed map[string]
 }
 
 func (r *run) get(ctx context.Context, u string) *page {
-	ex, err := r.env.HTTP.Get(ctx, u)
+	ex, err := r.store.Get(ctx, u)
 	if err != nil || ex.Response.StatusCode >= 400 || !storing.IsHTML(ex) {
 		return nil
 	}
@@ -264,10 +265,13 @@ func compare(control, prev, s *sending, l limit, good string) (how, shown string
 		if first == nil {
 			continue
 		}
-		if line, ok := differ(first, now, l.field, good, l.Value); ok {
+		// New since the submission before: a total can come to the value by
+		// itself (two threes in a basket, when six is the one past its limit).
+		last := prev.sameAs(now)
+		if line, ok := differ(first, now, l.field, good, l.Value); ok &&
+			(last == nil || last == first || !slices.Contains(last.lines, line) && !anySame(last.inputs[l.field], l.Value)) {
 			return "the site's answer shows it as it does a value within the limit", line, now
 		}
-		last := prev.sameAs(now)
 		n, err := strconv.ParseFloat(l.Value, 64)
 		if err != nil || l.Kind == kindPrice || last == nil {
 			continue
@@ -410,7 +414,7 @@ func (r *run) putBack(ctx context.Context, sub *storing.Submission, orig map[str
 
 // kept is the form as its page now serves it.
 func (r *run) kept(ctx context.Context, sub *storing.Submission) (map[string]htmlx.Field, *httpx.Exchange) {
-	ex, err := r.env.HTTP.Get(ctx, sub.Page.String())
+	ex, err := r.store.Get(ctx, sub.Page.String())
 	if err != nil || ex.Response.StatusCode >= 400 {
 		return nil, nil
 	}
