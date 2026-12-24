@@ -16,10 +16,13 @@ import (
 // with the other's record.
 //
 // So a phase's checks all send what only reads first, side by side. Those
-// with something to write then do, one check at a time.
+// with something to write then do, one check at a time, in the same order
+// each scan: first those that read a record and put it back (Meta.Writes),
+// which payloads left in it would mislead; then the rest, by ID.
 type gate struct {
-	reading int    // checks in a pass that only reads
-	writer  string // the check in a pass that writes
+	reading int            // checks in a pass that only reads
+	writer  string         // the check in a pass that writes
+	waiting map[string]int // the checks waiting to write, and their turn: lowest first
 }
 
 // BeginReads marks the check as sending requests that only read, and
@@ -40,13 +43,39 @@ func (e *Env) BeginReads(ctx context.Context) (end func()) {
 // other check of the phase has reads left to send, or is writing. A check
 // must not call it, or BeginReads, again before that function.
 func (e *Env) BeginWrites(ctx context.Context) (end func()) {
+	id := e.meta.ID
 	return e.pass(ctx, "the other checks' tests", func(q *queue) bool {
-		if q.writer != "" || q.reading > 0 || !q.readsDone(e.meta.ID) {
+		if _, ok := q.waiting[id]; !ok {
+			if q.waiting == nil {
+				q.waiting = map[string]int{}
+			}
+			q.waiting[id] = q.turn(e.meta)
+		}
+		if ctx.Err() != nil {
+			delete(q.waiting, id)
 			return false
 		}
-		q.writer = e.meta.ID
+		if q.writer != "" || q.reading > 0 || !q.readsDone(id) {
+			return false
+		}
+		for _, t := range q.waiting {
+			if t < q.waiting[id] {
+				return false
+			}
+		}
+		delete(q.waiting, id)
+		q.writer = id
 		return true
 	}, func(q *queue) { q.writer = "" })
+}
+
+// turn is when a check writes, among those waiting to (mu held).
+func (q *queue) turn(m Meta) int {
+	i := slices.IndexFunc(q.checks, func(c Check) bool { return c.Meta().ID == m.ID })
+	if !m.Writes {
+		i += len(q.checks)
+	}
+	return i
 }
 
 // pass waits until enter (called with the queue's mu held) says yes, and

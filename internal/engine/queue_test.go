@@ -243,6 +243,12 @@ func TestWritesAlone(t *testing.T) {
 			_ = idle.Sleep(ctx, 700*time.Millisecond, "an email")
 			s.add("mail ends")
 		}}}
+	// Payloads go after the checks that need records as they were, though
+	// this one's ID comes first.
+	checks = append(checks, queueCheck{id: "test.a-payloads", phase: engine.PhaseActive, run: func(ctx context.Context, env *engine.Env) {
+		defer env.BeginWrites(ctx)()
+		run("a-payloads")(ctx, env)
+	}})
 	for _, id := range []string{"r1", "r2", "r3", "r4", "r5"} {
 		checks = append(checks, queueCheck{id: "test." + id, phase: engine.PhaseActive, run: run(id)})
 	}
@@ -257,8 +263,8 @@ func TestWritesAlone(t *testing.T) {
 			t.Errorf("%s waited for an email: %q", w, s.s)
 		}
 	}
-	if !s.before("w1 ends", "w2 starts") && !s.before("w2 ends", "w1 starts") {
-		t.Errorf("two wrote at once: %q", s.s)
+	if !s.before("w1 ends", "w2 starts") || !s.before("w2 ends", "a-payloads starts") {
+		t.Errorf("not in turn: %q", s.s)
 	}
 }
 

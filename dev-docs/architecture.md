@@ -135,7 +135,9 @@ the scan as a whole. What keeps it busy:
   something afterwards (an email), puts its sending between
   `env.BeginWrites` and the function that returns. A check waiting to write
   gives its place up, so all of the phase's checks get to their reads. One
-  that waits for something else isn't waited for.
+  that waits for something else isn't waited for. The turns are the same in
+  each scan: checks with `Meta.Writes` first, since payloads left in a
+  record they read and put back would mislead them, then the others by ID.
 - **The site changes meanwhile.** A check running beside others can't take
   a page's change for its own doing: compare with a page fetched now
   (`oracle.sameNow` in `checks/auth`), or repeat in random order.

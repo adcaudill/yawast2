@@ -20,7 +20,8 @@ import (
 //   - it clears a session cookie (an expired or empty Set-Cookie for one of
 //     CookieNames); or
 //   - it redirects to the sign-in page (LoginPath), or is a 401, for a
-//     method and path that answered 2xx earlier in the session (not the
+//     method and path that answered 2xx earlier in the session, or that
+//     the caller knows answers in it (NeedsSession; not the
 //     sign-in page itself, where a failed sign-in is a 401); or
 //   - with CheckURL, it is a 401 anywhere but the sign-in page: a
 //     single-page app's API paths answered the browser, not this client,
@@ -147,6 +148,16 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 	return c.recover(ctx, gs, ex.Request.URL.String(), gen, strong) && !ended
 }
 
+type needsSessionKey struct{}
+
+// NeedsSession marks requests for something a signed-in page showed or
+// used (an API request its script made): refused, or sent to the sign-in
+// page, one says the session is lost, though this client hasn't had it
+// answered before.
+func NeedsSession(ctx context.Context) context.Context {
+	return context.WithValue(ctx, needsSessionKey{}, true)
+}
+
 func (gs *guardState) loginPage(u *url.URL) bool {
 	return gs.g.LoginPath != "" && strings.TrimSuffix(u.Path, "/") == strings.TrimSuffix(gs.g.LoginPath, "/")
 }
@@ -183,7 +194,8 @@ func (gs *guardState) suspect(ex *Exchange) (suspect, ended, weak bool) {
 	if g.LoggedOut != nil && (g.LoggedOut.Match(ex.Body) || g.LoggedOut.MatchString(ex.Response.Header.Get("Location"))) {
 		return true, false, false
 	}
-	if !gs.loginPage(ex.Request.URL) && gs.okPaths[ex.Request.Method+" "+ex.Request.URL.Path] &&
+	known := gs.okPaths[ex.Request.Method+" "+ex.Request.URL.Path] || ex.Request.Context().Value(needsSessionKey{}) != nil
+	if !gs.loginPage(ex.Request.URL) && known &&
 		(gs.toLogin(ex) || ex.Response.StatusCode == http.StatusUnauthorized) {
 		return true, false, false
 	}

@@ -148,7 +148,8 @@ func updateRequest(env *engine.Env, r browser.Request) (*url.URL, map[string]any
 // readRecord GETs the update's URL with the scan's session: a JSON object
 // that names the scan's account.
 func readRecord(ctx context.Context, env *engine.Env, u *url.URL, who []string) (map[string]any, bool) {
-	ex, err := env.HTTP.Get(ctx, u.String())
+	// The page's script used it, signed in.
+	ex, err := env.HTTP.Get(httpx.NeedsSession(ctx), u.String())
 	if err != nil || ex.Response.StatusCode != http.StatusOK {
 		return nil, false
 	}
