@@ -367,7 +367,14 @@ func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, suspect 
 // parameter blamed for it would go untested in the session.
 func (c *Client) breaks(ctx context.Context, gs *guardState, r sentRequest, again func(*Session, sentRequest) bool, probe string) bool {
 	s, err := gs.g.Restore(ctx)
-	if err != nil || s == nil || c.failsIn(ctx, s, probe) || !again(s, r) && !again(s, r) {
+	if err != nil || s == nil || c.failsIn(ctx, s, probe) {
+		return false
+	}
+	broke := again(s, r)
+	if !broke {
+		broke = again(s, r)
+	}
+	if !broke {
 		return false
 	}
 	if s, err = gs.g.Restore(ctx); err != nil || s == nil {
