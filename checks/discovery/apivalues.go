@@ -38,8 +38,9 @@ func init() { engine.Register(APIValues{}) }
 //     record's value, or are left out.
 //
 // A request that changes a record (PUT, PATCH, and POST to a record's own
-// address) is only ever pointed at one the scan made itself: its payloads
-// would overwrite anyone else's.
+// address) is only ever moved to one the scan made itself: its payloads
+// would overwrite anyone else's. Where the scan made none, it keeps the
+// document's own sample (often 1).
 type APIValues struct{}
 
 const (
@@ -47,7 +48,7 @@ const (
 	maxValueRequests = 1200
 	maxCandidates    = 8 // values tried for a path parameter
 	maxRecords       = 2 // records kept for one, for those below them
-	maxBodyRounds    = 6 // corrections of a JSON body
+	maxBodyRounds    = 8 // corrections of a JSON body
 	maxListItems     = 20
 )
 
@@ -57,7 +58,7 @@ func (APIValues) Meta() engine.Meta {
 		Name: "Values an API accepts",
 		Description: "Finds real values for the parameters of the operations an OpenAPI document describes (records its lists " +
 			"hold), so the injection checks' requests reach the code behind them instead of failing on made-up ones. " +
-			"At the intrusive level, corrects refused JSON bodies too; requests that change a record use only one the scan made.",
+			"At the intrusive level, corrects refused JSON bodies too; requests that change a record are moved only to one the scan made.",
 		Phase:         engine.PhaseAnalysis,
 		After:         []string{"discovery.openapi"},
 		Intrusiveness: engine.Safe,
@@ -68,7 +69,7 @@ func (APIValues) Meta() engine.Meta {
 
 func (APIValues) Run(ctx context.Context, env *engine.Env) error {
 	v := &apiValues{env: env, pts: map[string][]inject.Point{}, got: map[string]*apiAnswer{},
-		real: map[string][]string{}, own: map[string]string{}, live: map[string]inject.Point{}}
+		real: map[string][]string{}, own: map[string]string{}, live: map[string]inject.Point{}, unique: map[string]bool{}}
 	for _, p := range engine.Slice(env.KB, facts.Points) {
 		if strings.HasPrefix(p.Source, "openapi@") {
 			k := p.Method + " " + p.URL.String()
@@ -157,6 +158,7 @@ type apiValues struct {
 	own     map[string]string     // a record's template: the path of one the scan made
 	live    map[string]inject.Point
 	sent    int
+	unique  map[string]bool // fields refused as another record's already
 }
 
 func joined(segs []string) string { return "/" + strings.Join(segs, "/") }
@@ -603,9 +605,20 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 	if a := v.got[path]; a != nil {
 		near = a.items
 	}
+	required := map[string]bool{}
+	for _, p := range pts {
+		if k, ok := topKey(p); ok && p.Rule.Required {
+			required[k] = true
+		}
+	}
+	for k := range v.unique {
+		if !required[k] {
+			delete(doc, k)
+		}
+	}
 	best, fewest := doc, -1
 	tried := map[string]int{}
-	reduced := false
+	reduced, accepted := false, false
 	for range maxBodyRounds {
 		b, err := json.Marshal(doc)
 		if err != nil {
@@ -618,12 +631,32 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 		if ex.Response.StatusCode < 300 {
 			best = doc
 			v.remember(ctx, o, path, ex)
-			break
+			if accepted || o.Method != http.MethodPost {
+				break
+			}
+			// Once more: every test sends it again, and a value no two
+			// records may share (a customer's number) is refused then.
+			accepted = true
+			continue
 		}
 		if s := ex.Response.StatusCode; s != http.StatusBadRequest && s != http.StatusUnprocessableEntity && s != http.StatusConflict {
 			break // not for what the body holds
 		}
 		bad := refused(ex.Body, doc)
+		if accepted {
+			doc = maps.Clone(doc)
+			dropped := false
+			for _, k := range bad {
+				if !required[k] {
+					v.unique[k], dropped = true, true
+					delete(doc, k)
+				}
+			}
+			if !dropped {
+				break // one it can't do without: only its own tests get through
+			}
+			continue
+		}
 		v.env.Log.Debug("refused body", "method", o.Method, "path", path, "status", ex.Response.StatusCode, "sent", string(b), "fields", bad)
 		if fewest < 0 || (len(bad) > 0 && len(bad) < fewest) {
 			best, fewest = doc, len(bad)
@@ -850,7 +883,10 @@ func (v *apiValues) remember(ctx context.Context, o *apiOp, path string, ex *htt
 			if !ok || s == "" {
 				continue
 			}
-			if p := path + "/" + url.PathEscape(s); v.exists(ctx, child.tmpl[:n+1], p) {
+			p := path + "/" + url.PathEscape(s)
+			// Asked for before it was made, perhaps, and not there.
+			maps.DeleteFunc(v.got, func(k string, a *apiAnswer) bool { return !a.ok && (k == p || strings.HasPrefix(k, p+"/")) })
+			if v.exists(ctx, child.tmpl[:n+1], p) {
 				v.own[key] = p
 				return
 			}

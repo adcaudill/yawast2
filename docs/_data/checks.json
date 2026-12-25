@@ -966,7 +966,7 @@
   {
     "id": "discovery.api-values",
     "name": "Values an API accepts",
-    "description": "Finds real values for the parameters of the operations an OpenAPI document describes (records its lists hold), so the injection checks' requests reach the code behind them instead of failing on made-up ones. At the intrusive level, corrects refused JSON bodies too; requests that change a record use only one the scan made.",
+    "description": "Finds real values for the parameters of the operations an OpenAPI document describes (records its lists hold), so the injection checks' requests reach the code behind them instead of failing on made-up ones. At the intrusive level, corrects refused JSON bodies too; requests that change a record are moved only to one the scan made.",
     "phase": "analysis",
     "intrusiveness": "safe",
     "tags": [

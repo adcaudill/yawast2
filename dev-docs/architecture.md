@@ -214,8 +214,8 @@ Payload selection within the injection checks has three more shared parts:
 
 - `discovery.api-values` replaces the made-up values of an OpenAPI
   document's operations with ones the API accepts (`facts.LivePoints`, which
-  `facts.InjectionPoints` applies). It never points a request that changes a
-  record at one the scan didn't make.
+  `facts.InjectionPoints` applies). It moves a request that changes a record
+  only to one the scan made; without one, the document's sample stays.
 - `facts.Survival` probes once per point which special characters the input
   removes; `RemovesAny` says whether a payload can arrive.
 - `facts.Refused` says whether an address refuses every value of a point. A

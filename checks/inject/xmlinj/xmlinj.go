@@ -4,6 +4,7 @@ package xmlinj
 
 import (
 	"context"
+	"fmt"
 	"html"
 	"net/http"
 	"regexp"
@@ -319,8 +320,8 @@ func (t *tester) xpathError(ctx context.Context, base *httpx.Exchange) *finding.
 }
 
 // xpathBoolean appends count(/*)=1 (true for any XML document: one root)
-// and count(/*)=n (false): the true condition behaves like the value, the
-// false one doesn't, twice.
+// and count(/*)=n (false), as sums: the true condition behaves like the
+// value, the false one doesn't, three times.
 func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *finding.Finding {
 	if t.p.Value == "" || t.short {
 		return nil
@@ -339,11 +340,11 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 		var falseEx *httpx.Exchange
 		var falses []*httpx.Exchange
 		var payloads []string
-		// Twice; four times when the false condition is a server error
+		// Three times; four times when the false condition is a server error
 		// (which a server also gives now and then under load), each round
 		// with the original value answered as before.
 		for round := 0; round < 4 && ok; round++ {
-			if round == 2 && falseEx.Response.StatusCode < 500 {
+			if round == 3 && falseEx.Response.StatusCode < 500 {
 				break
 			}
 			if round >= 1 {
@@ -352,10 +353,15 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 					break
 				}
 			}
-			tp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)=1")
+			// In other numbers each round: a page that shows something made
+			// of the value (Kimai colors a team by its name's hash, from a
+			// few) matches the original now and then, and the same text
+			// matched every time.
+			n := inject.Number(10+20*round, 29+20*round)
+			tp = strings.ReplaceAll(c.tmpl, "{c}", fmt.Sprintf("count(/*)+%d=%d", n, n+1))
 			// As long as the true one: a field that takes so many characters
 			// refused only the longer (Kimai's postcode, 20).
-			fp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)="+strconv.Itoa(inject.Number(2, 9)))
+			fp = strings.ReplaceAll(c.tmpl, "{c}", fmt.Sprintf("count(/*)+%d=%d", n, n+inject.Number(2, 9)))
 			// Odd rounds false first: a page whose answer alternates with
 			// the requests answers by turn, not by condition.
 			var te, fe *httpx.Exchange
@@ -388,7 +394,7 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 		// error, or false); where the value is only text (a page's markdown,
 		// saved and shown: BookStack), it answers like the true one.
 		if ok {
-			cp := strings.ReplaceAll(c.tmpl, "{c}", "yw"+strings.ToLower(inject.Letters(5))+"(/*)=1")
+			cp := strings.ReplaceAll(c.tmpl, "{c}", "yw"+strings.ToLower(inject.Letters(5))+"(/*)+10=11")
 			if ce, err := t.send(ctx, cp, inject.Append, false); err != nil || cmp.Same(ce, base, t.p.Value+cp, cp, t.p.Value+tp, tp) {
 				ok = false
 			}

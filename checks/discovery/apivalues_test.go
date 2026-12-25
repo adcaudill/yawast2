@@ -23,7 +23,7 @@ const valuesSpec = `{"openapi":"3.0.0","info":{"title":"t","version":"1"},"paths
 "/api/repos/{owner}/{repo}/issues":{
  "get":{"parameters":[{"name":"owner","in":"path","required":true,"schema":{"type":"string"}},{"name":"repo","in":"path","required":true,"schema":{"type":"string"}},{"name":"label","in":"query","schema":{"type":"string"}}]},
  "post":{"parameters":[{"name":"owner","in":"path","required":true,"schema":{"type":"string"}},{"name":"repo","in":"path","required":true,"schema":{"type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"title":{"type":"string"}}}}}}}},
-"/api/customers":{"get":{},"post":{"requestBody":{"content":{"application/json":{"schema":{"type":"object","required":["name","country"],"properties":{"name":{"type":"string"},"country":{"type":"string"},"color":{"type":"string"}}}}}}}},
+"/api/customers":{"get":{},"post":{"requestBody":{"content":{"application/json":{"schema":{"type":"object","required":["name","country"],"properties":{"name":{"type":"string"},"country":{"type":"string"},"color":{"type":"string"},"number":{"type":"string"}}}}}}}},
 "/api/customers/{id}":{
  "get":{"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}]},
  "patch":{"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"}}}}}}}}
@@ -37,7 +37,8 @@ func valuesAPI(t *testing.T) (string, func() []string) {
 	var mu sync.Mutex
 	var changed []string
 	customers := map[string]bool{"7": true}
-	next := 20
+	next := 20 // the first made is 21, which the list names before it's there
+	numbers := map[string]bool{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -59,7 +60,7 @@ func valuesAPI(t *testing.T) (string, func() []string) {
 		case r.URL.Path == "/api/repos/ann/notes/issues":
 			fmt.Fprint(w, `[]`)
 		case r.URL.Path == "/api/customers" && r.Method == "GET":
-			fmt.Fprint(w, `[{"id":7,"name":"Acme","country":"DE"}]`)
+			fmt.Fprint(w, `[{"id":7,"name":"Acme","country":"DE"},{"id":21,"name":"Gone","country":"DE"}]`)
 		case r.URL.Path == "/api/customers":
 			if c, _ := in["country"].(string); len(c) != 2 {
 				w.WriteHeader(400)
@@ -75,6 +76,14 @@ func valuesAPI(t *testing.T) (string, func() []string) {
 				w.WriteHeader(422)
 				fmt.Fprint(w, `{"detail":[{"type":"value_error","loc":["body","color"],"msg":"no","input":{"name":"test"}}]}`)
 				return
+			}
+			if n, _ := in["number"].(string); n != "" {
+				if numbers[n] {
+					w.WriteHeader(400)
+					fmt.Fprint(w, `{"errors":{"children":{"number":{"errors":["This number is already used."]}}}}`)
+					return
+				}
+				numbers[n] = true
 			}
 			next++
 			customers[fmt.Sprint(next)] = true
@@ -152,7 +161,7 @@ func TestAPIValues(t *testing.T) {
 	}
 	// The refused fields: one from a listed record, one left out.
 	p := find(t, pts, "POST", inject.LocJSON, "name", "/customers")
-	if d := decodeObject(p.JSON); d["country"] != "DE" || d["color"] != nil {
+	if d := decodeObject(p.JSON); d["country"] != "DE" || d["color"] != nil || d["number"] != nil { // the number is taken by the second time
 		t.Errorf("body %s", p.JSON)
 	}
 	if p := find(t, pts, "POST", inject.LocJSON, "color", "/customers"); decodeObject(p.JSON)["color"] == nil {
