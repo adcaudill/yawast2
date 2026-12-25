@@ -2,10 +2,13 @@ package discovery
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"net/url"
 	"path"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -17,8 +20,13 @@ import (
 
 func init() { engine.Register(Inputs{}) }
 
-// maxInputPages bounds the pages each candidate input is tried on.
-const maxInputPages = 25
+// maxInputPages bounds the pages each candidate input is tried on, and
+// maxInputForms the forms. The headers are tried all at once first, so a
+// page that reads none costs three requests.
+const (
+	maxInputPages = 100
+	maxInputForms = 500
+)
 
 // commonHeaders are request headers applications often read (logging,
 // geolocation, language, analytics): candidates on every site.
@@ -53,9 +61,11 @@ func (Inputs) Meta() engine.Meta {
 		// Analysis: after the crawl and rendering, before the injection checks.
 		Phase:         engine.PhaseAnalysis,
 		Intrusiveness: engine.Safe,
-		After:         []string{"discovery.render"}, // its routes, forms, and API requests
-		Tags:          []string{"discovery", "injection"},
-		Observes:      []string{"injection.inputs"},
+		After:         []string{"discovery.render", "discovery.scripted-forms"}, // their routes, forms, and API requests
+		Escalates: []engine.Escalation{{Level: engine.Intrusive, Adds: "Submits each form a few times with its own values, to find the " +
+			"cookies and headers its answer depends on."}},
+		Tags:     []string{"discovery", "injection"},
+		Observes: []string{"injection.inputs"},
 	}
 }
 
@@ -89,9 +99,53 @@ func (Inputs) Run(ctx context.Context, env *engine.Env) error {
 	if len(pages) == 0 {
 		return nil
 	}
-	cands := append(candidates(pages), guessedCookies(env, pages)...)
 	var found []string
+	keep := func(p inject.Point) {
+		if p.Location == inject.LocCookie {
+			p = unescaped(ctx, env, p)
+		}
+		facts.AddPoints(env, p)
+		found = append(found, string(p.Location)+" "+p.Name+" @ "+p.URL.Path)
+	}
+	cands := candidates(pages)
+	var headers, cookies []input
 	for _, in := range cands {
+		if in.loc == inject.LocHeader {
+			headers = append(headers, in)
+		} else {
+			cookies = append(cookies, in)
+		}
+	}
+	// What each request is made from: a page's, and at the intrusive
+	// level, a form's with its own values.
+	targets := make([]inject.Point, 0, len(pages))
+	for _, page := range pages[:min(len(pages), maxInputPages)] {
+		targets = append(targets, inject.Point{Method: http.MethodGet, URL: page.Request.URL, Source: "input@" + page.Request.URL.String()})
+	}
+	if n := len(pages) - maxInputPages; n > 0 {
+		env.Log.Debug("pages not tested for the cookies and headers they read", "pages", n)
+	}
+	forms := formRequests(env)
+	if n := len(forms) - maxInputForms; n > 0 {
+		env.Note(strconv.Itoa(n) + " of the " + strconv.Itoa(len(forms)) + " forms weren't tested for the cookies and headers they read (the limit is " +
+			strconv.Itoa(maxInputForms) + ")")
+		forms = forms[:maxInputForms]
+	}
+	for _, t := range append(targets, forms...) {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if !readsAny(ctx, env, t, headers) {
+			continue
+		}
+		for _, in := range headers {
+			t.Location, t.Name, t.Value = in.loc, in.name, in.value
+			if reads(ctx, env, t, false) {
+				keep(t)
+			}
+		}
+	}
+	for _, in := range append(cookies, guessedCookies(env, pages)...) {
 		n, limit := 0, maxInputPages
 		if in.guessed {
 			limit = maxGuessPages
@@ -103,7 +157,7 @@ func (Inputs) Run(ctx context.Context, env *engine.Env) error {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			if in.loc == inject.LocCookie && in.path != "" && !strings.HasPrefix(page.Request.URL.Path, in.path) {
+			if in.path != "" && !strings.HasPrefix(page.Request.URL.Path, in.path) {
 				continue
 			}
 			if in.guessed && (path.Dir(page.Request.URL.Path+"x") != in.path || page.Request.URL.Path == in.form) {
@@ -113,8 +167,24 @@ func (Inputs) Run(ctx context.Context, env *engine.Env) error {
 			p := inject.Point{Method: http.MethodGet, URL: page.Request.URL, Location: in.loc, Name: in.name, Value: in.value,
 				Source: "input@" + page.Request.URL.String()}
 			if reads(ctx, env, p, in.guessed) {
-				facts.AddPoints(env, p)
-				found = append(found, string(in.loc)+" "+in.name+" @ "+page.Request.URL.Path)
+				keep(p)
+			}
+		}
+		if in.guessed {
+			continue
+		}
+		for _, f := range forms {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if in.path != "" && !strings.HasPrefix(f.URL.Path, in.path) {
+				continue
+			}
+			f.Location, f.Name, f.Value = in.loc, in.name, in.value
+			// A cookie for this address alone is for it to read, whether its
+			// answer shows so or not.
+			if in.path == f.URL.Path || reads(ctx, env, f, false) {
+				keep(f)
 			}
 		}
 	}
@@ -124,6 +194,80 @@ func (Inputs) Run(ctx context.Context, env *engine.Env) error {
 			Data: map[string]string{"source": "pages whose response changes with the cookie or header"}})
 	}
 	return nil
+}
+
+// formRequests are the site's POST forms' requests, one a form, with the
+// values it would send: none that signs in, and those a scan may submit.
+func formRequests(env *engine.Env) []inject.Point {
+	seen, secret := map[string]bool{}, map[string]bool{}
+	var out []inject.Point
+	var held facts.Held
+	pts := facts.InjectionPoints(env)
+	for _, p := range pts {
+		if credential.MatchString(p.Name) {
+			secret[p.Method+" "+p.URL.String()] = true
+		}
+	}
+	for _, p := range pts {
+		k := p.Method + " " + p.URL.String()
+		if p.Method != http.MethodPost || (p.Location != inject.LocForm && p.Location != inject.LocMultipart) || seen[k] || secret[k] || !env.AllowsPoint(p) {
+			continue
+		}
+		seen[k] = true
+		p.Source = "input@" + p.URL.String()
+		out = append(out, p)
+	}
+	// A form with only a button: what it does may depend on a cookie, and
+	// it has no field that would have made it a point.
+	for _, f := range engine.Slice(env.KB, facts.Forms) {
+		k := f.Form.Method + " " + f.Form.Action.String()
+		p := inject.Point{Method: f.Form.Method, URL: f.Form.Action, Location: inject.LocCookie, Source: "input@" + f.Form.Action.String()}
+		if f.Form.Method != http.MethodPost || len(f.Form.Fields) > 0 || seen[k] || !facts.UnderTarget(env, f.Form.Action) ||
+			!env.AllowsPoint(p) || held.Hold(env, p.Method, p.URL.Path, inject.PageFormHazard(f.Page, f.Form)) {
+			continue
+		}
+		seen[k] = true
+		out = append(out, p)
+	}
+	return out
+}
+
+var credential = regexp.MustCompile(`(?i)passw|passwd|^pwd$|otp|secret`)
+
+// readsAny reports whether the response depends on one of the headers, all
+// set at once.
+func readsAny(ctx context.Context, env *engine.Env, t inject.Point, headers []input) bool {
+	if len(headers) == 0 {
+		return false
+	}
+	t.Location, t.Name, t.Value = inject.LocHeader, headers[0].name, ""
+	get := func(set bool) *httpx.Exchange {
+		req, err := t.Build(ctx, "", inject.Replace)
+		if err != nil {
+			return nil
+		}
+		req.Header.Del(t.Name)
+		if set {
+			for _, h := range headers {
+				req.Header.Set(h.name, "yw"+strings.ToLower(inject.Letters(8)))
+			}
+		}
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			return nil
+		}
+		return ex
+	}
+	a, b := get(false), get(false)
+	if a == nil || b == nil {
+		return false
+	}
+	cmp := inject.NewComparer(a, b)
+	if !cmp.Same(a, b) {
+		return false // the page changes by itself
+	}
+	c := get(true)
+	return c != nil && !cmp.Same(c, a)
 }
 
 // candidates are the cookies the pages set and the headers they vary on,
@@ -203,6 +347,48 @@ func guessedCookies(env *engine.Env, pages []*httpx.Exchange) []input {
 // cookieName is a name a cookie can have, and a parameter's plausibly is:
 // short, no brackets (user[name]) or submit buttons' capitals.
 var cookieName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,23}$`)
+
+// unescaped returns the cookie's point as the application reads it: where
+// it URL-decodes the value, that value decoded, and payloads to be encoded.
+// A value with an escape in it was written encoded; otherwise the value with
+// every character percent-encoded must be answered as it is written, and
+// another value differently.
+func unescaped(ctx context.Context, env *engine.Env, p inject.Point) inject.Point {
+	v, err := url.QueryUnescape(p.Value)
+	if err != nil || v == "" {
+		return p
+	}
+	out := p
+	out.Value, out.Escaped = v, true
+	if escape.MatchString(p.Value) {
+		return out
+	}
+	var enc strings.Builder
+	for _, b := range []byte(v) {
+		fmt.Fprintf(&enc, "%%%02X", b)
+	}
+	get := func(val string) *httpx.Exchange {
+		req, err := p.Build(ctx, val, inject.Replace)
+		if err != nil {
+			return nil
+		}
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			return nil
+		}
+		return ex
+	}
+	a, b, c, d := get(p.Value), get(p.Value), get(enc.String()), get("yw"+strings.ToLower(inject.Letters(8)))
+	if a == nil || b == nil || c == nil || d == nil {
+		return p
+	}
+	if cmp := inject.NewComparer(a, b); cmp.Same(a, b) && cmp.Same(a, c) && !cmp.Same(a, d) {
+		return out
+	}
+	return p
+}
+
+var escape = regexp.MustCompile(`%[0-9A-Fa-f]{2}`)
 
 // reads reports whether the page's response depends on the input: sent
 // twice with the usual value (to learn what changes anyway), and once with

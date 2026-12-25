@@ -359,7 +359,7 @@ func (r *renderRun) collectRequests() {
 // it returns the other hosts of the site the scripts called, which are not
 // tested (they are other targets).
 func (r *renderRun) apiPoints() (n int, otherHosts []string) {
-	seen := map[string]bool{}
+	seen, headers := map[string]bool{}, map[string]bool{}
 	before := len(r.points.list)
 	for _, req := range r.requests {
 		u, err := url.Parse(req.URL)
@@ -374,6 +374,14 @@ func (r *renderRun) apiPoints() (n int, otherHosts []string) {
 			continue
 		}
 		pts := inject.FromRequest(req.Method, u, req.ContentType, req.Body, req.Headers, "api@"+req.Page)
+		// A header the scripts add (a tenant, a locale) goes with every
+		// request: tested on the first that has it.
+		for _, p := range inject.ScriptHeaders(inject.Request(req.Method, u, req.ContentType, req.Body, req.Headers, "api@"+req.Page), req.Headers) {
+			if k := strings.ToLower(p.Name); !headers[k] {
+				headers[k] = true
+				pts = append(pts, p)
+			}
+		}
 		// A JSON-RPC call: what it may do is in its method's name, not its
 		// HTTP method (always POST).
 		if m, ok := jsonrpc.FromBody(req.Body); ok {

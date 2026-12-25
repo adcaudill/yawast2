@@ -1,9 +1,11 @@
 package web_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -236,4 +238,42 @@ func TestSessionCookieLongLived(t *testing.T) {
 	if len(fs) != 1 || fs[0].Key != "sessionid" {
 		t.Errorf("%+v", fs)
 	}
+}
+
+// TestLaterCookies: a cookie only a form's answer sets is checked once the
+// scan has submitted it, and one the pages set isn't reported twice.
+func TestLaterCookies(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Set-Cookie", "seen=1; Path=/")
+		fmt.Fprint(w, "<html>home</html>")
+	})
+	mux.HandleFunc("/answer", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Add("Set-Cookie", "seen=2; Path=/")
+		w.Header().Add("Set-Cookie", "late=1; Path=/; HttpOnly; SameSite=Lax")
+		w.Header().Add("Set-Cookie", "ywabc=1; Path=/")
+	})
+	srv := httptest.NewTLSServer(mux)
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Passive, recon.Root{}, fetchOnce{srv.URL + "/answer"}, web.Cookies{}, web.LaterCookies{})
+	var got []string
+	for _, f := range enginetest.Find(rep, "http.cookies.secure.missing") {
+		got = append(got, f.CheckID+" "+f.Key)
+	}
+	slices.Sort(got)
+	if strings.Join(got, ", ") != "http.cookies seen, http.cookies.later late" {
+		t.Errorf("cookies: %q", got)
+	}
+}
+
+// fetchOnce requests a page during the active phase, as a check would.
+type fetchOnce struct{ url string }
+
+func (fetchOnce) Meta() engine.Meta {
+	return engine.Meta{ID: "test.fetch", Name: "fetch", Description: "test fixture", Phase: engine.PhaseActive}
+}
+
+func (f fetchOnce) Run(ctx context.Context, env *engine.Env) error {
+	_, err := env.HTTP.Get(ctx, f.url)
+	return err
 }

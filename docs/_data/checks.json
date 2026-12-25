@@ -1011,7 +1011,14 @@
       "injection.inputs"
     ],
     "after": [
-      "discovery.render"
+      "discovery.render",
+      "discovery.scripted-forms"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Submits each form a few times with its own values, to find the cookies and headers its answer depends on."
+      }
     ]
   },
   {
@@ -1143,6 +1150,23 @@
       "discovery.render"
     ],
     "leads": true
+  },
+  {
+    "id": "discovery.scripted-forms",
+    "name": "Forms sent by a script",
+    "description": "Fills in the forms that a page's script sends, and presses their button in headless Chrome with every request held in the browser, to find the parameters, headers, cookies, and parameter names the script fills in. What the forms send doesn't reach the site; a cookie's own value is then sent to learn how it is read.",
+    "phase": "analysis",
+    "intrusiveness": "intrusive",
+    "tags": [
+      "discovery",
+      "browser"
+    ],
+    "observes": [
+      "injection.scripted-forms"
+    ],
+    "after": [
+      "discovery.render"
+    ]
   },
   {
     "id": "discovery.wp-rest",
@@ -6471,7 +6495,7 @@
   {
     "id": "inject.path-traversal",
     "name": "Path traversal",
-    "description": "Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses), php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file.",
+    "description": "Injects relative and absolute paths to /proc/version, /etc/passwd, and win.ini (with filter bypasses), php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file, or tell whether a file outside the application's directory exists.",
     "phase": "active",
     "intrusiveness": "safe",
     "tags": [
@@ -6479,12 +6503,18 @@
       "traversal"
     ],
     "rules": [
-      "inject.path-traversal"
+      "inject.path-traversal",
+      "inject.path-traversal.exists",
+      "inject.path-traversal.write"
     ],
     "escalates": [
       {
         "level": "intrusive",
         "adds": "Tests forms and other requests that send data (POST, PUT, and JSON, XML, and multipart bodies), not only URLs' query parameters."
+      },
+      {
+        "level": "intrusive",
+        "adds": "Where the application creates the file a parameter names, creates empty files with random names in /tmp through ../."
       }
     ]
   },
@@ -7392,6 +7422,35 @@
     ],
     "rules": [
       "http.files.wordlist"
+    ]
+  },
+  {
+    "id": "http.cookies.later",
+    "name": "Cookie attributes (answers to forms)",
+    "description": "Checks the cookies set during the scan that no crawled page sets, such as those in the answer to a form, for the same missing attributes as http.cookies. Sends nothing.",
+    "phase": "final",
+    "intrusiveness": "passive",
+    "tags": [
+      "cookies"
+    ],
+    "rules": [
+      "http.cookies.secure.missing",
+      "http.cookies.httponly.missing",
+      "http.cookies.samesite.missing",
+      "http.cookies.samesite.none",
+      "http.cookies.samesite.none-insecure",
+      "http.cookies.secure.over-http",
+      "http.cookies.ecb",
+      "http.cookies.prefix-missing-other",
+      "http.cookies.bigip.ip-disclosure",
+      "http.cookies.netscaler.ip-disclosure",
+      "http.cookies.prefix-invalid",
+      "http.cookies.domain-broad",
+      "http.cookies.duplicate",
+      "http.cookies.password",
+      "http.cookies.prefix-missing",
+      "http.cookies.too-large",
+      "http.cookies.session-long-lived"
     ]
   },
   {

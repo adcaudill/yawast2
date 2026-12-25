@@ -81,17 +81,17 @@ func TestXPathRounds(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
 	sent := map[string]int{}
-	sum := regexp.MustCompile(`^ann' and count\(/\*\)(?:\+(\d+))?=(\d+) and 'a'='a$`)
+	condition := regexp.MustCompile(`^ann' and (\d+)-count\(/\*\)=(\d+) and 'a'='a$`)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query().Get("q")
 		found := q == "ann"
-		if m := sum.FindStringSubmatch(q); m != nil {
+		if m := condition.FindStringSubmatch(q); m != nil {
 			mu.Lock()
 			sent[q]++
 			mu.Unlock()
 			a, _ := strconv.Atoi(m[1])
 			b, _ := strconv.Atoi(m[2])
-			found = 1+a == b
+			found = a-1 == b
 		}
 		if found {
 			fmt.Fprint(w, "<p>Ann, second floor</p>")

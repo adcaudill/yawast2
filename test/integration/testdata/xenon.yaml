@@ -407,6 +407,9 @@ expected:
   - {scenario: cookie-legacy, rule: http.cookies.secure.missing, path: /legacy/default.aspx, key: BIGipServerpool_xenon_web, scheme: https}
   - {scenario: cookie-legacy, rule: http.cookies.secure.missing, path: /legacy/default.aspx, key: ASP.NET_SessionId, scheme: https}
   - {scenario: cache-session-public, rule: http.cookies.secure.missing, path: /account, key: account_session, scheme: https}
+  # Set only by a form's answer (http.cookies.later).
+  - {rule: http.cookies.secure.missing, path: /directory/lookup/set, key: member, scheme: https}
+  - {rule: http.cookies.secure.missing, path: /kiosk/, key: kioskSession, scheme: https}
 
   # Cacheable responses that set cookies.
   - {scenario: cache-session-public, rule: http.headers.cache-control.cookie-cacheable, path: /account, data: {reason: public}}

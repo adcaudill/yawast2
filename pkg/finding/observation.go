@@ -45,6 +45,8 @@ var ObservationKinds = map[string]string{
 		"Subject: the domain; Value: hstspreload.org's status (preloaded, pending, unknown, ...).",
 	"injection.inputs": "Cookies and headers the application reads, found by changing them (discovery.inputs), " +
 		"which the injection checks test. Subject: the site; Items: \"cookie name @ path\" or \"header name @ path\".",
+	"injection.scripted-forms": "What the scripts of forms on ordinary pages would send, found by pressing their buttons with every request " +
+		"held in the browser (discovery.scripted-forms). Subject: the site; Items: \"location name @ method path\"; Data[forms]: forms pressed.",
 	"wordpress.rest": "A WordPress site's plugin REST routes, from its API index, fetched as pages; their declared parameters " +
 		"are injection points.",
 	"injection.params": "Query parameters and form fields pages read that nothing on the site shows, found by sending " +

@@ -21,7 +21,10 @@ import (
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
-func init() { engine.Register(Cookies{}) }
+func init() {
+	engine.Register(Cookies{})
+	engine.Register(LaterCookies{})
+}
 
 const (
 	ruleCookieSecure       = "http.cookies.secure.missing"
@@ -63,6 +66,55 @@ func (Cookies) Meta() engine.Meta {
 }
 
 func (Cookies) Run(_ context.Context, env *engine.Env) error {
+	inspectCookies(env, pages(env), nil)
+	return nil
+}
+
+// LaterCookies inspects, once the scan is done, the cookies that no page the
+// crawl collected had set: those a form's answer sets, seen when another
+// check submitted it.
+type LaterCookies struct{}
+
+func (LaterCookies) Meta() engine.Meta {
+	m := Cookies{}.Meta()
+	m.ID, m.Name, m.Phase = "http.cookies.later", "Cookie attributes (answers to forms)", engine.PhaseFinal
+	m.Description = "Checks the cookies set during the scan that no crawled page sets, such as those in the answer to a form, for the " +
+		"same missing attributes as http.cookies. Sends nothing."
+	return m
+}
+
+func (LaterCookies) Run(_ context.Context, env *engine.Env) error {
+	known := map[string]bool{}
+	for _, ex := range pages(env) {
+		for _, raw := range ex.Response.Header.Values("Set-Cookie") {
+			if c, err := parseSetCookie(raw); err == nil {
+				known[c.Name] = true
+			}
+		}
+	}
+	if info, ok := engine.Get(env.KB, facts.Session); ok {
+		for name := range cookieNames(info.Cookie) {
+			known[name] = true // http.cookies' own
+		}
+	}
+	var later []*httpx.Exchange
+	for _, ex := range env.HTTP.CookieSetters() {
+		if strings.EqualFold(ex.Request.URL.Host, env.Target.Host) {
+			later = append(later, ex)
+		}
+	}
+	inspectCookies(env, later, func(name string) bool {
+		return known[name] || ownCookie.MatchString(name)
+	})
+	return nil
+}
+
+// ownCookie is a cookie a payload of ours set, through a header injection.
+var ownCookie = regexp.MustCompile(`(?i)^yw|yawast`)
+
+// inspectCookies reports on the cookies the responses set, but for the
+// names skip (nil for none) leaves out.
+func inspectCookies(env *engine.Env, exs []*httpx.Exchange, skip func(string) bool) {
 	// Report each cookie/rule pair once, at the first page that set it.
 	seen := map[string]bool{}
 	// Secure cookies over HTTP are one site-level problem (the site is served
@@ -84,7 +136,7 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			session[name] = true
 		}
 	}
-	for _, ex := range pages(env) {
+	for _, ex := range exs {
 		https := strings.EqualFold(ex.Request.URL.Scheme, "https")
 		set := ex.Response.Header.Values("Set-Cookie")
 		// The same name, domain, and path set more than once in one
@@ -107,7 +159,7 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 		}
 		for _, raw := range set {
 			c, err := parseSetCookie(raw)
-			if err != nil || deleting(c, now) {
+			if err != nil || deleting(c, now) || (skip != nil && skip(c.Name)) {
 				continue
 			}
 			emit := func(rule string, data map[string]string) {
@@ -216,7 +268,7 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 		}
 	}
 	// The cookies signing in set (in the browser, so not among the pages).
-	if info, ok := engine.Get(env.KB, facts.Session); ok && password != "" {
+	if info, ok := engine.Get(env.KB, facts.Session); ok && password != "" && skip == nil {
 		for _, part := range strings.Split(info.Cookie, ";") {
 			name, value, ok := strings.Cut(strings.TrimSpace(part), "=")
 			if !ok || seen[ruleCookiePassword+"|"+name] {
@@ -253,7 +305,6 @@ func (Cookies) Run(_ context.Context, env *engine.Env) error {
 			Location: finding.Location{URL: env.Target.String(), Method: "GET"}, Evidence: ev,
 		})
 	}
-	return nil
 }
 
 // deleting reports a Set-Cookie that removes the cookie (Max-Age of zero or

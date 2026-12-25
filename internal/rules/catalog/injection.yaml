@@ -909,7 +909,7 @@ rules:
     description: >-
       A parameter names a file the server reads, and accepts paths outside
       the intended directory: the response to a path to a system file
-      (/etc/passwd or win.ini, the site's own PHP source through
+      (/proc/version, /etc/passwd, or win.ini, the site's own PHP source through
       php://filter, or a Java application's /WEB-INF/web.xml, which the
       server never serves itself) contains that file. An attacker can read any file the
       application can, such as source code, configuration with credentials,
@@ -926,6 +926,52 @@ rules:
     references:
       - title: OWASP - Path Traversal
         url: https://owasp.org/www-community/attacks/Path_Traversal
+
+  - id: inject.path-traversal.exists
+    name: Path Traversal Showing Which Files Exist
+    severity: medium
+    description: >-
+      A parameter becomes part of a file's path, and accepts paths outside
+      the intended directory: the answers tell a system file that exists
+      from one that doesn't, though they don't show its content. An attacker
+      can map the server's files (installed software, configuration, user
+      names from their home directories), and whatever the application does
+      with the file next (reads, includes, deletes, or overwrites it)
+      happens to a file of the attacker's choice.
+    remediation: >-
+      Do not build file paths from request parameters. Map allowed names to
+      files (an allowlist or IDs), or, if paths are unavoidable, resolve them
+      and check that the result stays inside the intended directory before
+      touching the file system.
+    cwe: [22, 203]
+    tags: [injection, traversal]
+    references:
+      - title: OWASP - Path Traversal
+        url: https://owasp.org/www-community/attacks/Path_Traversal
+
+  - id: inject.path-traversal.write
+    name: Path Traversal When Writing a File
+    severity: high
+    description: >-
+      A parameter names a file the application creates, and accepts paths
+      outside the intended directory: yawast had it create empty files with
+      random names in /tmp, which the evidence lists. An attacker can create
+      or overwrite any file the application may write: its own code or
+      configuration, a scheduled task, or a key that lets them in, which
+      often leads to remote code execution, or damage a file the system needs.
+    remediation: >-
+      Do not build file paths from request parameters. Name files yourself
+      (a random name, with the user's name for it kept in the database), or
+      resolve the path and check that it stays inside the intended directory
+      before opening it. Run the application as a user that can write only
+      where it must.
+    cwe: [22, 73]
+    tags: [injection, traversal]
+    references:
+      - title: OWASP - Path Traversal
+        url: https://owasp.org/www-community/attacks/Path_Traversal
+      - title: CWE-73 - External Control of File Name or Path
+        url: https://cwe.mitre.org/data/definitions/73.html
 
   - id: inject.csti
     name: Client-Side Template Injection

@@ -60,6 +60,9 @@ type Form struct {
 	// confirmation before it is submitted (onsubmit or onclick calling
 	// confirm(), or a data-confirm attribute).
 	Confirms bool
+	// Button says the form has a button that only runs a script; OnSubmit,
+	// that a script runs before it is sent.
+	Button, OnSubmit bool
 }
 
 // Link is a link and what the page says about it.
@@ -188,6 +191,7 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 					}
 				}
 				f.Enctype, _ = attr(n, "enctype")
+				_, f.OnSubmit = attr(n, "onsubmit")
 				for _, k := range []string{"id", "name", "class", "title", "aria-label"} {
 					if v, ok := attr(n, k); ok && v != "" {
 						f.Labels = append(f.Labels, v)
@@ -212,6 +216,7 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 					}
 					typ = strings.ToLower(typ)
 					val, _ := attr(n, "value")
+					cur.Button = cur.Button || typ == "button"
 					if typ == "submit" || typ == "image" {
 						label := []string{val}
 						if n.Data == "button" {

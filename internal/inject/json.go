@@ -8,6 +8,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -30,7 +31,60 @@ func keptHeader(name string) bool {
 	case strings.HasPrefix(n, "x-") && n != "x-forwarded-for":
 		return true
 	}
-	return false
+	return !browserHeader(n)
+}
+
+// browserHeader reports whether a header (in lower case) is one browsers
+// send by themselves; any other, a page's script set.
+func browserHeader(n string) bool {
+	switch n {
+	case "accept", "accept-charset", "accept-encoding", "accept-language", "access-control-request-headers",
+		"access-control-request-method", "authorization", "cache-control", "connection", "content-encoding", "content-length",
+		"content-type", "cookie", "date", "dnt", "expect", "host", "if-match", "if-modified-since", "if-none-match", "if-range",
+		"keep-alive", "last-event-id", "origin", "pragma", "priority", "purpose", "range", "referer", "save-data", "te", "trailer",
+		"transfer-encoding", "upgrade", "upgrade-insecure-requests", "user-agent", "via", "x-client-data", "x-forwarded-for":
+		return true
+	}
+	return strings.HasPrefix(n, "sec-") || strings.HasPrefix(n, "proxy-") || strings.HasPrefix(n, ":")
+}
+
+// credentialHeader is a header that authorizes the request, or says what
+// sent it: changing it only has the request refused.
+var credentialHeader = regexp.MustCompile(`(?i)csrf|xsrf|token|auth|api-?key|session|secret|signature|nonce|^x-requested-with$|^x-correlation|request-?id|^x-inertia|^hx-|^next-|^rsc$|^soapaction$|trace|baggage|^sentry`)
+
+// ScriptHeaders returns points for the headers a page's script gave a
+// request (a tenant, a locale, a value the user typed), beside the browser's
+// own and those that authorize it. pts are the request's other points, or
+// one of them, whose body and headers go along.
+func ScriptHeaders(base Point, headers map[string]string) []Point {
+	var out []Point
+	for k, v := range headers {
+		if browserHeader(strings.ToLower(k)) || credentialHeader.MatchString(k) {
+			continue
+		}
+		p := base
+		p.Location, p.Name, p.Value = LocHeader, k, v
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
+// Request is the request pts are the points of, as a point of no place of
+// its own: what a point elsewhere in the request (a header) is made from.
+func Request(method string, u *url.URL, contentType, body string, headers map[string]string, source string) Point {
+	if pts := FromRequest(method, u, contentType, body, headers, source); len(pts) > 0 {
+		p := pts[0]
+		p.Name, p.Value, p.JSONPath, p.Location = "", "", nil, ""
+		return p
+	}
+	p := Point{Method: strings.ToUpper(method), URL: u, Source: source, Header: http.Header{}}
+	for k, v := range headers {
+		if keptHeader(k) && !strings.EqualFold(k, "Content-Type") {
+			p.Header.Set(k, v)
+		}
+	}
+	return p
 }
 
 // FromRequest returns the points of a request captured from a page's

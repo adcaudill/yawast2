@@ -45,6 +45,15 @@ var handlers = map[string]func(q string) string{
 	"/onclick-entity": func(q string) string {
 		return `<button onclick="track('` + html.EscapeString(q) + `')">go</button>`
 	},
+	// The value without its last character, and one a stray "%" breaks too
+	// (a format string), so that the character probe shows nothing.
+	"/cut-short": func(q string) string { return "<p>" + q[:max(0, len(q)-1)] + "</p>" },
+	"/cut-format": func(q string) string {
+		if strings.Contains(q, "%") {
+			return "<p>Error</p>"
+		}
+		return "<p>" + q[:max(0, len(q)-1)] + "</p>"
+	},
 	// Quotes and angle brackets escaped, backslashes not: \' ends the string.
 	"/js-quote-only": func(q string) string {
 		return "<script>var q = '" + quoteAngles.Replace(q) + "';</script>"
@@ -55,6 +64,8 @@ var quoteAngles = strings.NewReplacer(`'`, `\'`, `"`, `\"`, "<", `\x3c`, ">", `\
 
 var vulnerable = map[string]string{
 	"/text":           "html",
+	"/cut-short":      "html",
+	"/cut-format":     "html",
 	"/attr-dq":        "attribute",
 	"/attr-sq":        "attribute",
 	"/attr-unquoted":  "attribute",

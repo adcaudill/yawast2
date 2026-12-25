@@ -160,6 +160,8 @@ type Client struct {
 	redirectSeen map[string]bool
 	refused      []refusal
 	refusedSeen  map[string]bool
+	cookieSeen   map[string]bool
+	cookieSets   []*Exchange
 
 	session atomic.Pointer[Session]
 
@@ -565,6 +567,41 @@ func (c *Client) recordRedirect(ex *Exchange) {
 	}
 	c.redirectSeen[key] = true
 	c.redirects = append(c.redirects, ex)
+}
+
+// maxCookieSets bounds the responses CookieSetters returns.
+const maxCookieSets = 500
+
+// CookieSetters returns the first response that set each cookie, by name,
+// from every check: a form's answer sets cookies no page does.
+func (c *Client) CookieSetters() []*Exchange {
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+	return append([]*Exchange(nil), c.cookieSets...)
+}
+
+func (c *Client) recordCookies(ex *Exchange) {
+	set := ex.Response.Header.Values("Set-Cookie")
+	if len(set) == 0 {
+		return
+	}
+	c.errMu.Lock()
+	defer c.errMu.Unlock()
+	if c.cookieSeen == nil {
+		c.cookieSeen = map[string]bool{}
+	}
+	added := false
+	for _, raw := range set {
+		name, _, _ := strings.Cut(raw, "=")
+		if name = strings.TrimSpace(name); c.cookieSeen[name] || len(c.cookieSets) >= maxCookieSets {
+			continue
+		}
+		c.cookieSeen[name] = true
+		if !added {
+			added = true
+			c.cookieSets = append(c.cookieSets, ex)
+		}
+	}
 }
 
 // New creates a Client from options.
@@ -1081,6 +1118,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	}
 	c.recordServerError(ex)
 	c.recordRedirect(ex)
+	c.recordCookies(ex)
 	c.recordRefused(ex, s != nil)
 	c.watchConsumed(ex)
 	if gen >= 0 && c.observe(ctx, ex, gen) {
