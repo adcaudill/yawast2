@@ -287,6 +287,8 @@ with yawast's path.
 | [struts-ognl](struts-ognl/) | `inject.el`, `inject.ssti`, `inject.deserialization` | Struts S2-001, S2-007, S2-012, S2-013, S2-048, S2-052, S2-053, and S2-059 (forms at `--level intrusive`); checked by `validate.py` |
 | [fastjson](fastjson/) | `inject.deserialization` | fastjson 1.2.24 (autoType), 1.2.45 (the 1.2.47 bypass), and 1.2.83; checked by `validate.py` |
 | [owasp-benchmark](owasp-benchmark/) | `inject.*`, `discovery.scripted-forms`, `discovery.inputs` | OWASP Benchmark for Java 1.2 (2,740 cases, real flaws and look-alikes), on 10951; `score.py` measures the misses and false positives |
+| [dolibarr](dolibarr/) | `inject.*` from the root, signed in | Dolibarr 7.0.5 with 22 published XSS and SQL injection flaws; `score.py` proves them, and counts those a scan found |
+| [openemr](openemr/) | `inject.*` from the root, signed in; `auth.login` past a dialog; menus drawn by script | OpenEMR 5.0.1 patch 6 with 10 published XSS and SQL injection flaws; `score.py` proves them, and counts those a scan found |
 | [phpmyadmin-lfi](phpmyadmin-lfi/) | `inject.path-traversal` | phpMyAdmin 4.8.1 (CVE-2018-12613) and 4.8.2; checked by `validate.py` |
 | [mongo-express](mongo-express/) | `apps.mongo-express` | mongo-express 0.53.0 (CVE-2019-10758) and 0.54.0; checked by `validate.py` |
 | [spring-oauth](spring-oauth/) | `inject.ssti` | Spring Security OAuth 2.0.8 (CVE-2016-4977) and 2.0.10; checked by `validate.py` |
