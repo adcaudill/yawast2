@@ -224,10 +224,7 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 	if _, err := Evaluate[int](t, clear); err != nil {
 		return nil, err
 	}
-	steps := []chromedp.Action[chromedp.Void]{chromedp.SendKeys(chromedp.CSS(`[data-yawast=user]`), user)}
-	if f.Password {
-		steps = append(steps, chromedp.SendKeys(chromedp.CSS(`[data-yawast=pass]`), pass))
-	}
+	var steps []chromedp.Action[chromedp.Void]
 	last := `[data-yawast=user]`
 	if f.Password {
 		last = `[data-yawast=pass]`
@@ -241,6 +238,13 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 		if err := t.pool.cfg.Account(ctx); err != nil {
 			return nil, err
 		}
+	}
+	values := []typed{{`[data-yawast=user]`, user}}
+	if f.Password {
+		values = append(values, typed{`[data-yawast=pass]`, pass})
+	}
+	if err := t.typeInto(ctx, values); err != nil {
+		return nil, err
 	}
 	cookiesBefore, _ := Evaluate[string](t, "document.cookie")
 	t.mu.Lock()
@@ -278,7 +282,10 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 			if here, err := Evaluate[string](t, "location.href"); err == nil {
 				a.Filled = append(a.Filled, here)
 			}
-			steps := []chromedp.Action[chromedp.Void]{chromedp.SendKeys(chromedp.CSS(`[data-yawast=pass]`), pass)}
+			if err := t.typeInto(ctx, []typed{{`[data-yawast=pass]`, pass}}); err != nil {
+				return nil, err
+			}
+			var steps []chromedp.Action[chromedp.Void]
 			if next.Submit {
 				steps = append(steps, chromedp.Click(chromedp.CSS(`[data-yawast=submit]`)))
 			} else {
@@ -302,6 +309,48 @@ func (t *Tab) SubmitLogin(ctx context.Context, user, pass string) (*LoginAttempt
 	t.awaitRedirect(ctx, first, cookiesBefore)
 	t.observeEnd(a)
 	return a, nil
+}
+
+// typed is a value to type, and the input it's for.
+type typed struct{ sel, value string }
+
+// typeInto types each value into its input, and checks that it arrived: a
+// dialog that opens over the form as it's filled takes the keys (OpenEMR's
+// product registration, shown once a request says the site isn't
+// registered). Then the dialog is closed, and what's missing typed again.
+func (t *Tab) typeInto(ctx context.Context, values []typed) error {
+	for try := 0; ; try++ {
+		missing := false
+		for _, v := range values {
+			if try > 0 {
+				if t.arrived(v) {
+					continue
+				}
+				clear := `(() => { const e = document.querySelector(` + jsString(v.sel) + `); if (e) ` + clearInput + `(e); return 0; })()`
+				if _, err := Evaluate[int](t, clear); err != nil {
+					return err
+				}
+			}
+			if err := chromedp.Do(t.ctx, chromedp.SendKeys(chromedp.CSS(v.sel), v.value)); err != nil {
+				return err
+			}
+		}
+		for _, v := range values {
+			missing = missing || !t.arrived(v)
+		}
+		if !missing || try == 2 {
+			return nil
+		}
+		t.dismissModals(ctx, values[0].sel)
+	}
+}
+
+// arrived reports whether v's input holds what was typed, by its length: an
+// input may rewrite its value, but not lose part of it. An input that's gone
+// (the page moved on) isn't waited for.
+func (t *Tab) arrived(v typed) bool {
+	n, err := Evaluate[int](t, `(() => { const e = document.querySelector(`+jsString(v.sel)+`); return e ? (e.value || '').length : -1; })()`)
+	return err != nil || n < 0 || n >= len([]rune(v.value))
 }
 
 // successWords are what a sign-in page says before it moves on by itself.
