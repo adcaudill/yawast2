@@ -130,3 +130,41 @@ func TestFromFormAsBrowser(t *testing.T) {
 		t.Errorf("unchecked checkbox not sent when tested: %s", b)
 	}
 }
+
+// TestKeyScreens: bare words in the query pick a page; values, tokens, and
+// the parameter itself don't.
+func TestKeyScreens(t *testing.T) {
+	key := func(query, name string) string {
+		u, _ := url.Parse("https://x.test/controller.php?" + query)
+		return inject.Point{Method: "GET", URL: u, Location: inject.LocQuery, Name: name}.Key()
+	}
+	if key("document&view&patient_id=1", "patient_id") == key("document&list&patient_id=1", "patient_id") {
+		t.Error("two screens are one point")
+	}
+	for _, q := range [][2]string{{"document&view&id=1", "document&view&id=2&sort=a"}, {"id=1&q=", "id=1"}, {"id=1&1700000000", "id=1&1700000001"}, {"id", "id=1"}} {
+		if key(q[0], "id") != key(q[1], "id") {
+			t.Errorf("%s and %s are told apart", q[0], q[1])
+		}
+	}
+}
+
+// TestQueryKeptAsLinked: a test changes one value of the query; the order of
+// the rest, and words without a value, stay.
+func TestQueryKeptAsLinked(t *testing.T) {
+	for query, want := range map[string]string{
+		"document&view&patient_id=1&doc_id=2":  "document&view&patient_id=x%26%27&doc_id=2",
+		"z=1&patient_id=1&a=%20b&patient_id=2": "z=1&patient_id=x%26%27&a=%20b",
+		"patient%5Fid=1&b":                     "patient_id=x%26%27&b",
+		"b=1":                                  "b=1&patient_id=x%26%27",
+		"":                                     "patient_id=x%26%27",
+	} {
+		u, _ := url.Parse("https://x.test/controller.php?" + query)
+		req, err := inject.Point{Method: "GET", URL: u, Location: inject.LocQuery, Name: "patient_id"}.Build(context.Background(), "x&'", inject.Replace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if req.URL.RawQuery != want {
+			t.Errorf("%s: sent %s, not %s", query, req.URL.RawQuery, want)
+		}
+	}
+}

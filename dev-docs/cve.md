@@ -850,6 +850,7 @@ adds its row.
 | Dolibarr | CVE-2024-5315 | The order list's `viewstatut`, by the values other links give it | `inject.sqli` | `inject.sqli`, safe | Generic, validated (7.0.5) |
 | OpenEMR | CVE-2018-15147 | The forms administration's `id` | `inject.sqli` | `inject.sqli`, safe (`--destructive`) | Generic, validated (5.0.1 patch 6, `test/labs/openemr`) |
 | OpenEMR | CVE-2019-16404 | The eye exam script's `providerID` | `inject.sqli` | `inject.sqli`, safe | Generic, validated (5.0.1 patch 6) |
+| OpenEMR | CVE-2019-3963 | A document's page writes `patient_id` into its script (`controller.php?document&view`) | `inject.xss.reflected` | `inject.xss`, safe | Generic, validated (5.0.1 patch 6) |
 | OpenEMR | CVE-2020-29140 | The immunization report's `form_code`, sent as its Refresh link does | `inject.sqli` | `inject.sqli`, intrusive (a form) | Generic, validated (5.0.1 patch 6) |
 | OpenEMR | CVE-2020-29143 | The non-reported issues report's `form_code`, a list that is empty until codes are set up | `inject.sqli` | `inject.sqli`, intrusive (a form) | Generic, validated (5.0.1 patch 6) |
 | Gradio | CVE-2024-1561 | `component_server` copies any file into the cache (reads /etc/passwd) | `app.gradio.cve-2024-1561` | `apps.gradio-files`, safe | Probe, validated (4.10.0, 4.12.0) |
