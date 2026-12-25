@@ -274,7 +274,7 @@ func (c *Client) failsIn(ctx context.Context, s *Session, u string) bool {
 	if s != nil {
 		ctx = WithSession(ctx, s)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil) //nolint:gosec // an address of the target's that answered before
 	if err != nil {
 		return false
 	}
@@ -345,9 +345,11 @@ func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, suspect 
 		for i, one := range tries {
 			// Twice: the first may only end the session, and the second be
 			// kept in the empty one (OpenEMR's site).
-			if again(fresh, one) || again(fresh, one) {
-				gs.blameOn(paramName(names[i]))
-				return paramName(names[i]), true
+			for range 2 {
+				if again(fresh, one) {
+					gs.blameOn(paramName(names[i]))
+					return paramName(names[i]), true
+				}
 			}
 		}
 		return "", true
