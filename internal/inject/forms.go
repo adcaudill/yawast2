@@ -189,7 +189,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 	// a field tested with the others empty would only show the form's
 	// validation (Struts' showcase answers an empty age with its form
 	// again, never reaching the message S2-048 evaluates).
-	fill(f, values)
+	filled := fill(f, values)
 	complete(f, values, restore != nil)
 	var files []string
 	multipart := f.Method != "GET" && strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data")
@@ -230,7 +230,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 			value = fld.Value
 		}
 		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms, Restore: restore,
-			Intent: intent, Rule: fld.Rule, Generated: generated}
+			Intent: intent, Rule: fld.Rule, Generated: generated, Filled: filled}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()
@@ -277,12 +277,15 @@ func anotherCode(v string) string {
 	})
 }
 
-func fill(f htmlx.Form, values url.Values) {
+func fill(f htmlx.Form, values url.Values) []string {
+	var filled []string
 	for _, fld := range f.Fields {
 		if fld.Name != "" && values.Has(fld.Name) && values.Get(fld.Name) == "" && fillable[fld.Type] {
 			values.Set(fld.Name, PlausibleValue(fld))
+			filled = append(filled, fld.Name)
 		}
 	}
+	return filled
 }
 
 // AsShown returns what a browser sends for the form as the page shows it,

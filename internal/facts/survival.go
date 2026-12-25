@@ -137,6 +137,34 @@ func Survival(ctx context.Context, env *engine.Env, p inject.Point) *Probed {
 	return e.res
 }
 
+// SurvivalRefused sends point p's character-survival probe in a form left
+// incomplete: one that accepts the value redirects or says so, and shows it
+// only where it refuses the rest (Dolibarr's new company). It returns the
+// point that shows the value; nil when none does.
+func SurvivalRefused(ctx context.Context, env *engine.Env, p inject.Point) (inject.Point, *Probed) {
+	q, ok := p.Incomplete()
+	if !ok {
+		return p, nil
+	}
+	pr := inject.NewProbe()
+	req, err := q.Build(ctx, pr.Payload(), inject.Replace)
+	if err != nil {
+		return p, nil
+	}
+	ex, err := env.HTTP.Do(req)
+	if err != nil {
+		return p, nil
+	}
+	res := &Probed{Probe: pr, Exchange: ex, At: map[int]inject.Survival{}}
+	for _, off := range pr.Offsets(ex.Body) {
+		res.At[off] = pr.Read(ex.Body, off)
+	}
+	if !res.Reflected() {
+		return p, nil
+	}
+	return q, res
+}
+
 // shownIn reports whether s is in ex's body or headers, or on the page a
 // form's redirect leads to.
 func shownIn(ctx context.Context, env *engine.Env, ex *httpx.Exchange, s string) bool {

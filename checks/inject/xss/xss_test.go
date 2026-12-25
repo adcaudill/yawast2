@@ -299,3 +299,28 @@ func (headerPoints) Run(_ context.Context, env *engine.Env) error {
 	}
 	return nil
 }
+
+// TestShownWhenRefused: a form that redirects once its fields are right, and
+// writes them unescaped into the form it shows again when one is missing, is
+// found by sending it incomplete.
+func TestShownWhenRefused(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name, alias := r.PostFormValue("name"), r.PostFormValue("alias")
+		if r.Method == http.MethodPost && name != "" {
+			http.Redirect(w, r, "/done", http.StatusFound)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path == "/done" {
+			fmt.Fprint(w, "<html>Saved")
+			return
+		}
+		fmt.Fprintf(w, `<html><form method="post" action="/company"><input name="name" value="%s"><input name="alias" value="%s"><input type="submit" value="Create"></form>`,
+			html.EscapeString(name), alias)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "alias" {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+}

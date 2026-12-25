@@ -155,6 +155,11 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 	// JSON whose fields the page writes as HTML (see jsonhtml.go): the
 	// fields that hold the value, read as a page.
 	var jsonFields []string
+	if !pr.Reflected() {
+		if q, again := facts.SurvivalRefused(ctx, env, p); again != nil {
+			p, pr = q, again
+		}
+	}
 	reflected := pr.Reflected() && pr.Exchange != nil
 	switch {
 	case reflected && isJSON(pr.Exchange):

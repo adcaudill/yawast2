@@ -117,6 +117,9 @@ type Point struct {
 	// making (a customer's next number): each request gets another, since
 	// one used is refused, and the payload with it.
 	Generated []string
+	// Filled are the form's fields that the page showed empty, and that
+	// have a value of the scan's (Incomplete).
+	Filled []string
 	// Restore holds an edit form's values as the page gave them (a
 	// profile, the account's settings): sent again after each payload, so
 	// the record is put back, and a payload stored in a setting the site
@@ -367,6 +370,25 @@ func (p Point) body(val string) (string, string, error) {
 		return p.Body.Encode(), "application/x-www-form-urlencoded", nil
 	}
 	return "", "", nil
+}
+
+// Incomplete is the point with the form's other fields as empty as the page
+// showed them, which most forms refuse and show again with what was entered;
+// false when there are none, or the form edits a record.
+func (p Point) Incomplete() (Point, bool) {
+	if p.Restore != nil || (p.Location != LocForm && p.Location != LocMultipart) {
+		return p, false
+	}
+	body := cloneValues(p.Body)
+	emptied := false
+	for _, k := range p.Filled {
+		if k != p.Name && body.Get(k) != "" {
+			body.Set(k, "")
+			emptied = true
+		}
+	}
+	p.Body, p.Generated = body, nil
+	return p, emptied
 }
 
 // renewed is a copy of the form's fields, each Generated one with a code
