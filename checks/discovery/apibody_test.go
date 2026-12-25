@@ -185,3 +185,49 @@ func TestStrictBodies(t *testing.T) {
 		t.Error("no PUT was tried")
 	}
 }
+
+const bulkSpec = `{"openapi":"3.0.0","info":{"title":"x","version":"1"},"paths":{
+"/api/shopping/lists":{"get":{"responses":{"200":{"description":"ok"}}}},
+"/api/items/bulk":{"post":{"requestBody":{"content":{"application/json":{"schema":{"type":"array","items":{"type":"object",
+"properties":{"note":{"type":"string"},"shoppingListId":{"type":"string"}}}}}}},"responses":{"201":{"description":"ok"}}}}}}`
+
+// TestListBodies: the records of a body that is a list are corrected as a
+// body of one is, and sent in their list; an error with no field is let be.
+func TestListBodies(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Method + " " + r.URL.Path {
+		case "GET /api/shopping/lists":
+			fmt.Fprintf(w, `{"items":[{"id":%q,"name":"Weekly"}]}`, listUUID)
+		case "POST /api/items/bulk":
+			var l []map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&l)
+			if len(l) == 1 && l[0]["shoppingListId"] == listUUID {
+				w.WriteHeader(201)
+				fmt.Fprint(w, `[]`)
+				return
+			}
+			w.WriteHeader(422)
+			fmt.Fprint(w, `{"detail":[{"type":"value_error","msg":"Invalid","loc":["body"]},`+
+				`{"type":"uuid_parsing","msg":"Input should be a valid UUID","loc":["body",0,"shoppingListId"]}]}`)
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	var pts []inject.Point
+	enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{APIDocs: []engine.APIDoc{{Source: "spec", Body: []byte(bulkSpec)}}},
+		OpenAPI{}, APIValues{}, pointsAfter{&pts})
+	for _, p := range pts {
+		if p.Location != inject.LocJSON {
+			continue
+		}
+		var l []map[string]any
+		if err := json.Unmarshal(p.JSON, &l); err != nil || len(l) != 1 || l[0]["shoppingListId"] != listUUID || len(p.JSONPath) != 2 {
+			t.Errorf("%s: %s %v", p.Name, p.JSON, p.JSONPath)
+		}
+		return
+	}
+	t.Errorf("no point of the list: %+v", pts)
+}

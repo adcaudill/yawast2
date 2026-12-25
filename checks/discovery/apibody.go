@@ -296,7 +296,10 @@ func listed(pts, in []inject.Point) []inject.Point {
 func ofFirst(errs []fieldError) []fieldError {
 	var out []fieldError
 	for _, e := range errs {
-		if n, ok := e.path[0].(int); ok && n == 0 && len(e.path) > 1 {
+		if len(e.path) < 2 {
+			continue
+		}
+		if n, ok := e.path[0].(int); ok && n == 0 {
 			e.path = e.path[1:]
 			out = append(out, e)
 		}

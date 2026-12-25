@@ -56,7 +56,7 @@ FLAWS = [
     Flaw("CVE-2019-25710", "sqli", "/admin/dict.php", "rowid", lambda s: s.get("/admin/dict.php?id=3&action=activate&rowid=9'"), SQL_ERROR),
     Flaw("CVE-2024-5314", "sqli", "/admin/dict.php", "sortfield", lambda s: s.get("/admin/dict.php?id=3&sortfield=zz'&sortorder=ASC"), SQL_ERROR),
     Flaw("CVE-2024-5314", "sqli", "/admin/dict.php", "sortorder", lambda s: s.get("/admin/dict.php?id=3&sortfield=code&sortorder=zz'"), SQL_ERROR),
-    Flaw("CVE-2024-5315", "sqli", "/commande/list.php", "viewstatut", lambda s: s.get("/commande/list.php?viewstatut=1'"), SQL_ERROR),
+    Flaw("CVE-2024-5315", "sqli", "/commande/list.php", "viewstatut", lambda s: s.get("/commande/list.php?viewstatut=0'"), SQL_ERROR),
     Flaw("CVE-2018-19998", "sqli", "/user/card.php", "employee", lambda s: s.post("/user/card.php?id=2", {**USER, "employee": "1'"}), SQL_ERROR),
     Flaw("CVE-2018-19994", "sqli", "/product/card.php", "desiredstock",
      lambda s: s.post("/product/card.php", {**PRODUCT, "action": "add", "type": 0, "ref": "P-9", "price": 1, "desiredstock": "5'"}), SQL_ERROR),
