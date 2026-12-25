@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -113,5 +114,35 @@ func TestNoSQLPath(t *testing.T) {
 	rep := enginetest.RunWith(t, app.URL+"/", engine.Intrusive, engine.Settings{TimeDelay: time.Second}, seed, nosqli.Check{})
 	if len(rep.Findings) != 1 || rep.Findings[0].Evidence.Data["technique"] != "javascript error" {
 		t.Errorf("findings: %+v", rep.Findings)
+	}
+}
+
+// TestPayloadsThatCanArrive: an operator answered as the value itself ends
+// that test at once, and an input that loses its quotes gets no JavaScript
+// that needs one.
+func TestPayloadsThatCanArrive(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	var ops, quotes int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v := r.URL.Query().Get("q")
+		mu.Lock()
+		if strings.Contains(r.URL.RawQuery, "%24eq") || strings.Contains(r.URL.RawQuery, "%24ne") {
+			ops++
+		}
+		if strings.Contains(v, "'") && !strings.Contains(v, "<") { // not the shared probe
+			quotes++
+		}
+		mu.Unlock()
+		fmt.Fprint(w, "you asked for ", html.EscapeString(strings.ReplaceAll(v, "'", "")))
+	}))
+	t.Cleanup(srv.Close)
+	seed := enginetest.Seed{Points: []inject.Point{point(t, srv.URL, "GET", "/s", "q", "alice", inject.LocQuery, nil)}}
+	enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{TimeDelay: time.Second}, seed, nosqli.Check{})
+	if ops > 2 || ops == 0 {
+		t.Errorf("%d operator requests, want one $ne and one $eq", ops)
+	}
+	if quotes > 0 {
+		t.Errorf("%d payloads with a quote the input removes", quotes)
 	}
 }

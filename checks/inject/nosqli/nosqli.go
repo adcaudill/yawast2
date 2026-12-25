@@ -55,6 +55,8 @@ func (Check) Meta() engine.Meta {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
+	short := facts.Shorten(env)
+	defer short.Note()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -62,7 +64,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		t := &tester{env: env, p: p}
+		t := &tester{env: env, p: p, short: short.Is(ctx, p), probe: facts.Survival(ctx, env, p)}
 		if f := t.run(ctx); f != nil {
 			env.Emit(*f)
 		}
@@ -73,6 +75,12 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 type tester struct {
 	env *engine.Env
 	p   inject.Point
+	// short: the address refuses every value (facts.Refused), so only the
+	// payloads most likely to show anything there are sent.
+	short bool
+	// probe is what the input does to special characters: a payload that
+	// needs one it removes isn't sent.
+	probe *facts.Probed
 }
 
 // object sends the point's value as {op: arg} (an empty op: arg itself),
@@ -218,6 +226,11 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 		if err1 != nil || err2 != nil || err3 != nil {
 			return nil
 		}
+		// $ne answered as the value itself: nothing the other rounds could
+		// show changes that.
+		if inject.NewComparer(c, c, vals...).Same(ne, c, vals...) {
+			return nil
+		}
 		rounds = append(rounds, round{c, eq, ne, vals})
 	}
 	var strip []string
@@ -259,6 +272,9 @@ func (t *tester) jsError(ctx context.Context, base *httpx.Exchange) *finding.Fin
 		return nil
 	}
 	for _, q := range []string{"'", `"`} {
+		if t.probe.RemovesAny(q) {
+			continue
+		}
 		ex, err := t.append(ctx, q)
 		if err != nil {
 			continue
@@ -276,6 +292,9 @@ func (t *tester) jsError(ctx context.Context, base *httpx.Exchange) *finding.Fin
 	return nil
 }
 
+// placeholders takes a template's own marks out, leaving what is sent.
+var placeholders = strings.NewReplacer("{a}", "", "{b}", "", "{g}", "", "{ms}", "")
+
 // jsTemplates are JavaScript conditions appended to the value; {a} and
 // {b} are numbers, equal for the true condition.
 var jsTemplates = []string{
@@ -287,7 +306,7 @@ var jsTemplates = []string{
 // jsBoolean appends a true and a false JavaScript condition: the true one
 // behaves like the value, the false one doesn't, twice.
 func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.Finding {
-	if t.p.Value == "" {
+	if t.p.Value == "" || t.short { // refused whatever the value: no condition can show
 		return nil
 	}
 	b2, err := t.append(ctx, "")
@@ -306,6 +325,9 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 		return strings.NewReplacer("{a}", strconv.Itoa(a), "{b}", strconv.Itoa(b)).Replace(tmpl)
 	}
 	for _, tmpl := range jsTemplates {
+		if t.probe.RemovesAny(placeholders.Replace(tmpl)) {
+			continue
+		}
 		ok := true
 		var payloads []string
 		var falseEx *httpx.Exchange
@@ -365,6 +387,9 @@ var jsTimeTemplates = []string{
 
 func (t *tester) jsTime(ctx context.Context) *finding.Finding {
 	for _, tmpl := range jsTimeTemplates {
+		if t.probe.RemovesAny(placeholders.Replace(tmpl)) {
+			continue
+		}
 		var last *httpx.Exchange
 		var lastPayload string
 		send := func(ctx context.Context, secs int) (time.Duration, error) {

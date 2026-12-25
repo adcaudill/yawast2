@@ -116,6 +116,11 @@ var errorPages = []errorPage{
 	{name: "Werkzeug error page", re: regexp.MustCompile(`The requested URL was not found on the server\. If you entered the URL manually please check your spelling and try again\.`), server: "werkzeug", language: "python"},
 	{name: "Django error page", re: regexp.MustCompile(`<title>Page not found at /|You're seeing this error because you have <code>DEBUG = True</code>`), language: "python", fw: "django"},
 	{name: "Rails error page", re: regexp.MustCompile(`The page you were looking for doesn't exist\.`), language: "ruby", fw: "rails"},
+	// JSON errors, as the frameworks behind APIs write them.
+	{name: "FastAPI validation error", re: regexp.MustCompile(`\A\{"detail":\s*\[\{"type":\s*"[a-z_.]+",\s*"loc":\s*\["(?:body|query|path|header|cookie)"`), language: "python"},
+	{name: "Spring Boot JSON error", re: regexp.MustCompile(`\A\{"timestamp":\s*(?:"[^"]+"|\d+),\s*"status":\s*\d{3},\s*"error":\s*"[^"]+",.*"path":\s*"`), language: "java", fw: "spring"},
+	{name: "NestJS JSON error", re: regexp.MustCompile(`"message":\s*"Cannot (?:GET|POST|PUT|DELETE|PATCH) /[^"]*",\s*"error":\s*"Not Found",\s*"statusCode":\s*404`), language: "node"},
+	{name: "ASP.NET Core problem details", re: regexp.MustCompile(`"type":\s*"https://tools\.ietf\.org/html/rfc\d+[^"]*",.*"traceId":\s*"00-[0-9a-f]{32}-`), language: "aspnet"},
 	// Proxies' own pages.
 	{name: "HAProxy error page", re: regexp.MustCompile(`<html><body><h1>\d{3} [^<]+</h1>\n(?:No server is available to handle this request|Your browser sent an invalid request|The server didn't respond in time|Request forbidden by administrative rules)`), edge: "haproxy"},
 	{name: "Envoy error", re: regexp.MustCompile(`\A(?:upstream connect error or disconnect/reset before headers|no healthy upstream|upstream request timeout)`), edge: "envoy"},

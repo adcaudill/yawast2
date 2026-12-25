@@ -200,6 +200,8 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			}
 		}
 	}
+	short := facts.Shorten(env)
+	defer short.Note()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -207,7 +209,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		t := &tester{env: env, p: p, langs: langs, inferable: inferable}
+		t := &tester{env: env, p: p, langs: langs, inferable: inferable, short: short.Is(ctx, p)}
 		if f := t.run(ctx); f != nil {
 			env.Emit(*f)
 		}
@@ -220,6 +222,7 @@ type tester struct {
 	p     inject.Point
 	langs []language
 	probe *facts.Probed
+	short bool // the address refuses every value: no comparing answers there
 	// inferable: the languages the syntax test may infer (see Run).
 	inferable map[string]bool
 }
@@ -275,8 +278,10 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	if f := t.errorBased(ctx, base); f != nil {
 		return f
 	}
-	if f := t.syntax(ctx, base); f != nil {
-		return f
+	if !t.short {
+		if f := t.syntax(ctx, base); f != nil {
+			return f
+		}
 	}
 	// Out of band (--oob): reported when the target looks the host up,
 	// whenever that is.

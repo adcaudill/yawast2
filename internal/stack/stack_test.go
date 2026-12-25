@@ -60,6 +60,50 @@ func TestMixedLanguagesExcludeNothing(t *testing.T) {
 	}
 }
 
+// TestSymfony: the names Symfony gives its forms' token and its login's
+// fields mean PHP, so other languages' payloads are left out; Laravel's
+// _token, and a field that only ends the same, don't mean Symfony.
+func TestSymfony(t *testing.T) {
+	t.Parallel()
+	for body, want := range map[string]bool{
+		`<input type="hidden" id="t" name="user_edit[_token]" value="x">`:                          true,
+		`<input name="_username"><input name="_password"><input type="hidden" name="_csrf_token">`: true,
+		`<input type="hidden" name="_token" value="x">`:                                            false,
+		`<input type="hidden" name="_csrf_token" value="x">`:                                       false, // Phoenix
+		`<p>name="form[_token]"</p>`:                                                               false,
+	} {
+		p := FromExchanges(engine.Settings{}, page("/", 200, body))
+		if got := p.Has(Framework, "symfony", Certain); got != want {
+			t.Errorf("%s: Symfony %v, want %v", body, got, want)
+		}
+		if ex, _ := p.Excludes(Language, "python"); ex != want {
+			t.Errorf("%s: Python left out %v, want %v", body, ex, want)
+		}
+	}
+}
+
+// TestAPIErrors: the JSON errors of the frameworks behind APIs name their
+// language; an error of another shape doesn't.
+func TestAPIErrors(t *testing.T) {
+	t.Parallel()
+	for body, want := range map[string]string{
+		`{"detail":[{"type":"int_parsing","loc":["path","id"],"msg":"Input should be a valid integer","input":"x"}]}`:                                                                                      "python",
+		`{"timestamp":"2026-01-01T00:00:00.000+00:00","status":404,"error":"Not Found","path":"/x"}`:                                                                                                       "java",
+		`{"message":"Cannot GET /x","error":"Not Found","statusCode":404}`:                                                                                                                                 "node",
+		`{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.1","title":"One or more validation errors occurred.","status":400,"traceId":"00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00"}`: "aspnet",
+		`{"message":"Not Found"}`: "",
+	} {
+		p := FromExchanges(engine.Settings{}, page("/x", 404, body, "Content-Type", "application/json"))
+		got := ""
+		if vs := p.Values(Language); len(vs) > 0 {
+			got = vs[0].Name
+		}
+		if got != want {
+			t.Errorf("%s: %q, want %q", body, got, want)
+		}
+	}
+}
+
 func TestUnknownExcludesNothing(t *testing.T) {
 	p := FromExchanges(engine.Settings{}, page("/", 200, "<p>hello</p>"))
 	for _, dim := range []string{OS, Server, Language, Framework} {

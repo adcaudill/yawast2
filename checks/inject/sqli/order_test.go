@@ -1,8 +1,12 @@
 package sqli
 
 import (
+	"net/url"
+	"slices"
+	"strings"
 	"testing"
 
+	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/stack"
 )
 
@@ -73,6 +77,47 @@ func TestFits(t *testing.T) {
 		") AND 1=(SELECT 1)": "numeric", ",(SELECT 1 FROM PG_SLEEP({d}))": "order by", "');WAITFOR DELAY '0:0:{d}'-- -": "string"} {
 		if got := templateContext(tmpl); got != want {
 			t.Errorf("templateContext(%q) = %q, want %q", tmpl, got, want)
+		}
+	}
+}
+
+// TestTimeTemplatesHere: the other databases' templates are dropped only
+// when this address, or this input's own requests, showed one database's
+// errors; an error elsewhere on the site, or a second database's, keeps
+// them all.
+func TestTimeTemplatesHere(t *testing.T) {
+	t.Parallel()
+	u, _ := url.Parse("http://t.example/item?id=1")
+	at := func(dbs ...string) *stack.Profile { // name@path
+		p := stack.New()
+		for _, d := range dbs {
+			name, where, _ := strings.Cut(d, "@")
+			p.Add(stack.Database, name, stack.Certain, stack.Evidence{Signal: "error", URL: "http://t.example" + where})
+		}
+		return p
+	}
+	for _, c := range []struct {
+		name string
+		p    *stack.Profile
+		seen map[string]bool
+		only string
+	}{
+		{"nothing known", stack.New(), nil, ""},
+		{"elsewhere", at("postgresql@/other"), nil, ""},
+		{"here", at("postgresql@/item"), nil, "PostgreSQL"},
+		{"this input's own", stack.New(), map[string]bool{"Oracle": true}, "Oracle"},
+		{"two here", at("postgresql@/item", "mysql@/item"), nil, ""},
+		{"no templates for it", stack.New(), map[string]bool{"DB2": true}, ""},
+	} {
+		got := (&tester{p: inject.Point{URL: u}, seen: c.seen}).timeTemplates(c.p)
+		if c.only == "" {
+			if len(got) != len(timeTemplates) {
+				t.Errorf("%s: %d of %d templates", c.name, len(got), len(timeTemplates))
+			}
+			continue
+		}
+		if len(got) == 0 || slices.ContainsFunc(got, func(tt timeTemplate) bool { return tt.dbms != c.only }) {
+			t.Errorf("%s: %v", c.name, got)
 		}
 	}
 }

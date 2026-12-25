@@ -87,6 +87,17 @@ var posixWrappers = []wrapper{
 	{"open-pipe", "|{c}"},
 }
 
+// commonWrapper reports whether w is one of those that between them reach
+// the usual contexts (bare, single-quoted, double-quoted), which an address
+// that refuses every value gets alone.
+func commonWrapper(w wrapper) bool {
+	switch w.name {
+	case "semicolon", "substitution", "quote-semicolon", "win-and", "powershell-semicolon":
+		return true // $(...) runs inside double quotes too
+	}
+	return false
+}
+
 // noSpaceWrappers run the command with ${IFS} for spaces, for inputs that
 // filter or split on them (POSIX shells).
 var noSpaceWrappers = []wrapper{
@@ -127,6 +138,8 @@ func shellsFor(env *engine.Env) shells {
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	var sh *shells
+	short := facts.Shorten(env)
+	defer short.Note()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -138,7 +151,8 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			s := shellsFor(env)
 			sh = &s
 		}
-		if f := outputBased(ctx, env, p, *sh); f != nil {
+		few := short.Is(ctx, p)
+		if f := outputBased(ctx, env, p, *sh, few); f != nil {
 			env.Emit(*f)
 			continue
 		}
@@ -152,12 +166,12 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		// whenever that is.
 		oobBased(ctx, env, p, *sh)
 		if env.Allows(engine.Intrusive) {
-			f := timeBased(ctx, env, p, *sh, false)
+			f := timeBased(ctx, env, p, *sh, false, few)
 			// The parameter as an array: a sanitizer written for strings
 			// that walks its input by index passes an array's element
 			// whole (systeminformation before 5.3.1, CVE-2021-21315).
-			if f == nil && arrayable(p) {
-				f = timeBased(ctx, env, p, *sh, true)
+			if f == nil && !few && arrayable(p) {
+				f = timeBased(ctx, env, p, *sh, true, false)
 			}
 			if f != nil {
 				env.Emit(*f)
@@ -297,7 +311,7 @@ func shellOutput(body []byte, marker string) bool {
 	}
 }
 
-func outputBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells) *finding.Finding {
+func outputBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells, few bool) *finding.Finding {
 	try := func(w wrapper, k shellKind) (*httpx.Exchange, string, string, bool) {
 		cmd, marker := echoCommand(k)
 		payload := strings.ReplaceAll(w.tmpl, "{c}", cmd)
@@ -325,7 +339,7 @@ func outputBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells
 	probe := facts.Survival(ctx, env, p)
 	for _, st := range sets {
 		for _, w := range st.wrappers {
-			if separatorRemoved(probe, w.tmpl) {
+			if separatorRemoved(probe, w.tmpl) || (few && !commonWrapper(w)) {
 				continue
 			}
 			ex, payload, marker, ok := try(w, st.kind)
@@ -362,7 +376,7 @@ var timeWrappers = []struct {
 	{proxyCommand, "sleep\t{d}"},
 }
 
-func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells, array bool) *finding.Finding {
+func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells, array, few bool) *finding.Finding {
 	probe := facts.Survival(ctx, env, p)
 	for _, tw := range timeWrappers {
 		if windows := strings.HasPrefix(tw.cmd, "ping -n"); (windows && !sh.windows) || (!windows && !sh.posix) {
@@ -370,6 +384,9 @@ func timeBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells, 
 		}
 		// The probe saw the string's filtering, not the array's.
 		if !array && separatorRemoved(probe, tw.tmpl) {
+			continue
+		}
+		if few && !commonWrapper(tw.wrapper) {
 			continue
 		}
 		var first *httpx.Exchange

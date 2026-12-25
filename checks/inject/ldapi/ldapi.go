@@ -66,6 +66,8 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	if u := env.Settings.Auth.Primary().User(); u != "" {
 		users = append(users, u)
 	}
+	short := facts.Shorten(env)
+	defer short.Note()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -73,7 +75,12 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if p.Location == inject.LocPath || !env.AllowsPoint(p) {
 			continue
 		}
-		t := &tester{env: env, p: p, users: users}
+		// Every payload needs a parenthesis or an asterisk.
+		probe := facts.Survival(ctx, env, p)
+		if probe.InputRemoved('(') && probe.InputRemoved('*') {
+			continue
+		}
+		t := &tester{env: env, p: p, users: users, short: short.Is(ctx, p)}
 		if f := t.run(ctx); f != nil {
 			env.Emit(*f)
 		}
@@ -85,6 +92,7 @@ type tester struct {
 	env   *engine.Env
 	p     inject.Point
 	users []string
+	short bool     // the address refuses every value: only the filter error is tried
 	sent  []string // every value sent, stripped from responses before comparing
 }
 
@@ -134,6 +142,9 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	}
 	if f := t.filterError(ctx); f != nil {
 		return f
+	}
+	if t.short {
+		return nil
 	}
 	return t.boolean(ctx, base)
 }

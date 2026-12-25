@@ -78,6 +78,8 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 			targets = append(targets, f)
 		}
 	}
+	short := facts.Shorten(env)
+	defer short.Note()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -85,7 +87,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if p.Location == inject.LocPath || !env.AllowsPoint(p) {
 			continue
 		}
-		t := &tester{env: env, p: p, files: targets}
+		t := &tester{env: env, p: p, files: targets, short: short.Is(ctx, p)}
 		if f := t.run(ctx); f != nil {
 			env.Emit(*f)
 		}
@@ -97,6 +99,7 @@ type tester struct {
 	env   *engine.Env
 	p     inject.Point
 	files []file
+	short bool // the address refuses every value: conditions can't show
 }
 
 // send sends payload appended to the value, or as markup in an XML body's
@@ -319,7 +322,7 @@ func (t *tester) xpathError(ctx context.Context, base *httpx.Exchange) *finding.
 // and count(/*)=n (false): the true condition behaves like the value, the
 // false one doesn't, twice.
 func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *finding.Finding {
-	if t.p.Value == "" {
+	if t.p.Value == "" || t.short {
 		return nil
 	}
 	b2, err := t.send(ctx, "", inject.Append, false)

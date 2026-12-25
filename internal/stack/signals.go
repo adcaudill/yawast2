@@ -307,6 +307,11 @@ func (p *Profile) FromExchange(ex *httpx.Exchange) {
 	if bytes.Contains(body, railsAuthenticity) {
 		p.Add(Framework, "rails", Certain, ev("authenticity_token field"))
 	}
+	if symfonyCSRF.Match(body) {
+		p.Add(Framework, "symfony", Certain, ev("name[_token] field"))
+	} else if bytes.Contains(body, symfonyLogin) && bytes.Contains(body, symfonyLoginCSRF) {
+		p.Add(Framework, "symfony", Certain, ev("_username and _csrf_token field"))
+	}
 	if bytes.Contains(body, aspnetVerification) {
 		p.Add(Language, "aspnet", Certain, ev("__RequestVerificationToken field"))
 	}
@@ -426,6 +431,12 @@ var (
 	djangoCSRF         = []byte(`name="csrfmiddlewaretoken"`)
 	railsAuthenticity  = []byte(`name="authenticity_token"`)
 	aspnetVerification = []byte(`name="__RequestVerificationToken"`)
+	// symfonyCSRF is the token field Symfony's forms add, within the form's
+	// name (user_edit[_token]; Laravel's is _token alone), and the others the
+	// names its form login reads.
+	symfonyCSRF      = regexp.MustCompile(`<input[^>]+name="[A-Za-z]\w*\[_token\]"`)
+	symfonyLogin     = []byte(`name="_username"`)
+	symfonyLoginCSRF = []byte(`name="_csrf_token"`)
 )
 
 // serverGenerated reports whether a value rests, certainly, on what the

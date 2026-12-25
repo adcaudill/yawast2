@@ -76,7 +76,7 @@ check.
 | API calls read from scripts | ✅ `discovery.script-api`: the calls the code builds (route helpers, services' bases and subclasses, minified router helpers, bases set at run time), from the scripts and the chunks they load; GETs fetched signed in, writes listed | 🟡 URLs written whole in scripts | 🟡 URLs written whole; JS Link Finder (BApp) | 🟡 katana `-jc`, a separate tool | 🟡 URLs written whole | ❌ | P3 M: request bodies from the code's own arguments, for the writes it lists |
 | robots.txt and sitemaps | ✅ | ✅ | ✅ | ✅ | 🟡 | ✅ | – |
 | Wordlist discovery of paths | ✅ | 🟡 add-on | ❌ | 🟡 templates | ✅ buster | ✅ | – |
-| OpenAPI and Swagger | ✅ found or given | ✅ | ✅ | ✅ | ✅ | ❌ | – |
+| OpenAPI and Swagger | ✅ found or given; real records and accepted values in place of made-up ones | ✅ | ✅ | ✅ | ✅ | ❌ | – |
 | GraphQL schemas | ✅ introspection or SDL, input objects' fields too (required fields filled in) | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | SOAP and WSDL | ✅ found, asked for (`?wsdl`), or given (`--wsdl`); WSDL 1.1, SOAP 1.1 and 1.2, imports | ✅ | ✅ | ❌ | ❌ | ❌ | – |
 | Postman collections | ❌ | ✅ | ✅ | ❌ (convert to OpenAPI) | ❌ | ❌ | **P1 S** |
