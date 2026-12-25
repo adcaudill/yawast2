@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -154,7 +155,7 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 	// A 401 may be an API's own token refused (a burst of them costs one
 	// check); a redirect to the sign-in page is checked each time.
 	strong := ended || (ex.Response.StatusCode != http.StatusUnauthorized && !weak)
-	return c.recover(ctx, gs, ex.Request.URL.String(), gen, strong) && !ended
+	return c.recover(ctx, gs, ex.Request.URL, gen, strong) && !ended
 }
 
 type needsSessionKey struct{}
@@ -220,7 +221,8 @@ func (gs *guardState) suspect(ex *Exchange) (suspect, ended, weak bool) {
 
 // recover confirms a suspected loss (with CheckURL), signs in again, and
 // reports whether the request should be retried.
-func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int, strong bool) bool {
+func (c *Client) recover(ctx context.Context, gs *guardState, u *url.URL, gen int, strong bool) bool {
+	at := u.String()
 	gs.mu.Lock()
 	defer gs.mu.Unlock()
 	if gs.disabled {
@@ -258,6 +260,15 @@ func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int
 		}
 		gs.fail(at, msg)
 		return false
+	}
+	if len(gs.restored) > 0 {
+		// Twice within a minute: a request may be what ends it (a value the
+		// application keeps in the session). Its parameter goes without
+		// the session from then on.
+		if s = c.traced(context.WithValue(ctx, guardCtxKey{}, true), gs, s, slices.Clone(gs.broken.recent), gs.broken.okURL[u.Path], gen); s == nil {
+			gs.fail(at, "the sign-in failed")
+			return false
+		}
 	}
 	c.SetSession(s)
 	gs.gen++

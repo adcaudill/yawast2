@@ -2,10 +2,11 @@ package httpx
 
 import (
 	"context"
+	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 )
@@ -38,24 +39,35 @@ const (
 	// maxBroken bounds the broken sessions replaced in a scan.
 	maxBroken = 20
 	// maxBlameParams is the most parameters of a request tried alone.
-	maxBlameParams = 12
+	maxBlameParams = 64
+	// maxFruitless is how many searches for the parameter may find none
+	// before no more are made: the sessions end by themselves.
+	maxFruitless = 3
+	// maxBrokenForm is the largest form kept to replay, in bytes, and
+	// brokenPages how many pages tell of a session a form broke.
+	maxBrokenForm = 64 << 10
+	brokenPages   = 3
 )
 
 type sentRequest struct {
 	url    string
 	header http.Header
 	gen    int
+	form   url.Values // a form's fields; nil for a page asked for
 }
 
 type brokenState struct {
-	okURL   map[string]string // by path: the address that answered first
-	failing map[string]bool   // addresses failing since one last answered
-	answers int
-	recent  []sentRequest
-	suspect []sentRequest              // recent, when the failures began
-	next    time.Time                  // no check before
-	gens    map[int]bool               // sessions that were broken
-	blamed  map[string]map[string]bool // parameter: its values in addresses that answered
+	// fruitless counts searches for the parameter that found none.
+	fruitless int
+	okURL     map[string]string     // by path: the address that answered first
+	failing   map[string]int        // how often each address failed since it last answered
+	okForm    map[string]url.Values // by path: the fields of the form that answered first
+	pages     []string              // the last few pages (HTML) in okURL
+	recent    []sentRequest
+	suspect   []sentRequest              // recent, when the failures began
+	next      time.Time                  // no check before
+	gens      map[int]bool               // sessions that were broken
+	blamed    map[string]map[string]bool // parameter: its values in addresses that answered
 }
 
 // paramName is a parameter's name as PHP and Rails take it: list[] is list.
@@ -64,15 +76,26 @@ func paramName(k string) string {
 	return name
 }
 
+// formFields are the fields of a form a request posts, nil for any other.
+func formFields(req *http.Request, body []byte) url.Values {
+	if req.Method != http.MethodPost || len(body) == 0 || len(body) > maxBrokenForm ||
+		!strings.HasPrefix(req.Header.Get("Content-Type"), "application/x-www-form-urlencoded") {
+		return nil
+	}
+	q, _ := url.ParseQuery(string(body))
+	return q
+}
+
 // sending remembers a request about to be sent in the session.
-func (gs *guardState) sending(req *http.Request, header http.Header, gen int) {
-	if req.Method != http.MethodGet {
+func (gs *guardState) sending(req *http.Request, header http.Header, body []byte, gen int) {
+	form := formFields(req, body)
+	if req.Method != http.MethodGet && form == nil {
 		return
 	}
 	gs.mu.Lock()
 	defer gs.mu.Unlock()
 	b := &gs.broken
-	b.recent = append(b.recent, sentRequest{req.URL.String(), header, gen})
+	b.recent = append(b.recent, sentRequest{req.URL.String(), header, gen, form})
 	if n := len(b.recent) - brokenRecent; n > 0 {
 		b.recent = slices.Delete(b.recent, 0, n)
 	}
@@ -109,35 +132,47 @@ func (gs *guardState) poisons(req *http.Request, body []byte) bool {
 // failed in a row to check it. Called with gs.mu held.
 func (gs *guardState) answered(ex *Exchange, gen int) bool {
 	b := &gs.broken
-	if gen != gs.gen || ex.Request.Method != http.MethodGet {
+	form := formFields(ex.Request, ex.RequestBody)
+	if gen != gs.gen || ex.Request.Method != http.MethodGet && form == nil {
 		return false
 	}
 	key, status := ex.Request.URL.Path, ex.Response.StatusCode
 	if status < 500 {
 		if status >= 200 && status < 300 && !gs.loginPage(ex.Request.URL) {
-			if b.okURL[key] == "" && len(b.okURL) < maxOKPaths {
+			if form != nil {
+				if b.okForm[key] == nil && len(b.okForm) < maxOKPaths {
+					if b.okForm == nil {
+						b.okForm = map[string]url.Values{}
+					}
+					b.okForm[key] = form
+				}
+			} else if b.okURL[key] == "" && len(b.okURL) < maxOKPaths {
 				if b.okURL == nil {
 					b.okURL = map[string]string{}
 				}
 				b.okURL[key] = ex.Request.URL.String()
+				if strings.Contains(ex.Response.Header.Get("Content-Type"), "html") {
+					b.pages = append(b.pages, b.okURL[key])
+					b.pages = b.pages[max(0, len(b.pages)-brokenPages):]
+				}
 			}
-			clear(b.failing)
-			b.answers = 0
+			// Only the address itself: others may not need the session
+			// (a script's file).
+			delete(b.failing, key)
 		}
 		return false
 	}
-	if b.okURL[key] == "" {
+	if b.okURL[key] == "" && b.okForm[key] == nil {
 		return false
 	}
-	if b.answers == 0 {
+	if len(b.failing) == 0 {
 		b.suspect = slices.Clone(b.recent)
 	}
 	if b.failing == nil {
-		b.failing = map[string]bool{}
+		b.failing = map[string]int{}
 	}
-	b.failing[key] = true
-	b.answers++
-	return (len(b.failing) >= brokenPaths || b.answers >= brokenAnswers) && time.Now().After(b.next) && gs.stats.Broken < maxBroken
+	b.failing[key]++
+	return (len(b.failing) >= brokenPaths || b.failing[key] >= brokenAnswers) && time.Now().After(b.next) && gs.stats.Broken < maxBroken
 }
 
 // checkBroken finds whether the session was broken, replaces it if so, and
@@ -156,16 +191,21 @@ func (c *Client) checkBroken(ctx context.Context, gs *guardState, ex *Exchange, 
 		return false
 	}
 	ctx = context.WithValue(ctx, guardCtxKey{}, true)
-	probe := b.okURL[ex.Request.URL.Path]
+	// A form that fails says little by itself: pages are asked for.
+	probes := []string{b.okURL[ex.Request.URL.Path]}
+	if ex.Request.Method != http.MethodGet {
+		probes = append(probes, b.pages...)
+	}
 	reset := func(d time.Duration) {
 		clear(b.failing)
-		b.answers = 0
 		b.next = time.Now().Add(d)
 	}
-	if !c.failsIn(ctx, nil, probe) {
+	i := slices.IndexFunc(probes, func(u string) bool { return u != "" && c.failsIn(ctx, nil, u) })
+	if i < 0 {
 		reset(brokenQuiet)
 		return false
 	}
+	probe := probes[i]
 	s, err := gs.g.Restore(ctx)
 	if err != nil || s == nil || c.failsIn(ctx, s, probe) {
 		reset(brokenTrouble) // the target's trouble, not the session's
@@ -176,15 +216,9 @@ func (c *Client) checkBroken(ctx context.Context, gs *guardState, ex *Exchange, 
 		b.gens = map[int]bool{}
 	}
 	b.gens[gen] = true
-	if name, used := c.blame(ctx, gs, s, probe, gen); used {
-		if name != "" {
-			gs.stats.BrokenBy = append(gs.stats.BrokenBy, name)
-		}
-		// Finding it broke that session too.
-		if s, err = gs.g.Restore(ctx); err != nil || s == nil {
-			gs.fail(ex.Request.URL.String(), "a request broke the session, and the sign-in failed")
-			return false
-		}
+	if s = c.traced(ctx, gs, s, b.suspect, probe, gen); s == nil {
+		gs.fail(ex.Request.URL.String(), "a request broke the session, and the sign-in failed")
+		return false
 	}
 	c.SetSession(s)
 	gs.gen++
@@ -195,8 +229,31 @@ func (c *Client) checkBroken(ctx context.Context, gs *guardState, ex *Exchange, 
 	return true
 }
 
-// failsIn reports whether an address fails with a server error in a
-// session: s, or the scan's own.
+// traced looks for the parameter that broke or ended a session, in s, a
+// new one, and returns the session to go on in: s, or where that was used
+// up, another; nil when signing in failed. Called with gs.mu held.
+func (c *Client) traced(ctx context.Context, gs *guardState, s *Session, suspect []sentRequest, probe string, gen int) *Session {
+	if gs.broken.fruitless >= maxFruitless || probe == "" {
+		return s
+	}
+	name, used := c.blame(ctx, gs, s, suspect, probe, gen)
+	if name != "" {
+		gs.stats.BrokenBy = append(gs.stats.BrokenBy, name)
+	} else {
+		gs.broken.fruitless++
+	}
+	if !used {
+		return s
+	}
+	again, err := gs.g.Restore(ctx)
+	if err != nil {
+		return nil
+	}
+	return again
+}
+
+// failsIn reports whether an address that answered fails in a session (s,
+// or the scan's own): a server error, or sent to sign in.
 func (c *Client) failsIn(ctx context.Context, s *Session, u string) bool {
 	if s != nil {
 		ctx = WithSession(ctx, s)
@@ -206,36 +263,62 @@ func (c *Client) failsIn(ctx context.Context, s *Session, u string) bool {
 		return false
 	}
 	ex, err := c.Do(req)
-	return err == nil && ex.Response.StatusCode >= 500
+	if err != nil {
+		return false
+	}
+	gs := c.guardState()
+	return ex.Response.StatusCode >= 500 || ex.Response.StatusCode == http.StatusUnauthorized || gs != nil && gs.toLogin(ex)
 }
 
-// blame sends the requests that came before the failures again, in s, until
-// probe fails: used says one broke it, and name is the parameter that does
-// so alone, if any does. Called with gs.mu held.
-func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, probe string, gen int) (name string, used bool) {
-	again := func(s *Session, u string, h http.Header) bool {
-		req, err := http.NewRequestWithContext(WithSession(ctx, s), http.MethodGet, u, nil)
+// blame sends the requests that came before the failures again, in s, the
+// last first, until probe fails: used says one broke it, and name is the
+// parameter that does so alone, if any does. Called with gs.mu held.
+func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, suspect []sentRequest, probe string, gen int) (name string, used bool) {
+	again := func(s *Session, r sentRequest) bool {
+		method, body := http.MethodGet, io.Reader(nil)
+		if r.form != nil {
+			method, body = http.MethodPost, strings.NewReader(r.form.Encode())
+		}
+		req, err := http.NewRequestWithContext(WithSession(ctx, s), method, r.url, body)
 		if err != nil {
 			return false
 		}
-		req.Header = h.Clone()
+		req.Header = r.header.Clone()
 		_, err = c.Do(req)
 		return err == nil && c.failsIn(ctx, s, probe)
 	}
-	for _, r := range gs.broken.suspect {
-		if r.gen != gen || ctx.Err() != nil || !again(s, r.url, r.header) {
+	for _, r := range slices.Backward(suspect) {
+		if r.gen != gen || ctx.Err() != nil || !again(s, r) {
 			continue
 		}
 		u, err := url.Parse(r.url)
 		if err != nil {
 			return "", true
 		}
-		q := u.Query()
-		names := make([]string, 0, len(q))
-		for k := range q {
-			names = append(names, k)
+		// Each parameter that isn't as in the form that answered first is
+		// tried with the others as they were there, or, of an address, alone.
+		var names []string
+		var tries []sentRequest
+		clean := gs.broken.okForm[u.Path]
+		for _, k := range slices.Sorted(maps.Keys(r.form)) {
+			if slices.Equal(clean[k], r.form[k]) {
+				continue
+			}
+			one := r
+			one.form = maps.Clone(clean)
+			if one.form == nil {
+				one.form = url.Values{}
+			}
+			one.form[k] = r.form[k]
+			names, tries = append(names, k), append(tries, one)
 		}
-		sort.Strings(names)
+		q := u.Query()
+		for _, k := range slices.Sorted(maps.Keys(q)) {
+			alone, one := *u, r
+			alone.RawQuery = url.Values{k: q[k]}.Encode()
+			one.url, one.form = alone.String(), nil
+			names, tries = append(names, k), append(tries, one)
+		}
 		if len(names) > maxBlameParams {
 			return "", true
 		}
@@ -243,12 +326,10 @@ func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, probe st
 		if err != nil || fresh == nil {
 			return "", true
 		}
-		for _, k := range names {
-			one := *u
-			one.RawQuery = url.Values{k: q[k]}.Encode()
-			if again(fresh, one.String(), r.header) {
-				gs.blameOn(paramName(k))
-				return paramName(k), true
+		for i, one := range tries {
+			if again(fresh, one) {
+				gs.blameOn(paramName(names[i]))
+				return paramName(names[i]), true
 			}
 		}
 		return "", true
@@ -265,6 +346,11 @@ func (gs *guardState) blameOn(name string) {
 			for _, v := range u.Query()[name] {
 				ok[v] = true
 			}
+		}
+	}
+	for _, f := range gs.broken.okForm {
+		for _, v := range f[name] {
+			ok[v] = true
 		}
 	}
 	gs.blameMu.Lock()

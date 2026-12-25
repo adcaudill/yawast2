@@ -955,12 +955,15 @@ func sessionNotes(rep *finding.Report, c *httpx.Client) {
 	if st.Renewed > 0 && i >= 0 {
 		rep.Checks[i].Notes = append(rep.Checks[i].Notes, fmt.Sprintf("the session's token was renewed %d times before it expired", st.Renewed))
 	}
-	if st.Broken > 0 && i >= 0 {
-		note := fmt.Sprintf("a request broke the session %d times (every page failed in it), and the scan signed in again", st.Broken)
-		if len(st.BrokenBy) > 0 {
-			note += "; values the site doesn't use of " + strings.Join(st.BrokenBy, ", ") + ", which did it, were then tested signed out"
+	if i >= 0 {
+		if st.Broken > 0 {
+			rep.Checks[i].Notes = append(rep.Checks[i].Notes, fmt.Sprintf("a request broke the session %d times (every page failed in it), and the scan "+
+				"signed in again", st.Broken))
 		}
-		rep.Checks[i].Notes = append(rep.Checks[i].Notes, note)
+		if len(st.BrokenBy) > 0 {
+			rep.Checks[i].Notes = append(rep.Checks[i].Notes, "values the site doesn't use of these parameters broke or ended the session, and were then tested "+
+				"signed out: "+strings.Join(st.BrokenBy, ", "))
+		}
 	}
 	if st.Lost == 0 {
 		return

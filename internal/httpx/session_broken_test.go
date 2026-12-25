@@ -31,13 +31,21 @@ func (a *brokenApp) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "sign in")
 		return
 	}
+	if r.URL.Path == "/app.js" { // needs no session
+		return
+	}
 	if v := r.URL.Query().Get("site"); v != "" {
 		a.site[c.Value] = v
+	}
+	// The answer to the form that breaks the session is still well.
+	if v := r.PostFormValue("lang"); v != "" && v != "1" {
+		defer func() { a.site[c.Value] = "lang" }()
 	}
 	if a.down || a.site[c.Value] != "default" {
 		w.WriteHeader(500)
 		return
 	}
+	w.Header().Set("Content-Type", "text/html")
 	fmt.Fprint(w, "page for ", c.Value)
 }
 
@@ -91,6 +99,7 @@ func TestBrokenSession(t *testing.T) {
 	for range 3 {
 		for _, p := range pages {
 			get(p)
+			get("/app.js")
 		}
 	}
 	st, _ := c.SessionStats()
@@ -167,5 +176,92 @@ func TestBrokenPayloads(t *testing.T) {
 	}
 	if signIns != 0 || checks > 3+3 {
 		t.Errorf("%d sign-ins, %d pages asked for to check the session", signIns, checks-3)
+	}
+}
+
+// TestEndedSession: a value that ends the session, time after time, is
+// found too, rather than signing in again until the scan gives up.
+func TestEndedSession(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	live, issued := map[string]bool{}, 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		c, err := r.Cookie("sid")
+		if r.URL.Path == "/login" || r.URL.Path == "/app.js" {
+			return
+		}
+		if v := r.URL.Query().Get("site"); err == nil && v != "" && v != "default" {
+			delete(live, c.Value)
+		}
+		if err != nil || !live[c.Value] {
+			http.Redirect(w, r, "/login", http.StatusFound)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	signIn := func(context.Context) (*Session, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		issued++
+		id := fmt.Sprintf("s%d", issued)
+		live[id] = true
+		return &Session{Cookie: "sid=" + id}, nil
+	}
+	s, _ := signIn(context.Background())
+	c.SetSession(s)
+	c.SetSessionGuard(&SessionGuard{LoginPath: "/login", CookieNames: []string{"sid"}, Restore: signIn})
+	for _, p := range []string{"/a", "/b", "/c"} {
+		_, _ = c.Get(context.Background(), srv.URL+p)
+	}
+	for i := range 40 {
+		_, _ = c.Get(context.Background(), fmt.Sprintf("%s/%c?q=1&site=yw%d", srv.URL, 'a'+i%3, i))
+	}
+	ex, err := c.Get(context.Background(), srv.URL+"/a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st, _ := c.SessionStats()
+	if ex.Response.StatusCode != 200 || st.Failed || !slices.Equal(st.BrokenBy, []string{"site"}) || issued > 8 {
+		t.Errorf("page %d; %+v; %d sign-ins", ex.Response.StatusCode, st, issued)
+	}
+}
+
+// TestBrokenByForm: a form's field that breaks the session (OpenEMR's
+// languageChoice) is found too, with only forms sent since.
+func TestBrokenByForm(t *testing.T) {
+	t.Parallel()
+	a := &brokenApp{}
+	c, base := a.client(t)
+	for _, p := range []string{"/a", "/b", "/c"} {
+		_, _ = c.Get(context.Background(), base+p)
+	}
+	post := func(body string) (int, string) {
+		req, _ := http.NewRequest(http.MethodPost, base+"/form", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		ex, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ex.Response.StatusCode, string(ex.Body)
+	}
+	post("name=x&lang=1")
+	post("name=x&lang=1%7Cid")
+	for i := range 12 {
+		post(fmt.Sprintf("name=y%d&lang=1", i))
+	}
+	st, _ := c.SessionStats()
+	if st.Broken != 1 || !slices.Equal(st.BrokenBy, []string{"lang"}) {
+		t.Fatalf("%+v", st)
+	}
+	if st, body := post("name=z&lang=1"); st != 200 || !strings.HasPrefix(body, "page for ") {
+		t.Errorf("the form afterwards: %d %s", st, body)
+	}
+	if _, body := post("name=z&lang=2"); body != "sign in" {
+		t.Errorf("another value went in the session: %s", body)
 	}
 }

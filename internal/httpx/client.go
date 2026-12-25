@@ -959,7 +959,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 			req.Header.Del("Cookie")
 		}
 	} else if gs != nil && gen >= 0 {
-		gs.sending(req, baseHeader, gen)
+		gs.sending(req, baseHeader, reqBody, gen)
 	}
 	c.secretsMu.RLock()
 	secrets := slices.Clone(c.secrets)
