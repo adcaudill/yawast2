@@ -346,15 +346,39 @@ func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, suspect 
 			// Twice: the first may only end the session, and the second be
 			// kept in the empty one (OpenEMR's site).
 			for range 2 {
-				if again(fresh, one) {
-					gs.blameOn(paramName(names[i]))
-					return paramName(names[i]), true
+				if !again(fresh, one) {
+					continue
 				}
+				if !c.breaks(ctx, gs, one, again, probe) {
+					return "", true
+				}
+				gs.blameOn(paramName(names[i]))
+				return paramName(names[i]), true
 			}
 		}
 		return "", true
 	}
 	return "", false
+}
+
+// breaks confirms that a request breaks a session: by itself in a new one,
+// where as many requests for a page that answered leave another well. A
+// token good for a few requests, or minutes, ends whatever is sent, and a
+// parameter blamed for it would go untested in the session.
+func (c *Client) breaks(ctx context.Context, gs *guardState, r sentRequest, again func(*Session, sentRequest) bool, probe string) bool {
+	s, err := gs.g.Restore(ctx)
+	if err != nil || s == nil || c.failsIn(ctx, s, probe) || !again(s, r) && !again(s, r) {
+		return false
+	}
+	if s, err = gs.g.Restore(ctx); err != nil || s == nil {
+		return false
+	}
+	for range 6 { // more than were sent in the other
+		if c.failsIn(ctx, s, probe) {
+			return false
+		}
+	}
+	return true
 }
 
 // blameOn has other values of a parameter than pages give it sent without

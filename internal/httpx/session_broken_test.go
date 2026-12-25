@@ -226,7 +226,7 @@ func TestEndedSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, _ := c.SessionStats()
-	if ex.Response.StatusCode != 200 || st.Failed || !slices.Equal(st.BrokenBy, []string{"site"}) || issued > 8 {
+	if ex.Response.StatusCode != 200 || st.Failed || !slices.Equal(st.BrokenBy, []string{"site"}) || issued > 12 {
 		t.Errorf("page %d; %+v; %d sign-ins", ex.Response.StatusCode, st, issued)
 	}
 }
@@ -323,5 +323,50 @@ func TestBrokenInTwo(t *testing.T) {
 	st, _ := c.SessionStats()
 	if st.Broken != 1 || !slices.Equal(st.BrokenBy, []string{"site"}) {
 		t.Errorf("%+v", st)
+	}
+}
+
+// TestShortSession: a session good for a few requests is no parameter's
+// doing: none is blamed, which would leave it untested in the session.
+func TestShortSession(t *testing.T) {
+	t.Parallel()
+	for _, uses := range []int{3, 4, 5, 6} {
+		var mu sync.Mutex
+		left, issued := map[string]int{}, 0
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mu.Lock()
+			defer mu.Unlock()
+			c, err := r.Cookie("sid")
+			if r.URL.Path == "/login" {
+				return
+			}
+			if err != nil || left[c.Value] == 0 {
+				http.Redirect(w, r, "/login", http.StatusFound)
+				return
+			}
+			left[c.Value]--
+		}))
+		t.Cleanup(srv.Close)
+		c, err := New(DefaultOptions())
+		if err != nil {
+			t.Fatal(err)
+		}
+		signIn := func(context.Context) (*Session, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			issued++
+			id := fmt.Sprintf("s%d", issued)
+			left[id] = uses
+			return &Session{Cookie: "sid=" + id}, nil
+		}
+		s, _ := signIn(context.Background())
+		c.SetSession(s)
+		c.SetSessionGuard(&SessionGuard{LoginPath: "/login", CookieNames: []string{"sid"}, Restore: signIn, MaxRestores: 100})
+		for i := range 30 {
+			_, _ = c.Get(context.Background(), fmt.Sprintf("%s/%c?id=%d", srv.URL, 'a'+i%3, i))
+		}
+		if st, _ := c.SessionStats(); len(st.BrokenBy) > 0 || st.Lost == 0 {
+			t.Errorf("%d uses: %+v", uses, st)
+		}
 	}
 }
