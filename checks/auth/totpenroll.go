@@ -292,20 +292,54 @@ func totpSecrets(ctx context.Context, tab *browser.Tab, s browser.TOTPSetup, ref
 }
 
 // decodeQR reads a QR code in a PNG picture, or "".
+//
+// The decoder misses about one clean code in fourteen, by its content: it
+// finds the corners a little off, and reads the modules between. So a
+// picture it can't read is read again as a code drawn straight (its grid
+// taken from its edges, which reads every one of those), then turned by
+// quarters, for a code with something drawn on or around it. A code's
+// error correction refuses a wrong reading.
 func decodeQR(png []byte) string {
 	img, _, err := image.Decode(bytes.NewReader(png))
 	if err != nil {
 		return ""
 	}
-	bmp, err := gozxing.NewBinaryBitmapFromImage(img)
-	if err != nil {
-		return ""
+	read := func(img image.Image, hint gozxing.DecodeHintType) string {
+		bmp, err := gozxing.NewBinaryBitmapFromImage(img)
+		if err != nil {
+			return ""
+		}
+		res, err := qrcode.NewQRCodeReader().Decode(bmp, map[gozxing.DecodeHintType]any{hint: true})
+		if err != nil {
+			return ""
+		}
+		return res.GetText()
 	}
-	res, err := qrcode.NewQRCodeReader().Decode(bmp, map[gozxing.DecodeHintType]any{gozxing.DecodeHintType_TRY_HARDER: true})
-	if err != nil {
-		return ""
+	if s := read(img, gozxing.DecodeHintType_TRY_HARDER); s != "" {
+		return s
 	}
-	return res.GetText()
+	if s := read(img, gozxing.DecodeHintType_PURE_BARCODE); s != "" {
+		return s
+	}
+	for range 3 {
+		img = quarterTurn(img)
+		if s := read(img, gozxing.DecodeHintType_TRY_HARDER); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+// quarterTurn is img turned a quarter clockwise, in gray.
+func quarterTurn(img image.Image) image.Image {
+	b := img.Bounds()
+	out := image.NewGray(image.Rect(0, 0, b.Dy(), b.Dx()))
+	for y := range b.Dy() {
+		for x := range b.Dx() {
+			out.Set(b.Dy()-1-y, x, img.At(b.Min.X+x, b.Min.Y+y))
+		}
+	}
+	return out
 }
 
 func currentURL(tab *browser.Tab) string {
