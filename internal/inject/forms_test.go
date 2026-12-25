@@ -142,3 +142,25 @@ func TestSameSiteHeaders(t *testing.T) {
 		t.Errorf("GET: %v", h)
 	}
 }
+
+// TestPlaceholderChoice: a list left on an option that says nothing gets
+// the first real one, whatever the blank's value; one with a choice made
+// keeps it, and so does a form that edits a record.
+func TestPlaceholderChoice(t *testing.T) {
+	base, _ := url.Parse("https://example.com/new")
+	page := func(action string) string {
+		return `<form method="post" action="` + action + `"><input name="name">
+<select name="client"><option value="-1">&nbsp;</option><option value="2">Prospect</option></select>
+<select name="country"><option value="0">-- Select a country --</option><optgroup><option value="30">Peru</option></optgroup></select>
+<select name="status"><option value="0">Closed</option><option value="1" selected>Open</option></select>
+<select name="kind"><option value="0">Selectable stock</option><option value="1">Other</option></select><input type="submit" value="Create"></form>`
+	}
+	_, forms := htmlx.Parse(base, []byte(page("/add")))
+	b := FromForm(forms[0], "x")[0].Body
+	if b.Get("client") != "2" || b.Get("country") != "30" || b.Get("status") != "1" || b.Get("kind") != "0" {
+		t.Errorf("body: %v", b)
+	}
+	if v := AsShown(forms[0], true); v.Get("client") != "-1" {
+		t.Errorf("an edit form's choice changed: %v", v)
+	}
+}

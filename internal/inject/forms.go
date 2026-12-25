@@ -250,6 +250,8 @@ func complete(f htmlx.Form, values url.Values, edit bool) {
 			continue
 		}
 		switch {
+		case fld.Type == "select" && fld.Choice != "" && values.Has(fld.Name) && values.Get(fld.Name) == fld.Value:
+			values.Set(fld.Name, fld.Choice)
 		case fld.Type == "select" && values.Has(fld.Name) && values.Get(fld.Name) == "":
 			values.Set(fld.Name, PlausibleValue(fld))
 		case fld.Type == "checkbox" && fld.Rule.Required && !values.Has(fld.Name):

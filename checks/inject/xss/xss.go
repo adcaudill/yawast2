@@ -115,7 +115,9 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 	var refs []reflection
 	add := func(rs []reflection) {
 		for _, r := range rs {
-			k := r.kind + "|" + r.tag + "|" + r.attr + "|" + r.quote
+			// Two links alike, one with the value encoded and one without
+			// (Dolibarr's print link beside its tab), are two places.
+			k := r.kind + "|" + r.tag + "|" + r.attr + "|" + r.quote + "|" + r.surv.Summary()
 			if !seen[k] {
 				seen[k], seen[r.kind] = true, true
 				refs = append(refs, r)

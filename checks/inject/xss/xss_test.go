@@ -6,6 +6,7 @@ import (
 	"html"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -242,5 +243,24 @@ func TestPathInfo(t *testing.T) {
 	fs := enginetest.Find(rep, "inject.xss.reflected")
 	if len(fs) != 1 || fs[0].Location.Parameter != "PATH_INFO" || !strings.HasPrefix(fs[0].Location.URL, srv.URL+"/filters.php/") || htmlTried {
 		t.Errorf("findings: %+v (html page tried: %v)", fs, htmlTried)
+	}
+}
+
+// TestSafeThenUnsafe: a page that writes the value into two links alike,
+// encoded in the first and as it is in the second, is found by the second.
+func TestSafeThenUnsafe(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path != "/export" {
+			fmt.Fprint(w, `<html><a href="/export?data=a">Export</a>`)
+			return
+		}
+		v := r.URL.Query().Get("data")
+		fmt.Fprintf(w, `<html><a href="/export?data=%s&print=1">Print</a><a href="/export?data=%s">Step 2</a>`, url.QueryEscape(v), v)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "data" {
+		t.Errorf("findings: %+v", rep.Findings)
 	}
 }

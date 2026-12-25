@@ -37,6 +37,10 @@ type Field struct {
 	// Rule is what the field takes, as its attributes say: its range,
 	// length, pattern, and, for a select, the values it offers.
 	Rule fieldrule.Rule
+	// Choice is the first option that says something, where a select stands
+	// on one that doesn't (a blank, or "Choose..."), whatever its value:
+	// Dolibarr's required lists start on a blank -1.
+	Choice string
 }
 
 // Form is an HTML form resolved against the page URL.
@@ -273,12 +277,14 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 						ml, _ := attr(n, "maxlength")
 						maxLen, _ := strconv.Atoi(strings.TrimSpace(ml))
 						rule := fieldrule.FromAttrs(typ, func(k string) (string, bool) { return attr(n, k) })
+						choice := ""
 						if n.Data == "select" {
 							rule.Options = options(n)
+							choice = realChoice(n)
 						}
 						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked, Accept: accept,
 							Autocomplete: strings.ToLower(strings.TrimSpace(auto)), Label: fieldLabel(n, labelFor), ReadOnly: ro || dis,
-							MaxLength: maxLen, Rule: rule})
+							MaxLength: maxLen, Rule: rule, Choice: choice})
 					}
 				}
 			}
@@ -357,10 +363,55 @@ func options(n *html.Node) []string {
 	return out
 }
 
+// noChoice is the text of an option that stands for none.
+var noChoice = regexp.MustCompile(`(?i)^[\s\x{a0}.\-\x{2013}\x{2014}]*$|^[\s\-]*(?:please )?(?:select|choose|pick)\b`)
+
+// realChoice is the value of a select's first option that says something,
+// where the one it stands on doesn't; "" otherwise.
+func realChoice(n *html.Node) string {
+	sel := selectedOption(n)
+	if sel == nil || !noChoice.MatchString(rawText(sel)) {
+		return ""
+	}
+	choice := ""
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		for c := n.FirstChild; c != nil && choice == ""; c = c.NextSibling {
+			if _, off := attr(c, "disabled"); off || c.Type != html.ElementNode {
+				continue
+			}
+			if c.Data != "option" {
+				walk(c)
+				continue
+			}
+			if t := rawText(c); !noChoice.MatchString(t) {
+				v, ok := attr(c, "value")
+				if !ok {
+					v = strings.TrimSpace(t)
+				}
+				choice = v
+			}
+		}
+	}
+	walk(n)
+	return choice
+}
+
 // selected returns the value a select submits: its selected option's, or
 // its first option's (an option's value is its text when it has no value
 // attribute).
 func selected(n *html.Node) string {
+	sel := selectedOption(n)
+	if sel == nil {
+		return ""
+	}
+	if v, ok := attr(sel, "value"); ok {
+		return v
+	}
+	return strings.TrimSpace(rawText(sel))
+}
+
+func selectedOption(n *html.Node) *html.Node {
 	var first, sel *html.Node
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
@@ -384,13 +435,7 @@ func selected(n *html.Node) string {
 	if sel == nil {
 		sel = first
 	}
-	if sel == nil {
-		return ""
-	}
-	if v, ok := attr(sel, "value"); ok {
-		return v
-	}
-	return strings.TrimSpace(rawText(sel))
+	return sel
 }
 
 // textOf returns an element's text, whitespace collapsed, cut at 200

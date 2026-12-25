@@ -57,7 +57,8 @@ const fillFormJS = `((i) => {
     if (!vis(e) || e.disabled || e.readOnly) continue;
     const t = (e.type || 'text').toLowerCase();
     if (e.tagName === 'SELECT') {
-      const o = Array.from(e.options).find(o => o.value && !o.disabled);
+      const o = Array.from(e.options).find(o => o.value && !o.disabled && o.text.trim()) ||
+        Array.from(e.options).find(o => o.value && !o.disabled);
       if (o) { e.value = o.value; e.dispatchEvent(new Event('change', {bubbles: true})); }
       continue;
     }
