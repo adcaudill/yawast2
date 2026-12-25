@@ -1,6 +1,8 @@
 package inject
 
 import (
+	"context"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -105,6 +107,155 @@ func TestSafeSubmitPlainButton(t *testing.T) {
 		pts := FromForm(forms[0], "form@"+page.String())
 		if len(pts) != 1 || pts[0].Hazard().Found() != held || (!held && pts[0].Body.Has("status")) {
 			t.Errorf("held, want %v: %+v", held, pts)
+		}
+	}
+}
+
+// TestSameSiteHeaders: a form is sent with the page it's on as a browser
+// would name it; a captured header, and a payload in it, are kept.
+func TestSameSiteHeaders(t *testing.T) {
+	u, _ := url.Parse("https://shop.example.com/save?id=1")
+	at := func(p Point, payload string) http.Header {
+		t.Helper()
+		req, err := p.Build(context.Background(), payload, Replace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return req.Header
+	}
+	form := Point{Method: "POST", URL: u, Location: LocForm, Name: "a", Body: url.Values{"a": {"1"}}, Source: "form@https://shop.example.com/edit?id=1#top"}
+	if h := at(form, "x"); h.Get("Referer") != "https://shop.example.com/edit?id=1" || h.Get("Origin") != "https://shop.example.com" {
+		t.Errorf("form: %v", h)
+	}
+	form.Source = "form@https://other.example.com/"
+	if h := at(form, "x"); h.Get("Referer") != "https://shop.example.com/save?id=1" {
+		t.Errorf("found elsewhere: %v", h)
+	}
+	form.Header = http.Header{"Origin": {"https://app.example.com"}}
+	if h := at(form, "x"); h.Get("Origin") != "https://app.example.com" {
+		t.Errorf("captured: %v", h)
+	}
+	if h := at(Point{Method: "POST", URL: u, Location: LocHeader, Name: "Referer"}, "payload"); h.Get("Referer") != "payload" {
+		t.Errorf("payload: %v", h)
+	}
+	if h := at(Point{Method: "GET", URL: u, Location: LocQuery, Name: "id"}, "x"); h.Get("Referer")+h.Get("Origin") != "" {
+		t.Errorf("GET: %v", h)
+	}
+}
+
+// TestPlaceholderChoice: a list left on an option that says nothing gets
+// the first real one, whatever the blank's value; one with a choice made
+// keeps it, and so does a form that edits a record.
+func TestPlaceholderChoice(t *testing.T) {
+	base, _ := url.Parse("https://example.com/new")
+	page := func(action string) string {
+		return `<form method="post" action="` + action + `"><input name="name">
+<select name="client"><option value="-1">&nbsp;</option><option value="2">Prospect</option></select>
+<select name="country"><option value="0">-- Select a country --</option><optgroup><option value="30">Peru</option></optgroup></select>
+<select name="status"><option value="0">Closed</option><option value="1" selected>Open</option></select>
+<select name="kind"><option value="0">Selectable stock</option><option value="1">Other</option></select><input type="submit" value="Create"></form>`
+	}
+	_, forms := htmlx.Parse(base, []byte(page("/add")))
+	b := FromForm(forms[0], "x")[0].Body
+	if b.Get("client") != "2" || b.Get("country") != "30" || b.Get("status") != "1" || b.Get("kind") != "0" {
+		t.Errorf("body: %v", b)
+	}
+	if v := AsShown(forms[0], true); v.Get("client") != "-1" {
+		t.Errorf("an edit form's choice changed: %v", v)
+	}
+}
+
+// TestGeneratedCode: a code the page numbers the record with is another in
+// each request; other prefilled values, hidden ones, and a code under test
+// are sent as they are.
+func TestGeneratedCode(t *testing.T) {
+	base, _ := url.Parse("https://example.com/new")
+	_, forms := htmlx.Parse(base, []byte(`<form method="post" action="/add"><input name="name"><input name="code" value="CU2612-0003">
+<input name="qty" value="100"><input name="on" value="2026-01-15"><input type="hidden" name="ref" value="CU2612-0001"><input type="submit" value="Create"></form>`))
+	codes := map[string]bool{}
+	for _, p := range FromForm(forms[0], "x") {
+		for range 5 {
+			req, err := p.Build(context.Background(), "'", Append)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = req.ParseForm()
+			code := req.PostForm.Get("code")
+			switch p.Name {
+			case "code":
+				if code != "CU2612-0003'" {
+					t.Errorf("under test: %s", code)
+				}
+			case "name":
+				codes[code] = true
+				if !strings.HasPrefix(code, "CU2612-") || len(code) != 11 || req.PostForm.Get("qty") != "100" ||
+					req.PostForm.Get("on") != "2026-01-15" || req.PostForm.Get("ref") != "CU2612-0001" {
+					t.Errorf("sent: %v", req.PostForm)
+				}
+			}
+		}
+	}
+	if len(codes) < 3 {
+		t.Errorf("codes: %v", codes)
+	}
+}
+
+// TestUniqueFields: a form that creates a record gets another login and
+// address each time; one that signs in, the same.
+func TestUniqueFields(t *testing.T) {
+	base, _ := url.Parse("https://example.com/users")
+	send := func(form string) url.Values {
+		t.Helper()
+		_, forms := htmlx.Parse(base, []byte(form))
+		for _, p := range FromForm(forms[0], "x") {
+			if p.Name == "note" {
+				req, err := p.Build(context.Background(), "x", Replace)
+				if err != nil {
+					t.Fatal(err)
+				}
+				_ = req.ParseForm()
+				return req.PostForm
+			}
+		}
+		t.Fatal("no note")
+		return nil
+	}
+	create := `<form method="post" action="/users/create"><input type="hidden" name="action" value="add"><input type="text" name="login">
+<input type="email" name="email"><input type="text" name="api_key"><input type="text" name="note"><input type="submit" value="Create user"></form>`
+	a, b := send(create), send(create)
+	if a.Get("api_key") == b.Get("api_key") || a.Get("login") == b.Get("login") && a.Get("email") == b.Get("email") || !strings.HasPrefix(a.Get("login"), "yawast") ||
+		!strings.HasSuffix(a.Get("email"), "@example.com") {
+		t.Errorf("created with %v, then %v", a, b)
+	}
+	signIn := `<form method="post" action="/login"><input type="text" name="login"><input type="password" name="password"><input type="text" name="note">
+<input type="submit" value="Sign in"></form>`
+	if a, b := send(signIn), send(signIn); a.Get("login") != b.Get("login") {
+		t.Errorf("signed in with %v, then %v", a, b)
+	}
+}
+
+// TestCancelButton: a form isn't sent with its Cancel button where it has
+// another, named or not.
+func TestCancelButton(t *testing.T) {
+	base, _ := url.Parse("https://example.com/price")
+	for buttons, want := range map[string]string{
+		`<input type="submit" value="Save"><input type="submit" name="cancel" value="Cancel">`:             "qty=1",
+		`<input type="submit" name="cancel" value="Cancel"><input type="submit" name="save" value="Save">`: "qty=1&save=Save",
+		`<input type="submit" name="cancel" value="Cancel">`:                                               "cancel=Cancel&qty=1",
+	} {
+		_, forms := htmlx.Parse(base, []byte(`<form method="post" action="/price"><input name="qty" value="1">`+buttons+`</form>`))
+		pts := FromForm(forms[0], "x")
+		if len(pts) != 1 || pts[0].Body.Encode() != want {
+			t.Errorf("%s\nsent %v, not %s", buttons, pts, want)
+		}
+	}
+}
+
+func TestUniqueFieldNames(t *testing.T) {
+	for name, want := range map[string]bool{"login": true, "member_login": true, "user[email]": true, "username": true, "ref": true, "product[sku]": true,
+		"api_key": true, "zip_code": false, "country_code": false, "barcode": false, "last_login_date": false, "note": false} {
+		if uniqueField.MatchString(name) != want {
+			t.Errorf("%s: not %v", name, want)
 		}
 	}
 }

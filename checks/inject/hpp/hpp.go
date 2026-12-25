@@ -6,6 +6,7 @@ package hpp
 import (
 	"context"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -44,6 +45,19 @@ func (Check) Meta() engine.Meta {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
+	// One finding for each parameter, with the other pages that write it
+	// into their links: Dolibarr's lists all do it for the same few, which
+	// made a hundred findings.
+	var found []*finding.Finding
+	others := map[string][]string{}
+	defer func() {
+		for _, f := range found {
+			if o := others[f.Location.Parameter]; len(o) > 0 {
+				f.Evidence.Data["also_on"] = strings.Join(o, "\n")
+			}
+			env.Emit(*f)
+		}
+	}()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -51,9 +65,15 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) || (p.Location != inject.LocQuery && p.Location != inject.LocForm) {
 			continue
 		}
-		if f := test(ctx, env, p); f != nil {
-			env.Emit(*f)
+		f := test(ctx, env, p)
+		if f == nil {
+			continue
 		}
+		if slices.ContainsFunc(found, func(o *finding.Finding) bool { return o.Location.Parameter == p.Name }) {
+			others[p.Name] = append(others[p.Name], p.Method+" "+p.URL.String())
+			continue
+		}
+		found = append(found, f)
 	}
 	return nil
 }

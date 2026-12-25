@@ -638,3 +638,27 @@ func TestSignInNamePoints(t *testing.T) {
 		}
 	}
 }
+
+// TestDolibarrSettingLinks: links that set something, or whose confirmation
+// is already given, change the application when followed.
+func TestDolibarrSettingLinks(t *testing.T) {
+	for link, held := range map[string]bool{
+		"/admin/security.php?action=setgeneraterule&value=none":         true,
+		"/admin/facture.php?action=setmod&value=mod_facture_mars":       true,
+		"/admin/propal.php?action=set&value=azur":                       true,
+		"/admin/modules.php?id=1&action=reset&value=modTax&confirm=yes": true,
+		"/admin/website.php?action=setMEMBER_ENABLE_PUBLIC&value=0":     true,
+		"/admin/index.php?action=settings":                              false,
+		"/install.php?action=setup":                                     false,
+		"/login.php?action=setpassword&user=a":                          false,
+		"/login.php?action=reset":                                       false,
+		"/product/fournisseurs.php?id=1&action=add_price":               false,
+		"/societe/card.php?action=create&confirm=no":                    false,
+		"/search?confirm=yes":                                           false,
+	} {
+		u, _ := url.Parse("https://x.test" + link)
+		if h := HazardOf("GET", u, Signals{}); h.Found() != held {
+			t.Errorf("%s: %v", link, h)
+		}
+	}
+}

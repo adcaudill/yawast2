@@ -1,11 +1,13 @@
 package xss_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"html"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -15,6 +17,8 @@ import (
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/inject"
 )
 
 var jsEscape = strings.NewReplacer(`\`, `\\`, `'`, `\'`, `"`, `\"`)
@@ -242,5 +246,139 @@ func TestPathInfo(t *testing.T) {
 	fs := enginetest.Find(rep, "inject.xss.reflected")
 	if len(fs) != 1 || fs[0].Location.Parameter != "PATH_INFO" || !strings.HasPrefix(fs[0].Location.URL, srv.URL+"/filters.php/") || htmlTried {
 		t.Errorf("findings: %+v (html page tried: %v)", fs, htmlTried)
+	}
+}
+
+// TestSafeThenUnsafe: a page that writes the value into two links alike,
+// encoded in the first and as it is in the second, is found by the second.
+func TestSafeThenUnsafe(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path != "/export" {
+			fmt.Fprint(w, `<html><a href="/export?data=a">Export</a>`)
+			return
+		}
+		v := r.URL.Query().Get("data")
+		fmt.Fprintf(w, `<html><a href="/export?data=%s&print=1">Print</a><a href="/export?data=%s">Step 2</a>`, url.QueryEscape(v), v)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "data" {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+}
+
+// TestHeaderOnEveryPage: a header the layout writes on every page is one
+// finding, naming the other pages.
+func TestHeaderOnEveryPage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<html><link rel="stylesheet" href="/style.css?lang=%s"><a href="/a">a</a><a href="/b">b</a>%s`,
+			r.Header.Get("Accept-Language"), r.URL.Path)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, headerPoints{}, xss.Check{})
+	f := enginetest.Find(rep, "inject.xss.reflected")
+	if len(f) != 1 || f[0].Location.Parameter != "Accept-Language" || strings.Count(f[0].Evidence.Data["also_on"], "\n") != 1 {
+		t.Errorf("findings: %+v", f)
+	}
+}
+
+// headerPoints gives each page the Accept-Language header to test.
+type headerPoints struct{}
+
+func (headerPoints) Meta() engine.Meta {
+	return engine.Meta{ID: "test.header-points", Name: "Header points", Description: "x", Phase: engine.PhaseDiscovery, Intrusiveness: engine.Passive}
+}
+
+func (headerPoints) Run(_ context.Context, env *engine.Env) error {
+	for _, u := range []string{"/", "/a", "/b"} {
+		at := *env.Target
+		at.Path = u
+		engine.Append(env.KB, facts.Points, inject.Point{Method: "GET", URL: &at, Location: inject.LocHeader, Name: "Accept-Language", Source: "test"})
+	}
+	return nil
+}
+
+// TestShownWhenRefused: a form that redirects once its fields are right, and
+// writes them unescaped into the form it shows again when one is missing, is
+// found by sending it incomplete.
+func TestShownWhenRefused(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		name, alias := r.PostFormValue("name"), r.PostFormValue("alias")
+		if r.Method == http.MethodPost && name != "" {
+			http.Redirect(w, r, "/done", http.StatusFound)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path == "/done" {
+			fmt.Fprint(w, "<html>Saved")
+			return
+		}
+		fmt.Fprintf(w, `<html><form method="post" action="/company"><input name="name" value="%s"><input name="alias" value="%s"><input type="submit" value="Create"></form>`,
+			html.EscapeString(name), alias)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "alias" {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+}
+
+// TestQuoteEmptiesValue: a page that empties a value with a double quote in
+// it, and otherwise writes it as it is, also links to itself with the value
+// encoded; the link doesn't pass for the only place the value goes.
+func TestQuoteEmptiesValue(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path != "/member" {
+			fmt.Fprint(w, `<html><a href="/member?company=a">Member</a>`)
+			return
+		}
+		v := r.URL.Query().Get("company")
+		fmt.Fprintf(w, `<html><a href="/member?company=%s&print=1">Print</a>`, url.QueryEscape(v))
+		if !strings.Contains(v, `"`) {
+			fmt.Fprintf(w, "<table><tr><td>%s</td></tr></table>", v)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "company" {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+}
+
+// TestShownWhenDuplicate: a form that forgets what was entered when its name
+// is missing, and shows it again, unescaped, when its code is taken.
+func TestShownWhenDuplicate(t *testing.T) {
+	var mu sync.Mutex
+	taken := map[string]bool{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		alias, code := "", "CU2612-0003"
+		if r.Method == http.MethodPost && r.PostFormValue("name") != "" {
+			code = r.PostFormValue("code")
+			mu.Lock()
+			used := taken[code]
+			taken[code] = true
+			mu.Unlock()
+			if !used {
+				http.Redirect(w, r, "/done", http.StatusFound)
+				return
+			}
+			alias = r.PostFormValue("alias")
+		}
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<html><form method="post" action="/company"><input name="name"><input name="code" value="%s"><input name="alias" value="%s"><input type="submit" value="Create"></form>`,
+			html.EscapeString(code), alias)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "alias" {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(taken) > 12 {
+		t.Errorf("%d records made", len(taken))
 	}
 }

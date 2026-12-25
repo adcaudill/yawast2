@@ -6,6 +6,7 @@ package facts
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -375,7 +376,13 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 	var out []inject.Point
 	forms := engine.Slice(env.KB, ClientForms)
 	live, _ := engine.Get(env.KB, LivePoints)
+	scripted := map[string]inject.Point{} // forms as their scripts send them, by address
 	for _, p := range append(engine.Slice(env.KB, TargetPoints), engine.Slice(env.KB, Points)...) {
+		if strings.HasPrefix(p.Source, "scripted-form@") {
+			if k := p.Method + " " + p.URL.String(); p.Body != nil && scripted[k].Body == nil {
+				scripted[k] = p
+			}
+		}
 		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
 			continue
 		}
@@ -396,11 +403,52 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		// The same input seen again: one with a value is kept over one
 		// without (a link's empty target= beside a product's known
 		// target=db_sql.php: the value shows what the input takes).
-		if out[i].Value == "" && p.Value != "" {
-			out[i] = p
+		old := out[i]
+		if old.Value == "" && p.Value != "" {
+			out[i], old = p, p
 		}
+		others := out[i]
+		others.Others = slices.Clone(others.Others)
+		others.AlsoSeen(p)
+		others.AlsoSeen(old)
+		out[i] = others
+	}
+	for i, p := range out {
+		for _, sent := range scripted {
+			p.Body = scriptSet(p, sent)
+		}
+		out[i].Body = p.Body
 	}
 	return perRoute(out)
+}
+
+// scriptSet is a form's body with the fields the page left empty as its
+// script set them on sending it (OpenEMR's reports run only with
+// form_refresh=true, which their Refresh link sets).
+func scriptSet(old, sent inject.Point) url.Values {
+	if old.Restore != nil || !strings.EqualFold(old.Method, sent.Method) || old.URL.Path != sent.URL.Path ||
+		(old.Location != inject.LocForm && old.Location != inject.LocMultipart) {
+		return old.Body
+	}
+	for k := range sent.Body {
+		if !old.Body.Has(k) {
+			return old.Body // another form with the same action
+		}
+	}
+	var body url.Values
+	for k, vs := range sent.Body {
+		if was, ok := old.Body[k]; len(vs) == 0 || vs[0] == "" || !ok || strings.Join(was, "") != "" {
+			continue
+		}
+		if body == nil {
+			body = maps.Clone(old.Body)
+		}
+		body[k] = slices.Clone(vs)
+	}
+	if body == nil {
+		return old.Body
+	}
+	return body
 }
 
 // Records' own paths: a position where five or more paths with the same

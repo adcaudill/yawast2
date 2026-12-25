@@ -30,6 +30,14 @@ const maxHeldForms = 150
 // would, firing the events frameworks listen for) and presses its submit
 // button. It returns "" when the form has no enabled submit control.
 const fillFormJS = `((i) => {
+  // A link that submits the form (OpenEMR's reports: a Refresh link that
+  // sets hidden fields first).
+  const submitLink = (f, vis) => {
+    const code = (a) => (a.getAttribute('onclick') || '') + ' ' + (/^javascript:/i.test(a.getAttribute('href') || '') ? a.getAttribute('href') : '');
+    const as = Array.from(f.querySelectorAll('a[onclick], a[href^="javascript:" i], [role=button][onclick], span[onclick]')).filter(vis)
+      .filter(a => /submit\b[^;]*\(/i.test(code(a)) && !/confirm\s*\(/.test(code(a)) && !/cancel|close|back|reset|clear|delete|remove/i.test(a.textContent));
+    return as.find(a => /submit|send|save|search|refresh|run|\bgo\b|apply|show|filter/i.test(a.textContent)) || as[0] || null;
+  };
   const f = document.querySelectorAll('form')[i];
   if (!f) return '';
   const shown = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
@@ -49,7 +57,8 @@ const fillFormJS = `((i) => {
     if (!vis(e) || e.disabled || e.readOnly) continue;
     const t = (e.type || 'text').toLowerCase();
     if (e.tagName === 'SELECT') {
-      const o = Array.from(e.options).find(o => o.value && !o.disabled);
+      const o = Array.from(e.options).find(o => o.value && !o.disabled && o.text.trim()) ||
+        Array.from(e.options).find(o => o.value && !o.disabled);
       if (o) { e.value = o.value; e.dispatchEvent(new Event('change', {bubbles: true})); }
       continue;
     }
@@ -84,7 +93,8 @@ const fillFormJS = `((i) => {
   const bs = Array.from(f.querySelectorAll('button, input[type=submit], input[type=image], input[type=button]')).filter(vis);
   const b = bs.find(b => ['submit', 'image'].includes((b.type || '').toLowerCase())) ||
     bs.find(b => /submit|send|save|create|add|continue|next|place|confirm|search|login|log in|sign in|\bgo\b|\bok\b|apply|check|test|run|update/i.test(b.textContent + ' ' + (b.value || ''))) ||
-    (bs.length === 1 && !/cancel|close|back|reset|clear|delete|remove/i.test(bs[0].textContent + ' ' + (bs[0].value || '')) ? bs[0] : null);
+    (bs.length === 1 && !/cancel|close|back|reset|clear|delete|remove/i.test(bs[0].textContent + ' ' + (bs[0].value || '')) ? bs[0] : null) ||
+    submitLink(f, vis);
   if (!b) return '';
   if (b.disabled) return 'disabled';
   b.click();

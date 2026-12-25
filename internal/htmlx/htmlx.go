@@ -37,6 +37,10 @@ type Field struct {
 	// Rule is what the field takes, as its attributes say: its range,
 	// length, pattern, and, for a select, the values it offers.
 	Rule fieldrule.Rule
+	// Choice is the first option that says something, where a select stands
+	// on one that doesn't (a blank, or "Choose..."), whatever its value:
+	// Dolibarr's required lists start on a blank -1.
+	Choice string
 }
 
 // Form is an HTML form resolved against the page URL.
@@ -60,10 +64,13 @@ type Form struct {
 	// confirmation before it is submitted (onsubmit or onclick calling
 	// confirm(), or a data-confirm attribute).
 	Confirms bool
-	// Button says the form has a button that only runs a script; OnSubmit,
-	// that a script runs before it is sent.
+	// Button says the form has a button, or a link, that sends it by a
+	// script; OnSubmit, that a script runs before it is sent.
 	Button, OnSubmit bool
 }
+
+// submits is code that sends a form.
+var submits = regexp.MustCompile(`(?i)submit\b[^;]*\(`)
 
 // Link is a link and what the page says about it.
 type Link struct {
@@ -75,6 +82,8 @@ type Link struct {
 	// Anchor says the URL is a link to follow (a, area), not a resource the
 	// page loads (script, img, link, iframe).
 	Anchor bool
+	// Scripted: only a string in the page's script names it.
+	Scripted bool
 }
 
 // Parse returns the absolute links and forms found in body. Only http(s)
@@ -124,6 +133,14 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 		links[i].Confirms = links[i].Confirms || confirms
 	}
 
+	addScripted := func(ref string) {
+		if n := len(links); n < maxLinks {
+			if addLink(ref, "", false, false); len(links) > n {
+				links[n].Scripted = true
+			}
+		}
+	}
+
 	// <label for=id> texts, for the fields they name.
 	labelFor := map[string]string{}
 	var labels func(n *html.Node)
@@ -160,9 +177,19 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 						addLink(ref, "", false, true)
 					}
 				}
+				// The pages a script lists, such as a menu it draws.
+				for _, ref := range scriptPages(rawText(n)) {
+					addScripted(ref)
+				}
 			}
 			switch n.Data {
 			case "a", "area":
+				if cur != nil && n.Data == "a" {
+					// A link in a form that sends it (OpenEMR's reports).
+					click, _ := attr(n, "onclick")
+					href, _ := attr(n, "href")
+					cur.Button = cur.Button || submits.MatchString(click) || submits.MatchString(href) && strings.HasPrefix(strings.ToLower(href), "javascript:")
+				}
 				if v, ok := attr(n, "href"); ok {
 					text := []string{textOf(n)}
 					for _, k := range []string{"title", "aria-label", "alt"} {
@@ -250,12 +277,14 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 						ml, _ := attr(n, "maxlength")
 						maxLen, _ := strconv.Atoi(strings.TrimSpace(ml))
 						rule := fieldrule.FromAttrs(typ, func(k string) (string, bool) { return attr(n, k) })
+						choice := ""
 						if n.Data == "select" {
 							rule.Options = options(n)
+							choice = realChoice(n)
 						}
 						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked, Accept: accept,
 							Autocomplete: strings.ToLower(strings.TrimSpace(auto)), Label: fieldLabel(n, labelFor), ReadOnly: ro || dis,
-							MaxLength: maxLen, Rule: rule})
+							MaxLength: maxLen, Rule: rule, Choice: choice})
 					}
 				}
 			}
@@ -334,10 +363,55 @@ func options(n *html.Node) []string {
 	return out
 }
 
+// noChoice is the text of an option that stands for none.
+var noChoice = regexp.MustCompile(`(?i)^[\s\x{a0}.\-\x{2013}\x{2014}]*$|^[\s\-]*(?:please )?(?:select|choose|pick)\b`)
+
+// realChoice is the value of a select's first option that says something,
+// where the one it stands on doesn't; "" otherwise.
+func realChoice(n *html.Node) string {
+	sel := selectedOption(n)
+	if sel == nil || !noChoice.MatchString(rawText(sel)) {
+		return ""
+	}
+	choice := ""
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		for c := n.FirstChild; c != nil && choice == ""; c = c.NextSibling {
+			if _, off := attr(c, "disabled"); off || c.Type != html.ElementNode {
+				continue
+			}
+			if c.Data != "option" {
+				walk(c)
+				continue
+			}
+			if t := rawText(c); !noChoice.MatchString(t) {
+				v, ok := attr(c, "value")
+				if !ok {
+					v = strings.TrimSpace(t)
+				}
+				choice = v
+			}
+		}
+	}
+	walk(n)
+	return choice
+}
+
 // selected returns the value a select submits: its selected option's, or
 // its first option's (an option's value is its text when it has no value
 // attribute).
 func selected(n *html.Node) string {
+	sel := selectedOption(n)
+	if sel == nil {
+		return ""
+	}
+	if v, ok := attr(sel, "value"); ok {
+		return v
+	}
+	return strings.TrimSpace(rawText(sel))
+}
+
+func selectedOption(n *html.Node) *html.Node {
 	var first, sel *html.Node
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
@@ -361,13 +435,7 @@ func selected(n *html.Node) string {
 	if sel == nil {
 		sel = first
 	}
-	if sel == nil {
-		return ""
-	}
-	if v, ok := attr(sel, "value"); ok {
-		return v
-	}
-	return strings.TrimSpace(rawText(sel))
+	return sel
 }
 
 // textOf returns an element's text, whitespace collapsed, cut at 200
@@ -428,6 +496,47 @@ var handlerPage = regexp.MustCompile(`['"]((?:/[\w.~%/-]*|[\w.~%-]+(?:/[\w.~%-]+
 // scriptRedirect is a script's assignment to location, or its replace or
 // assign, given a quoted string and nothing more.
 var scriptRedirect = regexp.MustCompile(`\blocation(?:(?:\.href)?\s*=|\.(?:replace|assign)\()\s*("[^"\n]*"|'[^'\n]*')\s*(?:[;)}\n]|$)`)
+
+// maxLinks is the most links a page has before the pages its scripts list
+// are left out.
+const maxLinks = 2000
+
+var (
+	// scriptPage is a string in a script that names a server's page, by its
+	// extension, or by the key of a JSON object that holds it: a menu the
+	// script draws (OpenEMR's: {"label":"Reports","url":"\/interface\/x.php"}).
+	scriptPage = regexp.MustCompile(`"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'`)
+	pageName   = regexp.MustCompile(`^(?:\.{0,2}/)?(?:[\w.~-]+/)*[\w-]+\.(?:php\d?|phtml|aspx?|jspx?|do|action|cfm|cgi|pl)(?:\?.*)?$`)
+	linkKey    = regexp.MustCompile(`(?i)"(?:url|href|link)"\s*:\s*$`)
+	// sentBy is what comes before the address of a request the script
+	// sends, which isn't a page to open: $.post("save.php"), url: "x.php".
+	sentBy = regexp.MustCompile(`(?i)(?:\bpost|\bajax|\bfetch|\bbeacon|\bload|\bgetjson|\bget)\(\s*$|\burl\s*[:=]\s*$|\.open\([^)]*,\s*$|\baction\s*=\s*$`)
+)
+
+// scriptPages returns the pages a script's strings name.
+func scriptPages(script string) []string {
+	var out []string
+	for _, m := range scriptPage.FindAllStringSubmatchIndex(script, 5000) {
+		i := 2
+		if m[i] < 0 {
+			i = 4
+		}
+		ref := strings.ReplaceAll(script[m[i]:m[i+1]], `\/`, "/")
+		if ref == "" || len(ref) > 300 || strings.ContainsAny(ref, " \t<>{}$\\*|^") {
+			continue
+		}
+		// Built from more ("/item.php" + id), or compared with.
+		before, after := script[max(0, m[0]-60):m[0]], strings.TrimLeft(script[m[1]:min(len(script), m[1]+10)], " ")
+		if strings.HasPrefix(after, "+") && !strings.Contains(ref, "?") || strings.HasSuffix(strings.TrimRight(before, " "), "==") ||
+			strings.HasSuffix(strings.TrimRight(before, " "), "!=") {
+			continue
+		}
+		if linkKey.MatchString(before) && strings.HasPrefix(ref, "/") || pageName.MatchString(ref) && !sentBy.MatchString(before) {
+			out = append(out, ref)
+		}
+	}
+	return out
+}
 
 // handlerPages returns the pages an event handler's script names.
 func handlerPages(script string) []string {

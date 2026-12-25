@@ -1,0 +1,27 @@
+# OpenEMR 5.0.1: many published flaws, found only by the generic checks.
+services:
+  db:
+    image: mariadb:10.6
+    command: [--innodb-flush-log-at-trx-commit=0, --skip-name-resolve, --character-set-server=utf8, --collation-server=utf8_general_ci, --sql-mode=]
+    tmpfs: [/var/lib/mysql]
+    ports: ["127.0.0.1:10971:80"]
+    environment:
+      MARIADB_ROOT_PASSWORD: lab
+    healthcheck:
+      test: [CMD, mysql, -uroot, -plab, -h127.0.0.1, -eselect 1]
+      interval: 2s
+      retries: 30
+  app:
+    image: openemr/openemr:5.0.1
+    platform: linux/amd64
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_ROOT_PASS: lab
+      MYSQL_USER: openemr
+      MYSQL_PASS: lab
+      OE_USER: admin
+      OE_PASS: Scan-pass-12345
+    # Not by name: each connection waited five seconds for an address lookup.
+    network_mode: "service:db"

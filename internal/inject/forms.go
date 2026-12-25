@@ -1,8 +1,11 @@
 package inject
 
 import (
+	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -98,6 +101,24 @@ func submitted(f htmlx.Form) url.Values {
 	return values
 }
 
+// cancels is a button that leaves a form without sending it.
+var cancels = regexp.MustCompile(`(?i)^\s*(?:cancel|abort|(?:go )?back|annuler|abbrechen|cancelar|annulla)\s*$`)
+
+// withoutCancel drops a form's Cancel buttons where it has another to press,
+// named or not (Dolibarr's nameless Save beside cancel=Cancel): the server
+// ignores all the form says when one is sent.
+func withoutCancel(f htmlx.Form) htmlx.Form {
+	cancel := func(fld htmlx.Field) bool {
+		return fld.Type == "submit" && (cancels.MatchString(fld.Name) || cancels.MatchString(fld.Value))
+	}
+	other := slices.ContainsFunc(f.PlainButtons, func(l string) bool { return !cancels.MatchString(l) }) ||
+		slices.ContainsFunc(f.Fields, func(fld htmlx.Field) bool { return fld.Type == "submit" && !cancel(fld) })
+	if other {
+		f.Fields = slices.DeleteFunc(slices.Clone(f.Fields), cancel)
+	}
+	return f
+}
+
 // safeSubmit picks the submit button a form is sent with. A browser sends
 // only the button pressed, so a form that looks destructive because of one
 // button (DVWA's "Clear Guestbook" beside "Sign Guestbook", a Delete
@@ -108,6 +129,7 @@ func submitted(f htmlx.Form) url.Values {
 // another without a name, it's sent as that one sends it, with none of them
 // (Gitea's Comment, beside a Close Issue named status).
 func safeSubmit(f htmlx.Form) htmlx.Form {
+	f = withoutCancel(f)
 	var buttons []int
 	for i, fld := range f.Fields {
 		if fld.Type == "submit" {
@@ -167,7 +189,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 	// a field tested with the others empty would only show the form's
 	// validation (Struts' showcase answers an empty age with its form
 	// again, never reaching the message S2-048 evaluates).
-	fill(f, values)
+	filled := fill(f, values)
 	complete(f, values, restore != nil)
 	var files []string
 	multipart := f.Method != "GET" && strings.EqualFold(strings.TrimSpace(f.Enctype), "multipart/form-data")
@@ -177,6 +199,17 @@ func FromForm(f htmlx.Form, source string) []Point {
 		}
 	}
 
+	var generated []string
+	if restore == nil && f.Method != "GET" {
+		for _, fld := range f.Fields {
+			switch {
+			case fld.Type == "text" && generatedCode.MatchString(fld.Value),
+				intent == formintent.Create && fld.Value == "" && uniqueField.MatchString(fld.Name) &&
+					(fld.Type == "text" || fld.Type == "email") && (fld.MaxLength == 0 || fld.MaxLength >= 24) && fld.Rule.Pattern == "":
+				generated = append(generated, fld.Name)
+			}
+		}
+	}
 	var pts []Point
 	seen := map[string]bool{}
 	for _, fld := range f.Fields {
@@ -197,7 +230,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 			value = fld.Value
 		}
 		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms, Restore: restore,
-			Intent: intent, Rule: fld.Rule}
+			Intent: intent, Rule: fld.Rule, Generated: generated, Filled: filled}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()
@@ -216,12 +249,43 @@ func FromForm(f htmlx.Form, source string) []Point {
 	return pts
 }
 
-func fill(f htmlx.Form, values url.Values) {
+// generatedCode is a code a page numbers records with, as it fills a text
+// field with the next: CU2612-0003 (Dolibarr's customers), INV-00042.
+var generatedCode = regexp.MustCompile(`^[A-Za-z]{1,6}[\w-]*?\d{3,8}$`)
+
+var lastDigits = regexp.MustCompile(`\d+$`)
+
+// uniqueField names a field whose value no other record may have: a new
+// user's login, a product's reference.
+var uniqueField = regexp.MustCompile(`(?i)(?:^|\[)(?:ref|reference|code|slug|sku)\]?$|(?:^|[\[_.-])(?:login|user_?name|e?mail|api_?key)\]?$`)
+
+// anotherCode is a code like v, with other digits at its end (an address's
+// name's).
+func anotherCode(v string) string {
+	if name, domain, ok := strings.Cut(v, "@"); ok {
+		return anotherCode(name) + "@" + domain
+	}
+	if !lastDigits.MatchString(v) {
+		v += "0000"
+	}
+	return lastDigits.ReplaceAllStringFunc(v, func(d string) string {
+		b := []byte(d)
+		for i := max(0, len(b)-4); i < len(b); i++ {
+			b[i] = byte('0' + rand.IntN(10)) //nolint:gosec // only to differ from the codes used
+		}
+		return string(b)
+	})
+}
+
+func fill(f htmlx.Form, values url.Values) []string {
+	var filled []string
 	for _, fld := range f.Fields {
 		if fld.Name != "" && values.Has(fld.Name) && values.Get(fld.Name) == "" && fillable[fld.Type] {
 			values.Set(fld.Name, PlausibleValue(fld))
+			filled = append(filled, fld.Name)
 		}
 	}
+	return filled
 }
 
 // AsShown returns what a browser sends for the form as the page shows it,
@@ -250,6 +314,8 @@ func complete(f htmlx.Form, values url.Values, edit bool) {
 			continue
 		}
 		switch {
+		case fld.Type == "select" && fld.Choice != "" && values.Has(fld.Name) && values.Get(fld.Name) == fld.Value:
+			values.Set(fld.Name, fld.Choice)
 		case fld.Type == "select" && values.Has(fld.Name) && values.Get(fld.Name) == "":
 			values.Set(fld.Name, PlausibleValue(fld))
 		case fld.Type == "checkbox" && fld.Rule.Required && !values.Has(fld.Name):

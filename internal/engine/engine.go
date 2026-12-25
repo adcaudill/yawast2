@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"math"
 	"net/url"
 	"runtime/debug"
@@ -912,6 +913,14 @@ func targetNotes(rep *finding.Report, c *httpx.Client) {
 			"answer after the scan slowed down (to %.2f requests a second) and asked again; --rate below that, or allowing the scanner "+
 			"past the limit, tests them all", t.Since.UTC().Format(time.RFC3339), t.Refused, t.GaveUp, t.Slowest)
 	}
+	if slow := c.SlowRoutes(); len(slow) > 0 && rep.Incomplete == "" {
+		var names []string
+		for _, k := range slices.Sorted(maps.Keys(slow)) {
+			names = append(names, fmt.Sprintf("%s (%d requests)", k, slow[k]))
+		}
+		rep.Incomplete = "some addresses took so long to answer, time after time, that the rest of their tests weren't sent: " +
+			strings.Join(names[:min(len(names), 8)], ", ")
+	}
 	h, ok := c.TargetHealth()
 	if !ok {
 		return
@@ -939,12 +948,22 @@ func budgetStats(rep *finding.Report, c *httpx.Client) {
 
 func sessionNotes(rep *finding.Report, c *httpx.Client) {
 	st, ok := c.SessionStats()
-	if !ok || (st.Lost == 0 && st.Renewed == 0) {
+	if !ok || (st.Lost == 0 && st.Renewed == 0 && st.Broken == 0) {
 		return
 	}
 	i := slices.IndexFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "auth.login" })
 	if st.Renewed > 0 && i >= 0 {
 		rep.Checks[i].Notes = append(rep.Checks[i].Notes, fmt.Sprintf("the session's token was renewed %d times before it expired", st.Renewed))
+	}
+	if i >= 0 {
+		if st.Broken > 0 {
+			rep.Checks[i].Notes = append(rep.Checks[i].Notes, fmt.Sprintf("a request broke the session %d times (every page failed in it), and the scan "+
+				"signed in again", st.Broken))
+		}
+		if len(st.BrokenBy) > 0 {
+			rep.Checks[i].Notes = append(rep.Checks[i].Notes, "values the site doesn't use of these parameters broke or ended the session, and were then tested "+
+				"signed out: "+strings.Join(st.BrokenBy, ", "))
+		}
 	}
 	if st.Lost == 0 {
 		return

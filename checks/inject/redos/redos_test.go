@@ -271,6 +271,43 @@ func TestNoisyServer(t *testing.T) {
 	}
 }
 
+// TestConfirmTakesTurns: response times that rose by chance on a busy server
+// (those of a Mealie scan) aren't confirmed: the input isn't slow each time.
+func TestConfirmTakesTurns(t *testing.T) {
+	t.Parallel()
+	ss := []sample{{n: 28, d: ms(883)}, {n: 29, d: ms(1067)}, {n: 32, d: ms(1803)}}
+	b := baseline{base: ms(227), floor: ms(520)}
+	for name, c := range map[string]struct {
+		inputs, controls []float64
+		want             bool
+	}{
+		"busy":              {[]float64{1315, 240, 900}, []float64{732, 180, 410}, false},
+		"all slow":          {[]float64{1315, 1200, 1400}, []float64{732, 900, 650}, false},
+		"a slow pattern":    {[]float64{1800, 1790, 1850}, []float64{230, 225, 240}, true},
+		"and one stall too": {[]float64{1800, 1790, 1850}, []float64{230, 2000, 240}, true},
+	} {
+		in, ctl := 0, 0
+		send := func(ctx context.Context, n int, control bool) (*httpx.Exchange, error) {
+			f := &fake{}
+			if control {
+				d := ms(c.controls[ctl])
+				ctl++
+				f.control = func(int) time.Duration { return d }
+				f.input = f.control
+			} else {
+				d := ms(c.inputs[in])
+				in++
+				f.input = func(int) time.Duration { return d }
+			}
+			return f.send(ctx, n, control)
+		}
+		r, err := confirm(context.Background(), send, ss, b, nil, "exponential", 1.2)
+		if err != nil || (r != nil) != c.want {
+			t.Errorf("%s: %+v, %v", name, r, err)
+		}
+	}
+}
+
 // spaceRun is the length of the run of spaces after the first character of
 // v (the list header probe's "x", spaces, "x,").
 func spaceRun(v string) int {

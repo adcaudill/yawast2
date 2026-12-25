@@ -45,6 +45,7 @@ func (Check) Meta() engine.Meta {
 		Description: "Injects shell command separators and substitutions with an echo marker that only " +
 			"appears if executed, and, at the intrusive level, time delays for blind injection.",
 		Phase:         engine.PhaseActive,
+		Priority:      1,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Commands that wait (sleep, ping), for blind injection."}},
 		Tags:          []string{"injection", "cmdi"},

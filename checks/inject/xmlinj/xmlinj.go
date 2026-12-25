@@ -402,8 +402,10 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 			}
 		}
 		if ok {
-			return t.finding(ruleXPath, "condition", tp+"  /  "+fp, finding.ConfidenceFirm, falseEx, "",
+			f := t.finding(ruleXPath, "condition", tp+"  /  "+fp, finding.ConfidenceFirm, falseEx, "",
 				map[string]string{"context": c.name, "true_payload": tp, "false_payload": fp})
+			f.Evidence.Diff = inject.DiffLines(base, falseEx, append(payloads, tp, fp)...)
+			return f
 		}
 	}
 	return nil

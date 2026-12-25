@@ -6,12 +6,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 )
+
+const someUUID = "11111111-2222-4333-8444-555555555555"
 
 // TestRefused: an address is refusing when nothing the input holds changes
 // its answer; not when a value of the right kind does, when the answer
@@ -33,6 +36,15 @@ func TestRefused(t *testing.T) {
 			if q == "" {
 				fmt.Fprint(w, "the search needs something to look for, so say what it is you want to find in here, in full")
 			}
+		case "/uuid", "/record", "/loose":
+			switch {
+			case r.URL.Path == "/record" && q != someUUID:
+				w.WriteHeader(404)
+				fmt.Fprint(w, `{"error":"no record with that uuid"}`)
+			case r.URL.Path == "/uuid" && !uuid.MatchString(q), r.URL.Path == "/loose" && !strings.HasPrefix(q, someUUID):
+				w.WriteHeader(422)
+				fmt.Fprint(w, `{"detail":[{"type":"uuid_parsing","msg":"Input should be a valid UUID"}]}`)
+			}
 		case "/fails":
 			w.WriteHeader(500)
 		}
@@ -50,6 +62,11 @@ func TestRefused(t *testing.T) {
 		}
 		return p
 	}
+	byID := func(path string) inject.Point {
+		p := at(path, inject.LocQuery, nil)
+		p.Value = someUUID
+		return p
+	}
 	for _, c := range []struct {
 		name string
 		p    inject.Point
@@ -61,6 +78,9 @@ func TestRefused(t *testing.T) {
 		{"answers by the value", at("/quote", inject.LocQuery, nil), false},
 		{"server error", at("/fails", inject.LocQuery, nil), false},
 		{"a sign-in", at("/login", inject.LocForm, url.Values{"q": {"a"}, "password": {"b"}}), false},
+		{"takes only a UUID", byID("/uuid"), true},
+		{"looks the UUID up", byID("/record"), false},
+		{"takes what starts with a UUID", byID("/loose"), false},
 		{"always 401", at("/login", inject.LocForm, url.Values{"q": {"a"}}), true},
 	} {
 		env := &engine.Env{HTTP: client, KB: engine.NewKB()}

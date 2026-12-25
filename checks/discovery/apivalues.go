@@ -102,9 +102,23 @@ func (APIValues) Run(ctx context.Context, env *engine.Env) error {
 		return 200 + o.params
 	}
 	slices.SortStableFunc(v.ops, func(a, b *apiOp) int { return rank(a) - rank(b) })
-	for _, o := range v.ops {
+	again := func() {
+		// What referred to records added since (a cookbook to a category).
+		ops := v.refused
+		v.refused = nil
+		for _, o := range ops {
+			if ctx.Err() == nil && len(v.made) > 0 {
+				v.operation(ctx, o)
+			}
+		}
+		v.refused = nil
+	}
+	for i, o := range v.ops {
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		if i > 0 && o.Method != http.MethodPost && v.ops[i-1].Method == http.MethodPost {
+			again()
 		}
 		v.operation(ctx, o)
 	}
@@ -120,8 +134,9 @@ func (APIValues) Run(ctx context.Context, env *engine.Env) error {
 // apiOp is an operation with its whole path template's segments.
 type apiOp struct {
 	apidesc.Operation
-	tmpl   []string
-	params int
+	tmpl     []string
+	params   int
+	accepted bool // its body was
 }
 
 func newAPIOp(op apidesc.Operation) *apiOp {
@@ -159,6 +174,10 @@ type apiValues struct {
 	live    map[string]inject.Point
 	sent    int
 	unique  map[string]bool // fields refused as another record's already
+	made    []madeRecord
+	inList  bool     // the body in hand is one of a list's
+	refused []*apiOp // whose bodies weren't accepted, or not whole
+	lists   []string // the paths of got's lists, in order
 }
 
 func joined(segs []string) string { return "/" + strings.Join(segs, "/") }
@@ -217,6 +236,7 @@ func (v *apiValues) get(ctx context.Context, path string) *apiAnswer {
 	a.ok = true
 	a.items = records(ex.Body)
 	v.items = append(v.items, a.items...)
+	v.lists = append(v.lists, path)
 	return a
 }
 
@@ -458,9 +478,9 @@ func (o *apiOp) lastParam() int {
 	return -1
 }
 
-// lists reports whether the document has a GET at the operation's own
+// hasList reports whether the document has a GET at the operation's own
 // path: a POST there adds to a list.
-func (v *apiValues) lists(o *apiOp) bool {
+func (v *apiValues) hasList(o *apiOp) bool {
 	return slices.ContainsFunc(v.ops, func(x *apiOp) bool { return x.Method == http.MethodGet && joined(x.tmpl) == joined(o.tmpl) })
 }
 
@@ -502,7 +522,7 @@ func (v *apiValues) path(ctx context.Context, o *apiOp) string {
 	if p := v.own[joined(o.tmpl[:i+1])]; p != "" {
 		return strings.TrimSuffix(p+joined(o.tmpl[i+1:]), "/")
 	}
-	if o.Method == http.MethodPost && i < len(o.tmpl)-1 && v.lists(o) {
+	if o.Method == http.MethodPost && i < len(o.tmpl)-1 && v.hasList(o) {
 		if v.documented(o) && v.get(ctx, o.URL.EscapedPath()).ok {
 			return o.URL.EscapedPath()
 		}
@@ -551,7 +571,9 @@ func (v *apiValues) operation(ctx context.Context, o *apiOp) {
 	case o.Method == http.MethodGet:
 		moved = v.query(ctx, path, moved)
 	case v.env.Allows(engine.Intrusive) && len(moved[0].JSON) > 0:
-		moved = v.body(ctx, o, path, moved)
+		if moved = v.body(ctx, o, path, moved); moved == nil {
+			return
+		}
 	}
 	for i, p := range moved {
 		v.live[pts[i].Key()] = p
@@ -624,11 +646,28 @@ func (v *apiValues) known(near []map[string]any, name string) []string {
 func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []inject.Point) []inject.Point {
 	doc := decodeObject(pts[0].JSON)
 	if doc == nil {
+		if in := unlisted(pts); in != nil && !v.inList {
+			// A list of records, as bulk operations take: its first.
+			v.inList = true
+			out := v.body(ctx, o, path, in)
+			v.inList = false
+			return listed(pts, out)
+		}
 		return pts
 	}
 	var near []map[string]any
 	if a := v.got[path]; a != nil {
 		near = a.items
+	}
+	if o.lastParam() < 0 && o.Method != http.MethodPost {
+		// Records changed at their list's address, by the ID in the body:
+		// only one the scan made.
+		near = nil
+		for _, r := range v.made {
+			if r.list == path {
+				near = []map[string]any{r.record}
+			}
+		}
 	}
 	required := map[string]bool{}
 	for _, p := range pts {
@@ -643,18 +682,25 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 	}
 	best, fewest := doc, -1
 	tried := map[string]int{}
-	reduced, accepted := false, false
-	for range maxBodyRounds {
+	reduced, accepted, ok, whole := false, false, false, false
+	lacking := false             // a guessed record was left out
+	guessed := map[string]bool{} // top-level fields correct gave a value
+	sample := doc
+	for round := range maxBodyRounds {
 		b, err := json.Marshal(doc)
 		if err != nil {
 			return pts
 		}
-		ex := v.do(ctx, o.Method, path, b, pts[0].Header)
+		sent := b
+		if v.inList {
+			sent = slices.Concat([]byte("["), b, []byte("]"))
+		}
+		ex := v.do(ctx, o.Method, path, sent, pts[0].Header)
 		if ex == nil {
 			break
 		}
 		if ex.Response.StatusCode < 300 {
-			best = doc
+			best, ok = doc, true
 			v.remember(ctx, o, path, ex)
 			if accepted || o.Method != http.MethodPost {
 				break
@@ -664,7 +710,15 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 			accepted = true
 			continue
 		}
-		if s := ex.Response.StatusCode; s != http.StatusBadRequest && s != http.StatusUnprocessableEntity && s != http.StatusConflict {
+		if round > 0 && len(guessed) == 0 && !whole && len(near) > 0 && v.mine(o) && ex.Response.StatusCode != http.StatusNotFound {
+			// The record as it is, last: with what the description leaves
+			// out, too.
+			whole = true
+			doc = maps.Clone(near[0])
+			continue
+		}
+		if s := ex.Response.StatusCode; s != http.StatusBadRequest && s != http.StatusUnprocessableEntity && s != http.StatusConflict &&
+			(s < 500 || len(guessed) == 0) {
 			break // not for what the body holds
 		}
 		bad := refused(ex.Body, doc)
@@ -683,10 +737,49 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 			continue
 		}
 		v.env.Log.Debug("refused body", "method", o.Method, "path", path, "status", ex.Response.StatusCode, "sent", string(b), "fields", bad)
-		if fewest < 0 || (len(bad) > 0 && len(bad) < fewest) {
-			best, fewest = doc, len(bad)
+		errs := fieldErrors(ex.Body)
+		if v.inList {
+			errs = ofFirst(errs)
 		}
-		doc = maps.Clone(doc)
+		if n := max(len(bad), len(errs)); fewest < 0 || (n > 0 && n < fewest) {
+			best, fewest = doc, n
+		}
+		doc = decodeObject(b)
+		if own := v.mine(o) && len(near) > 0; len(guessed) > 0 && (len(errs) == 0 || round >= 3) {
+			// Valid now, but not together, or not to be had: what the
+			// record holds already, or none of what was guessed.
+			// Records within it first: a new one may lack what only the
+			// API knows, where the ID of one that's there does no harm.
+			record := func(k string) bool {
+				switch doc[k].(type) {
+				case map[string]any, []any:
+					return true
+				}
+				return false
+			}
+			inner := slices.ContainsFunc(slices.Collect(maps.Keys(guessed)), record)
+			for k := range guessed {
+				if inner && !record(k) {
+					continue
+				}
+				delete(guessed, k)
+				var x any
+				there := false
+				if own {
+					x, there = near[0][k]
+				}
+				if there {
+					doc[k] = x
+				} else if !required[k] {
+					delete(doc, k)
+					lacking = true
+				}
+			}
+			continue
+		}
+		if len(errs) > 0 && v.correct(o, doc, sample, near, errs, tried, guessed) {
+			continue
+		}
 		if len(bad) == 0 {
 			// It doesn't say which: only what's required, once.
 			if reduced {
@@ -705,6 +798,9 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 		}
 		for _, k := range bad {
 			alts := v.known(near, k)
+			if o.Method != http.MethodPost && ownID([]any{k}) && !v.mine(o) {
+				alts = nil // the ID of a record that isn't the scan's
+			}
 			if _, ok := doc[k].(string); ok && taken.Match(ex.Body) {
 				// Refused as used already, perhaps: one no record has.
 				alts = append([]string{"yw" + strings.ToLower(inject.Letters(8))}, alts...)
@@ -722,6 +818,13 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 			tried[k]++
 		}
 	}
+	if !ok || lacking {
+		v.refused = append(v.refused, o)
+	}
+	if !ok && o.accepted {
+		return nil // it was, before
+	}
+	o.accepted = ok
 	return withBody(pts, best)
 }
 
@@ -889,10 +992,17 @@ func (v *apiValues) remember(ctx context.Context, o *apiOp, path string, ex *htt
 	if o.Method != http.MethodPost {
 		return
 	}
-	made := decodeObject(ex.Body)
+	made := answered(ex.Response, ex.Body)
+	if made != nil && made["id"] == nil {
+		// Within an envelope: {"createdItems": [{"id": ...}], ...}.
+		if in := records(ex.Body); len(in) > 0 && in[0]["id"] != nil {
+			made = in[0]
+		}
+	}
 	if made == nil {
 		return
 	}
+	v.made = append(v.made, madeRecord{path, made})
 	for _, child := range v.ops {
 		n := len(o.tmpl)
 		if len(child.tmpl) <= n || joined(child.tmpl[:n]) != joined(o.tmpl) || !isParam(child.tmpl[n]) {

@@ -46,6 +46,7 @@ func (Check) Meta() engine.Meta {
 		Description: "Tests parameters for SQL injection using database error messages, boolean " +
 			"(true/false) response differences, and, at the intrusive level, time delays.",
 		Phase:         engine.PhaseActive,
+		Priority:      2,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Time-based payloads that make the database wait (--time-delay), for blind injection."}},
 		Tags:          []string{"injection", "sqli"},
@@ -168,6 +169,9 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	if f := t.errorBased(ctx, b1); f != nil {
 		return f
 	}
+	if f := t.otherValues(ctx); f != nil {
+		return f
+	}
 	if f := t.booleanBased(ctx, b1); f != nil {
 		return f
 	}
@@ -177,6 +181,35 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	// Time-based inference needs normal responses well under the delay.
 	if t.env.Allows(engine.Intrusive) && b1.Duration < t.env.Settings.TimeDelay/2 {
 		return t.timeBased(ctx, b1.Duration)
+	}
+	return nil
+}
+
+// maxOtherValues is how many of an input's other values a quote is tried
+// after.
+const maxOtherValues = 4
+
+// otherValues tries a quote after the other values the site's links give
+// the input: the page may take the one tested to a branch without the query.
+func (t *tester) otherValues(ctx context.Context) *finding.Finding {
+	if t.short || t.removed("'") {
+		return nil
+	}
+	for _, v := range t.p.Choices(maxOtherValues) {
+		alt := *t
+		alt.p.Value = v
+		ex, err := alt.send(ctx, "'")
+		if err != nil || match(ex.Body) == nil {
+			continue
+		}
+		base, err := alt.baseline(ctx)
+		if err != nil {
+			continue
+		}
+		if f := alt.errorBased(ctx, base); f != nil {
+			f.Evidence.Data["value"] = v
+			return f
+		}
 	}
 	return nil
 }
@@ -655,7 +688,6 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 		var last *httpx.Exchange
 		var lastPayload string
 		fill := func(secs int) string { return strings.ReplaceAll(tt.tmpl, "{d}", strconv.Itoa(secs)) }
-		delay := t.env.Settings.TimeDelay
 		if tt.count > 0 {
 			// Calibrate: how many iterations make a second on this server.
 			// A template that doesn't slow the response is dropped after
@@ -671,9 +703,6 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 				}
 				return tt.counted(int(perSec * float64(secs) * 1.3))
 			}
-			// One second: a counted delay is CPU time on the database, and
-			// Oracle's grows faster than the count.
-			delay = time.Second
 		}
 		send := func(ctx context.Context, secs int) (time.Duration, error) {
 			p := fill(secs)
@@ -686,7 +715,14 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 			}
 			return ex.Duration, nil // excludes rate-limiter waits
 		}
-		res, ok, err := inject.ConfirmDelay(ctx, delay, send)
+		var res *inject.DelayResult
+		var ok bool
+		var err error
+		if tt.count > 0 {
+			res, ok, err = inject.ConfirmWork(ctx, send)
+		} else {
+			res, ok, err = inject.ConfirmDelay(ctx, t.env.Settings.TimeDelay, send)
+		}
 		if err != nil || !ok {
 			continue
 		}

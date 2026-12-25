@@ -65,6 +65,7 @@ func (Check) Meta() engine.Meta {
 			"lookup of an out-of-band host, for templates whose output never shows; and gives pages whose query fills " +
 			"their template EJS's and Pug's render options (settings[view options], pretty) set to code printing a product.",
 		Phase:         engine.PhaseActive,
+		Priority:      1,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Expression language payloads that wait, for blind injection."}},
 		Tags:          []string{"injection", "ssti"},

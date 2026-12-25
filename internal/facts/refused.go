@@ -41,6 +41,8 @@ var refusedKey = engine.NewKey[*refusedCache]("inject.refused")
 // and the value under test is seldom read. Seldom, not never: a check
 // sends such a point fewer payloads, not none (see Short).
 //
+// So too a value the server takes only as a UUID, and says so.
+//
 // Never so of a sign-in (it refuses every guess, and reads each: a
 // password or a code beside the value), nor of a header, a cookie, or a
 // path: servers read those before they refuse anything (Rack's
@@ -77,6 +79,9 @@ func Refused(ctx context.Context, env *engine.Env, p inject.Point) bool {
 
 func refused(ctx context.Context, env *engine.Env, p inject.Point) bool {
 	letters := "yw" + strings.ToLower(inject.Letters(8))
+	if uuid.MatchString(p.Value) && onlyUUIDs(ctx, env, p, letters) {
+		return true
+	}
 	var first *httpx.Exchange
 	for _, v := range []string{p.Value, letters, "1", ""} {
 		req, err := p.Build(ctx, v, inject.Replace)
@@ -92,6 +97,29 @@ func refused(ctx context.Context, env *engine.Env, p inject.Point) bool {
 			continue
 		}
 		if ex.Response.StatusCode != first.Response.StatusCode || !alike(first, ex, p.Value, v) {
+			return false
+		}
+	}
+	return true
+}
+
+var (
+	uuid      = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	wantsUUID = regexp.MustCompile(`(?i)\b[ug]uid(?:\b|_)`)
+)
+
+// onlyUUIDs reports whether the server parses p's value as a UUID, and says
+// so of anything else: no payload is one, though p's own value is accepted.
+// An answer that there's no such record isn't that: the value was looked up.
+func onlyUUIDs(ctx context.Context, env *engine.Env, p inject.Point, letters string) bool {
+	for _, v := range []string{letters, "1", p.Value + "'"} {
+		req, err := p.Build(ctx, v, inject.Replace)
+		if err != nil {
+			return false
+		}
+		ex, err := env.HTTP.Do(req)
+		if err != nil || ex.Response.StatusCode != http.StatusBadRequest && ex.Response.StatusCode != http.StatusUnprocessableEntity ||
+			!wantsUUID.Match(ex.Body) {
 			return false
 		}
 	}
@@ -139,6 +167,6 @@ func (s *Shortened) Note() {
 	if n := len(s.routes) - 8; n > 0 {
 		more = fmt.Sprintf(" and %d more", n)
 	}
-	s.env.Note(fmt.Sprintf("%d inputs got a short set of payloads: their addresses refused the request whatever the input's value "+
+	s.env.Note(fmt.Sprintf("%d inputs got a short set of payloads: their addresses refused the request whatever the input's value, or took only a UUID "+
 		"(%s%s); --stack off sends them all", s.n, strings.Join(s.routes[:min(len(s.routes), 8)], ", "), more))
 }

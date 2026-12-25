@@ -16,6 +16,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/inject"
 )
 
 // allPoints lists every point, with its source's kind.
@@ -133,5 +134,57 @@ func TestFormInputs(t *testing.T) {
 		if !slices.Equal(got, want) {
 			t.Errorf("%v: points %q, want %q", level, got, want)
 		}
+	}
+}
+
+// bodies lists the body each form point is sent with.
+type bodies struct{ got map[string]string }
+
+func (bodies) Meta() engine.Meta {
+	return engine.Meta{ID: "test.bodies", Name: "bodies", Description: "test fixture", Phase: engine.PhaseActive}
+}
+
+func (c bodies) Run(_ context.Context, env *engine.Env) error {
+	for _, p := range facts.InjectionPoints(env) {
+		if p.Location == inject.LocForm {
+			c.got[p.Name] = p.Body.Encode()
+		}
+	}
+	return nil
+}
+
+// TestSubmitLink: a form sent by a link, whose script sets the hidden field
+// the page needs to do anything (OpenEMR's reports), is tested with that
+// field set; one that deletes isn't pressed.
+func TestSubmitLink(t *testing.T) {
+	if browser.Find("") == "" {
+		t.Skip("no browser")
+	}
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path != "/" {
+			return
+		}
+		fmt.Fprint(w, `<!DOCTYPE html><html><body><script>var x = 1;</script>
+<form id="f" action="/report" method="post"><input type="hidden" name="refresh" id="refresh" value=""><input type="hidden" name="kind" value="all">
+<input name="code"><select name="kinds[]" multiple></select><a href="#" onclick="document.getElementById('refresh').value='wipe';document.getElementById('f').submit()">Clear all</a>
+<a href="#" onclick="document.getElementById('refresh').value='true';document.getElementById('f').submit()">Refresh</a></form></body></html>`)
+	}))
+	defer srv.Close()
+	got := bodies{map[string]string{}}
+	enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Crawl{MaxPages: 5}, ScriptedForms{}, got)
+	// With --param, the form's other fields still count.
+	one := bodies{map[string]string{}}
+	enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Params: []string{"kinds[]"}}, recon.Root{}, Crawl{MaxPages: 5}, ScriptedForms{}, one)
+	if b := one.got["kinds[]"]; len(one.got) != 1 || !strings.Contains(b, "refresh=true") {
+		t.Errorf("with --param: %v", one.got)
+	}
+	if b := got.got["code"]; !strings.Contains(b, "refresh=true") || !strings.Contains(b, "kind=all") {
+		t.Errorf("body %q", b)
+	}
+	// A list with nothing to choose isn't sent by the page, but is tested.
+	if b := got.got["kinds[]"]; !strings.Contains(b, "refresh=true") {
+		t.Errorf("the list's body %q", b)
 	}
 }

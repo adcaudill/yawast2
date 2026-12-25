@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -37,6 +38,7 @@ func (Check) Meta() engine.Meta {
 			"confirms that context-appropriate markup is reflected without encoding; where script can't " +
 			"be injected, confirms control of CSS, a link, a form's action, or the base URL.",
 		Phase:         engine.PhaseActive,
+		Priority:      2,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "xss"},
@@ -46,6 +48,23 @@ func (Check) Meta() engine.Meta {
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	var skipped atomic.Int64
+	// A header that every page's layout writes (Dolibarr's stylesheet link,
+	// from Accept-Language) is one flaw: a finding for the first page, with
+	// the others that write it in the same place.
+	var headers []*finding.Finding
+	alsoOn := map[string][]string{}
+	place := func(f *finding.Finding) string {
+		d := f.Evidence.Data
+		return strings.Join([]string{f.RuleID, f.Location.Parameter, d["context"], d["element"], d["attribute"]}, "|")
+	}
+	defer func() {
+		for _, f := range headers {
+			if o := alsoOn[place(f)]; len(o) > 0 {
+				f.Evidence.Data["also_on"] = strings.Join(o, "\n")
+			}
+			env.Emit(*f)
+		}
+	}()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -53,8 +72,15 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		if f := testPoint(ctx, env, p, &skipped); f != nil {
+		f := testPoint(ctx, env, p, &skipped)
+		switch {
+		case f == nil:
+		case p.Location != inject.LocHeader || f.Evidence.Data == nil:
 			env.Emit(*f)
+		case slices.ContainsFunc(headers, func(h *finding.Finding) bool { return place(h) == place(f) }):
+			alsoOn[place(f)] = append(alsoOn[place(f)], f.Location.URL)
+		default:
+			headers = append(headers, f)
 		}
 	}
 	for _, p := range pathInfoPoints(env) {
@@ -114,7 +140,9 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 	var refs []reflection
 	add := func(rs []reflection) {
 		for _, r := range rs {
-			k := r.kind + "|" + r.tag + "|" + r.attr + "|" + r.quote
+			// Two links alike, one with the value encoded and one without
+			// (Dolibarr's print link beside its tab), are two places.
+			k := r.kind + "|" + r.tag + "|" + r.attr + "|" + r.quote + "|" + r.surv.Summary()
 			if !seen[k] {
 				seen[k], seen[r.kind] = true, true
 				refs = append(refs, r)
@@ -127,6 +155,11 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 	// JSON whose fields the page writes as HTML (see jsonhtml.go): the
 	// fields that hold the value, read as a page.
 	var jsonFields []string
+	if !pr.Reflected() {
+		if q, again := facts.SurvivalRefused(ctx, env, p); again != nil {
+			p, pr = q, again
+		}
+	}
 	reflected := pr.Reflected() && pr.Exchange != nil
 	switch {
 	case reflected && isJSON(pr.Exchange):
@@ -144,6 +177,17 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 			rs[i].surv = pr.At[rs[i].offset]
 		}
 		add(rs)
+		// Only in links, percent-encoded: a filter that empties a value
+		// with a double quote in it (Dolibarr's) may have kept it out of
+		// the page's text. The one character that needs no quote.
+		if !slices.ContainsFunc(rs, func(r reflection) bool { return r.surv['<'] != inject.URLEncoded }) {
+			bare := inject.Token(10)
+			if ex, err := send(ctx, env, p, bare+"<"+inject.Token(4)); err == nil && isHTML(ex) && bytes.Contains(ex.Body, []byte(bare+"<")) {
+				add(slices.DeleteFunc(findReflections(ex.Body, bare), func(r reflection) bool {
+					return !bytes.HasPrefix(ex.Body[min(len(ex.Body), r.offset):], []byte(bare+"<"))
+				}))
+			}
+		}
 	default:
 		// Not reflected as sent (refused, or cut at the first special
 		// character): a plain marker, with nothing known of the filtering.

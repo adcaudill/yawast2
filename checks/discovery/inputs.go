@@ -123,7 +123,8 @@ func (Inputs) Run(ctx context.Context, env *engine.Env) error {
 		targets = append(targets, inject.Point{Method: http.MethodGet, URL: page.Request.URL, Source: "input@" + page.Request.URL.String()})
 	}
 	if n := len(pages) - maxInputPages; n > 0 {
-		env.Log.Debug("pages not tested for the cookies and headers they read", "pages", n)
+		env.Note(strconv.Itoa(n) + " of the " + strconv.Itoa(len(pages)) + " pages weren't tested for the cookies and headers they read (the limit is " +
+			strconv.Itoa(maxInputPages) + ")")
 	}
 	forms := formRequests(env)
 	if n := len(forms) - maxInputForms; n > 0 {

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -52,6 +53,10 @@ type SessionStats struct {
 	Lost, Restored int
 	// Renewed counts sessions replaced before they expired (RenewAt).
 	Renewed int
+	// Broken counts sessions a request broke, with every page failing in
+	// them, that were replaced; BrokenBy names the parameters that did it.
+	Broken   int
+	BrokenBy []string
 	// Failed is set when the session was lost and could not be restored;
 	// FailedAt is the URL that showed it.
 	Failed   bool
@@ -73,6 +78,10 @@ type guardState struct {
 	renewFailed time.Time
 	// tokens are the anti-forgery tokens pages served, by session.
 	tokens formTokens
+	// broken is what tells a session a request broke (session_broken.go);
+	// blameMu guards its blamed, which a request being sent reads.
+	broken  brokenState
+	blameMu sync.RWMutex
 }
 
 // maxOKPaths bounds the paths remembered as answering in the session.
@@ -130,6 +139,7 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 		return false
 	}
 	suspect, ended, weak := gs.suspect(ex)
+	failing := gs.answered(ex, gen) || status >= 500 && gs.broken.gens[gen]
 	if !suspect && status >= 200 && status < 300 && !gs.loginPage(ex.Request.URL) && gen == gs.gen && len(gs.okPaths) < maxOKPaths {
 		gs.okPaths[key] = true
 	}
@@ -138,14 +148,14 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 	}
 	gs.mu.Unlock()
 	if !suspect {
-		return false
+		return failing && c.checkBroken(ctx, gs, ex, gen)
 	}
 	// A request that ended the session (a sign-out link) is not sent again:
 	// it would end the new one too.
 	// A 401 may be an API's own token refused (a burst of them costs one
 	// check); a redirect to the sign-in page is checked each time.
 	strong := ended || (ex.Response.StatusCode != http.StatusUnauthorized && !weak)
-	return c.recover(ctx, gs, ex.Request.URL.String(), gen, strong) && !ended
+	return c.recover(ctx, gs, ex.Request.URL, gen, strong) && !ended
 }
 
 type needsSessionKey struct{}
@@ -211,7 +221,8 @@ func (gs *guardState) suspect(ex *Exchange) (suspect, ended, weak bool) {
 
 // recover confirms a suspected loss (with CheckURL), signs in again, and
 // reports whether the request should be retried.
-func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int, strong bool) bool {
+func (c *Client) recover(ctx context.Context, gs *guardState, u *url.URL, gen int, strong bool) bool {
+	at := u.String()
 	gs.mu.Lock()
 	defer gs.mu.Unlock()
 	if gs.disabled {
@@ -249,6 +260,15 @@ func (c *Client) recover(ctx context.Context, gs *guardState, at string, gen int
 		}
 		gs.fail(at, msg)
 		return false
+	}
+	if len(gs.restored) > 0 {
+		// Twice within a minute: a request may be what ends it (a value the
+		// application keeps in the session). Its parameter goes without
+		// the session from then on.
+		if s = c.traced(context.WithValue(ctx, guardCtxKey{}, true), gs, s, slices.Clone(gs.broken.recent), gs.broken.okURL[u.Path], gen); s == nil {
+			gs.fail(at, "the sign-in failed")
+			return false
+		}
 	}
 	c.SetSession(s)
 	gs.gen++

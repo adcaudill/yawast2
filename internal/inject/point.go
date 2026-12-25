@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/fieldrule"
@@ -57,6 +58,10 @@ type Point struct {
 	Location Location
 	Name     string
 	Value    string // original/default value
+	// Others are other values the site's own links give a query parameter:
+	// a page may handle some on a branch where the parameter goes nowhere
+	// (Dolibarr's viewstatut=-3, where 0, 2, and 3 go into the SQL).
+	Others []string
 	// Body holds the original form fields for LocForm points; the targeted
 	// field is replaced and the rest are sent unchanged.
 	Body url.Values
@@ -108,6 +113,13 @@ type Point struct {
 	// method) of a point that may write: its calls count against the
 	// operation's own budget of records (httpx.WithOperation).
 	Operation string
+	// Generated are the form's fields the page fills with a code of its own
+	// making (a customer's next number): each request gets another, since
+	// one used is refused, and the payload with it.
+	Generated []string
+	// Filled are the form's fields that the page showed empty, and that
+	// have a value of the scan's (Incomplete).
+	Filled []string
 	// Restore holds an edit form's values as the page gave them (a
 	// profile, the account's settings): sent again after each payload, so
 	// the record is put back, and a payload stored in a setting the site
@@ -146,6 +158,34 @@ func (p Point) Key() string {
 		indexedName.ReplaceAllString(p.Name, "[]"),
 	}, "|")
 }
+
+// maxOthers is the most other values kept of a parameter: more are records
+// (IDs), not choices the page tells apart.
+const maxOthers = 12
+
+// AlsoSeen adds the values q has for the same parameter to Others.
+func (p *Point) AlsoSeen(q Point) {
+	if p.Location != LocQuery {
+		return
+	}
+	for _, v := range append([]string{q.Value}, q.Others...) {
+		if len(p.Others) <= maxOthers && v != p.Value && choice.MatchString(v) && !slices.Contains(p.Others, v) {
+			p.Others = append(p.Others, v)
+		}
+	}
+}
+
+// Choices are the parameter's other values, at most n, or none where there
+// are so many that they name records.
+func (p Point) Choices(n int) []string {
+	if len(p.Others) > maxOthers {
+		return nil
+	}
+	return p.Others[:min(n, len(p.Others))]
+}
+
+// choice is a value that may pick what a page does: a number, or a word.
+var choice = regexp.MustCompile(`^-?\w{1,24}$`)
 
 // indexedName is an array field's index: menu-item-title[12] and
 // menu-item-title[13] (WordPress's menu editor, one per item) are one
@@ -261,6 +301,18 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	for k, vs := range p.Header {
 		req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 	}
+	if method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions && !p.ReadOnly {
+		// As a browser sends: applications refuse a form from another site
+		// by them, and one without them too (Dolibarr with a page that says
+		// 200, Django over HTTPS), and nothing sent would reach the input.
+		page := p.page()
+		if req.Header.Get("Referer") == "" {
+			req.Header.Set("Referer", page.String())
+		}
+		if req.Header.Get("Origin") == "" {
+			req.Header.Set("Origin", page.Scheme+"://"+page.Host)
+		}
+	}
 
 	// Go sends no header with a line break or a NUL in it ("invalid header
 	// field value"): not a request a check can make, nor one that failed
@@ -299,11 +351,11 @@ func (p Point) body(val string) (string, string, error) {
 		b, err := replaceXML(p.XML, p.XMLSpan, val)
 		return string(b), p.xmlType(), err
 	case p.Location == LocMultipart:
-		b := cloneValues(p.Body)
+		b := p.renewed()
 		b.Set(p.Name, val)
 		return multipartBody(b, p.Files)
 	case p.Location == LocForm:
-		b := cloneValues(p.Body)
+		b := p.renewed()
 		b.Set(p.Name, val)
 		return b.Encode(), "application/x-www-form-urlencoded", nil
 	case p.Location == LocFormName:
@@ -318,6 +370,37 @@ func (p Point) body(val string) (string, string, error) {
 		return p.Body.Encode(), "application/x-www-form-urlencoded", nil
 	}
 	return "", "", nil
+}
+
+// Incomplete is the point with the form's other fields as empty as the page
+// showed them, which most forms refuse and show again with what was entered;
+// false when there are none, or the form edits a record.
+func (p Point) Incomplete() (Point, bool) {
+	if p.Restore != nil || (p.Location != LocForm && p.Location != LocMultipart) {
+		return p, false
+	}
+	body := cloneValues(p.Body)
+	emptied := false
+	for _, k := range p.Filled {
+		if k != p.Name && body.Get(k) != "" {
+			body.Set(k, "")
+			emptied = true
+		}
+	}
+	p.Body, p.Generated = body, nil
+	return p, emptied
+}
+
+// renewed is a copy of the form's fields, each Generated one with a code
+// not used before.
+func (p Point) renewed() url.Values {
+	b := cloneValues(p.Body)
+	for _, k := range p.Generated {
+		if k != p.Name {
+			b.Set(k, anotherCode(b.Get(k)))
+		}
+	}
+	return b
 }
 
 // restoreRequest sends the edit form's own values again.
@@ -342,6 +425,21 @@ func (p Point) restoreRequest(ctx context.Context) (*http.Request, error) {
 // comparison against payload responses.
 func (p Point) Baseline(ctx context.Context) (*http.Request, error) {
 	return p.Build(ctx, p.Value, Replace)
+}
+
+// page is the address of the page the point was found on, as Source names
+// it (form@http://...), or its own where that's not a page of the same site.
+func (p Point) page() *url.URL {
+	if _, at, ok := strings.Cut(p.Source, "@"); ok {
+		if u, err := url.Parse(at); err == nil && u.Scheme == p.URL.Scheme && u.Host == p.URL.Host {
+			c := *u
+			c.User, c.Fragment, c.RawFragment = nil, "", ""
+			return &c
+		}
+	}
+	c := *p.URL
+	c.User, c.Fragment, c.RawFragment = nil, "", ""
+	return &c
 }
 
 // PercentEncode writes v as encodeURIComponent does: a space as %20.

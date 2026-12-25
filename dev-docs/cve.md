@@ -839,6 +839,18 @@ adds its row.
 | Product | CVE | What | Rule | Check, level | Kind |
 |---|---|---|---|---|---|
 | Adminer | CVE-2021-21311 | The Elasticsearch driver's sign-in error shows what it fetched (example.com's 404 page) | `app.adminer.cve-2021-21311` | `apps.adminer-ssrf`, safe | Probe, validated (4.7.8) |
+| Dolibarr | CVE-2018-19799 | The export wizard writes `datatoexport` into its tab's link | `inject.xss.reflected` | `inject.xss`, safe | Generic, validated (7.0.5, `test/labs/dolibarr`) |
+| Dolibarr | CVE-2019-19212 | A supplier price's `qty`, in the form shown again | `inject.xss.reflected` | `inject.xss`, intrusive (a form) | Generic, validated (7.0.5) |
+| Dolibarr | CVE-2020-13828 | A product's `label` and `customcode`, a company's `name_alias`, and a member's `societe` | `inject.xss.reflected` | `inject.xss`, intrusive (forms) | Generic, validated (7.0.5) |
+| Dolibarr | CVE-2018-19994 | A new product's `desiredstock` goes into its INSERT | `inject.sqli` | `inject.sqli`, intrusive (a form) | Generic, validated (7.0.5) |
+| Dolibarr | CVE-2018-19998 | A user's `employee` goes into its UPDATE | `inject.sqli` | `inject.sqli`, intrusive (a form that makes users: `--destructive`) | Generic, validated (7.0.5) |
+| Dolibarr | CVE-2019-25710 | A dictionary's `rowid`, in the link that turns an entry on or off | `inject.sqli` | `inject.sqli`, safe (`--destructive`) | Generic, validated (7.0.5) |
+| Dolibarr | CVE-2021-36625 | A company's `country_id` | `inject.sqli` | `inject.sqli`, intrusive (a form) | Generic, validated (7.0.5) |
+| Dolibarr | CVE-2024-5314 | A dictionary's `sortfield` and `sortorder` | `inject.sqli` | `inject.sqli`, safe | Generic, validated (7.0.5) |
+| Dolibarr | CVE-2024-5315 | The order list's `viewstatut`, by the values other links give it | `inject.sqli` | `inject.sqli`, safe | Generic, validated (7.0.5) |
+| OpenEMR | CVE-2018-15147 | The forms administration's `id` | `inject.sqli` | `inject.sqli`, safe (`--destructive`) | Generic, validated (5.0.1 patch 6, `test/labs/openemr`) |
+| OpenEMR | CVE-2019-16404 | The eye exam script's `providerID` | `inject.sqli` | `inject.sqli`, safe | Generic, validated (5.0.1 patch 6) |
+| OpenEMR | CVE-2020-29140 | The immunization report's `form_code`, sent as its Refresh link does | `inject.sqli` | `inject.sqli`, intrusive (a form) | Generic, validated (5.0.1 patch 6) |
 | Gradio | CVE-2024-1561 | `component_server` copies any file into the cache (reads /etc/passwd) | `app.gradio.cve-2024-1561` | `apps.gradio-files`, safe | Probe, validated (4.10.0, 4.12.0) |
 | Gradio | CVE-2023-51449 | `/file=` climbs out of an upload's directory (reads /etc/passwd) | `app.gradio.cve-2023-51449` | `apps.gradio-files`, safe | Probe, validated (4.10.0) |
 | Gradio | CVE-2024-1728 | A file input (File, UploadButton) takes `/etc/passwd` as its upload and copies it into the cache (the app's first such event, through the queue) | `app.gradio.cve-2024-1728` | `apps.gradio-files`, safe | Probe, validated (4.19.1) |
