@@ -99,5 +99,5 @@ the administrator may edit, and that the snapshot didn't show:
   SQL injection take it for an edit form. Paths that create create now.
 
 After the fixes: nothing committed, tagged, or branched; at most 25 records
-a form; alice is refused the admin's private repository, and nothing is
+a form (now only with `--max-records 25`); alice is refused the admin's private repository, and nothing is
 reported.

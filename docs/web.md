@@ -602,7 +602,7 @@ Its methods are learned from an OpenRPC document (`rpc.discover`, or `openrpc.js
 The parameters of methods an OpenRPC document describes become injection points, and so do the site's own calls, seen in the browser, with the values they sent. What a method may do is read from its name past its namespace (`eth_getBalance` is a get, `aria2.addUri` an add):
 
 - **Read-only** (a read verb such as get, list, search, or lookup, with no write or delete verb): at every level, and probed without credentials.
-- **Write** (anything else, including names without a verb): at `--level intrusive`, through the safety filter, and at most 25 successful calls per method (each may make a record).
+- **Write** (anything else, including names without a verb): at `--level intrusive`, through the safety filter (each call may make a record; `--max-records` limits them).
 - **Destructive** (a delete verb: delete, remove, purge, ...): never, unless `--destructive`.
 
 `--jsonrpc-exclude-methods` names more methods never to call (`--jsonrpc-exclude-methods 'admin_*,*.reset'`).
@@ -636,7 +636,7 @@ A server's methods are learned from its reflection service (v1, or v1alpha), or 
 Replies are read as text (the status, the message, and the reply as JSON, or by field number without a schema), so every injection check tests a method's text fields as it tests a form's. What a method may do decides when it's called:
 
 - **Read-only** (the `idempotency_level` option `NO_SIDE_EFFECTS`, or a name that starts with a read verb such as Get, List, Search, or Check, with no write or delete verb): at every level, and probed without credentials with a sample message; server-streaming ones with a two-second deadline.
-- **Write** (anything else): at `--level intrusive`, through the safety filter, and at most 25 successful calls per method (each may make a record); probed without credentials with an empty message.
+- **Write** (anything else): at `--level intrusive`, through the safety filter (each call may make a record; `--max-records` limits them); probed without credentials with an empty message.
 - **Destructive** (a delete verb in the name: Delete, Remove, Purge, Drop, Reset, ...): never, unless `--destructive`.
 
 The gateway is tried at the target's origin and each gRPC-Web or TLS server's, with the read-only methods the servers told of, against a made-up method's answer. The limit probes send one message each, to a read-only method or the health service's `Check`, padded with a field the server skips, so it still means what it did.
@@ -675,7 +675,7 @@ Session tests run on servers that speak sessions, including stateless servers th
 Its tools' and prompts' arguments become injection points for the injection checks (SQL, command, path traversal, template, SSRF, code, and the rest), each sent as a `tools/call` with the protocol's headers. What a tool may do decides when it's called:
 
 - **Read-only** (annotated `readOnlyHint`, and no write or delete verb in its name): at every level. Only these are called to see what they return.
-- **Write** (anything else, including tools without annotations, which the specification says may change things): at `--level intrusive`, through the safety filter, which reads the tool's name and description, and at most 25 successful calls per tool (each may make a record).
+- **Write** (anything else, including tools without annotations, which the specification says may change things): at `--level intrusive`, through the safety filter, which reads the tool's name and description (each call may make a record; `--max-records` limits them).
 - **Destructive** (annotated `destructiveHint`, or a delete verb in its name: delete, remove, drop, purge, revoke, wipe, ...): never, unless `--destructive`.
 
 `--mcp-exclude-tools` names more tools never to call, by glob (`--mcp-exclude-tools 'send_*,*admin*'`). Arguments are sent with their schema's default, example, or enum, or a value their name suggests (a URL for `url`, a path for `path`). The HTTP+SSE transport's replies come on its event stream, so its tools' arguments aren't tested for injection; the scan notes it.

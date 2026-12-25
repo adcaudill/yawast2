@@ -1,6 +1,7 @@
 package xss_test
 
 import (
+	"context"
 	"encoding/csv"
 	"fmt"
 	"html"
@@ -17,6 +18,7 @@ import (
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
 // storedApp keeps what's posted and shows it, in the ways the lab's
@@ -294,5 +296,118 @@ func TestStored(t *testing.T) {
 	if !strings.Contains(notes, "remove what it left") || !strings.Contains(notes, "POST /login") ||
 		!strings.Contains(notes, "article in POST /articles is shown as HTML") {
 		t.Errorf("notes: %s", notes)
+	}
+}
+
+// makes makes n records with a form (or until held), as the checks before
+// stored XSS do in a full scan.
+type makes struct {
+	form string
+	n    int
+}
+
+func (makes) Meta() engine.Meta {
+	return engine.Meta{ID: "test.makes", Name: "makes", Description: "test fixture", Phase: engine.PhaseActive, Intrusiveness: engine.Safe}
+}
+
+func (m makes) Run(ctx context.Context, env *engine.Env) error {
+	for i := range m.n {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, m.form, strings.NewReader("name=x"+strconv.Itoa(i)))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		if _, err := env.HTTP.Do(req); err != nil {
+			return nil // held
+		}
+	}
+	return nil
+}
+
+// manyRecords is a site that lists the items its form makes (shown
+// encoded), then the versions of its one page, which each show the page's
+// text as sent, on a page of their own (BookStack's revision history).
+func manyRecords(t *testing.T) (*httptest.Server, func() int) {
+	var mu sync.Mutex
+	var items, versions []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "text/html")
+		p := r.URL.Path
+		at := func(prefix string, of []string) (string, bool) {
+			n, err := strconv.Atoi(strings.TrimPrefix(p, prefix))
+			if err != nil || n < 1 || n > len(of) {
+				return "", false
+			}
+			return of[n-1], true
+		}
+		switch {
+		case p == "/":
+			fmt.Fprint(w, `<a href="/new">New</a> <a href="/edit">Edit</a>`)
+			for i := range items {
+				fmt.Fprintf(w, `<a href="/items/%d">item</a>`, i+1)
+			}
+			for i := range versions {
+				fmt.Fprintf(w, `<a href="/versions/%d">version</a>`, i+1)
+			}
+		case p == "/new" && r.Method == http.MethodPost:
+			items = append(items, r.FormValue("name"))
+			http.Redirect(w, r, "/items/"+strconv.Itoa(len(items)), http.StatusFound)
+		case p == "/new":
+			fmt.Fprint(w, `<form method="post"><input name="name"><button>Create</button></form>`)
+		case p == "/edit" && r.Method == http.MethodPost:
+			versions = append(versions, r.FormValue("body"))
+			http.Redirect(w, r, "/", http.StatusFound)
+		case p == "/edit":
+			fmt.Fprint(w, `<form method="post"><textarea name="body"></textarea><button>Save</button></form>`)
+		default:
+			if v, ok := at("/items/", items); ok {
+				fmt.Fprint(w, "<p>"+html.EscapeString(v)+"</p>")
+			} else if v, ok := at("/versions/", versions); ok {
+				fmt.Fprint(w, "<div>"+v+"</div>")
+			} else {
+				http.NotFound(w, r)
+			}
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv, func() int { mu.Lock(); defer mu.Unlock(); return len(items) }
+}
+
+// TestStoredAmongManyRecords: the records a scan's tests made don't hide
+// the page that shows a value as sent.
+func TestStoredAmongManyRecords(t *testing.T) {
+	t.Parallel()
+	srv, _ := manyRecords(t)
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive,
+		recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, makes{srv.URL + "/new", 1200}, xss.Stored{})
+	if f := enginetest.Find(rep, "inject.xss.stored"); len(f) != 1 || f[0].Location.Parameter != "body" {
+		t.Errorf("findings: %+v, want body's", f)
+	}
+}
+
+// TestStoredMaxRecords: with a limit on records, a check whose tests of a
+// form weren't sent says so.
+func TestStoredMaxRecords(t *testing.T) {
+	t.Parallel()
+	srv, made := manyRecords(t)
+	opts := httpx.DefaultOptions()
+	opts.CreationBudget = 5
+	rep := enginetest.RunWithOptions(t, srv.URL+"/", engine.Intrusive, engine.Settings{}, opts,
+		recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, makes{srv.URL + "/new", 50}, xss.Stored{})
+	if n := made(); n != 5 {
+		t.Errorf("%d records made, want 5", n)
+	}
+	noted := map[string]bool{}
+	for _, c := range rep.Checks {
+		for _, n := range c.Notes {
+			if strings.Contains(n, "--max-records") && strings.Contains(n, "POST /new (") {
+				noted[c.ID] = true
+			}
+		}
+	}
+	if !noted["inject.xss.stored"] || !noted["test.makes"] {
+		t.Errorf("checks noting the form not fully tested: %v", noted)
 	}
 }

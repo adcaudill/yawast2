@@ -67,6 +67,12 @@ At every level, yawast avoids requests that look like they do harm beyond the te
 
 The filter goes by names, so it can't promise that nothing harmful is sent. Use `--exclude-url` for anything else a scan must never touch. On a disposable test system, `--destructive` lifts the filter, so these requests are crawled and tested like any other. Sign-out links are still avoided, since following them only ends the scan's own session.
 
+### Records a scan leaves behind
+
+At `--level intrusive` and above, every test of a form that creates something may create a record: a ticket, a comment, a book. yawast puts back the records it edits, but doesn't delete the ones it makes, and a full scan can leave **thousands** of them: a scan of BookStack made about 5,500 shelves, books, and chapters. Scan a test copy you can reset.
+
+Where that's too many, `--max-records 25` stops testing a form or API endpoint once it has made about that many. **Tests past the limit aren't sent, so vulnerabilities can be missed**: with 25, half the tests of BookStack's forms weren't run. Each check that was cut short says so in a note, naming the forms and endpoints.
+
 ## Choosing checks
 
 Every check has an ID (`inject.sqli`, `tls.certificate`, `http.headers`); see the [check reference](/checks/). Select them by pattern or tag:
@@ -104,6 +110,7 @@ yawast scan https://app.example.com/api/search --data '{"q":"x","limit":10}' --c
 |---|---|---|
 | `--rate` | 20 | Maximum requests per second (0 for unlimited). |
 | `--max-pages` | 1000 | Pages to crawl. The report notes when the limit was reached. |
+| `--max-records` | 0 (no limit) | About how many records to make through each form or API endpoint. Tests past it aren't sent; the report notes which. |
 | `--max-time` | none | Abort the scan after this long, keeping what was found. |
 | `--timeout` | 15s | Per-request timeout. |
 | `--concurrency` | 4 | Checks run in parallel. One that waits (for an email, or the next one-time code) gives its place up, and those that test accounts of their own run beside the rest. With 1, checks run one at a time. |

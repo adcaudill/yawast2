@@ -82,8 +82,6 @@ func (Blind) Run(ctx context.Context, env *engine.Env) error {
 		return nil
 	}
 	b := &blindRun{env: env, store: storing.New(env), proven: engine.Slice(env.KB, provenStored)}
-	// Other checks may have made as many records with a form as a scan may.
-	ctx = httpx.WithExtraRecords(ctx)
 	b.headers(ctx)
 	for i, sub := range storing.MapOf(ctx, env).Submissions(env) {
 		if err := ctx.Err(); err != nil {

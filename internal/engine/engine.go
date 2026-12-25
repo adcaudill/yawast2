@@ -815,6 +815,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 	if r.cfg.HTTP != nil {
 		sessionNotes(rep, r.cfg.HTTP)
 		unrestoredNotes(rep, r.cfg.HTTP)
+		heldRecordNotes(rep, r.cfg.HTTP)
 		targetNotes(rep, r.cfg.HTTP)
 		consumedNotes(rep, r.cfg.HTTP)
 	}
@@ -968,6 +969,18 @@ func unrestoredNotes(rep *finding.Report, c *httpx.Client) {
 		if forms := by[rep.Checks[i].ID]; len(forms) > 0 {
 			rep.Checks[i].Notes = append(rep.Checks[i].Notes, "couldn't put back the record edited through: "+strings.Join(forms, ", ")+
 				"; it holds a test's value, and tests of the form after that may not have reached it")
+		}
+	}
+}
+
+// heldRecordNotes says, with each check, which forms and endpoints it
+// didn't fully test because they had made --max-records records.
+func heldRecordNotes(rep *finding.Report, c *httpx.Client) {
+	by := c.HeldRecords()
+	for i := range rep.Checks {
+		if forms := by[rep.Checks[i].ID]; len(forms) > 0 {
+			rep.Checks[i].Notes = append(rep.Checks[i].Notes, "not fully tested, because they had made as many records as --max-records allows (requests not sent): "+
+				strings.Join(forms, ", "))
 		}
 	}
 }
