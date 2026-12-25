@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"math/rand/v2"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -52,6 +54,8 @@ func (Check) Meta() engine.Meta {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
+	short := facts.Shorten(env)
+	defer short.Note()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -59,7 +63,7 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		t := &tester{env: env, p: p}
+		t := &tester{env: env, p: p, short: short.Is(ctx, p), probe: facts.Survival(ctx, env, p)}
 		if f := t.run(ctx); f != nil {
 			env.Emit(*f)
 		}
@@ -70,6 +74,32 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 type tester struct {
 	env *engine.Env
 	p   inject.Point
+	// short: the address refuses every value (facts.Refused), so only the
+	// payloads most likely to show anything there are sent.
+	short bool
+	// probe is what the input does to special characters: a payload that
+	// needs one it removes isn't sent.
+	probe *facts.Probed
+	// seen are the databases whose errors this input's own requests got.
+	seen map[string]bool
+}
+
+// removed reports whether the input loses a character tmpl needs.
+func (t *tester) removed(tmpl string) bool {
+	return t.probe.RemovesAny(strings.NewReplacer("{a}", "", "{b}", "", "{c}", "", "{d}", "", "{n}", "").Replace(tmpl))
+}
+
+// saw notes the databases whose errors ex shows.
+func (t *tester) saw(ex *httpx.Exchange) {
+	for db := range matchAll(ex.Body) {
+		if t.seen == nil {
+			t.seen = map[string]bool{}
+		}
+		if db == "MariaDB" {
+			db = "MySQL"
+		}
+		t.seen[db] = true
+	}
 }
 
 func (t *tester) send(ctx context.Context, payload string) (*httpx.Exchange, error) {
@@ -77,7 +107,11 @@ func (t *tester) send(ctx context.Context, payload string) (*httpx.Exchange, err
 	if err != nil {
 		return nil, err
 	}
-	return t.env.HTTP.Do(req)
+	ex, err := t.env.HTTP.Do(req)
+	if err == nil {
+		t.saw(ex)
+	}
+	return ex, err
 }
 
 func (t *tester) baseline(ctx context.Context) (*httpx.Exchange, error) {
@@ -118,6 +152,7 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 		t.env.Log.Debug("baseline failed", "point", t.p.Key(), "err", err)
 		return nil
 	}
+	t.saw(b1)
 	// The sample value breaks the statement itself (a number where SQL
 	// wants a name: SkyWalking's metricName, a table): a word in its place
 	// may not, and then the input is tested from there.
@@ -151,6 +186,9 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 func (t *tester) errorBased(ctx context.Context, base *httpx.Exchange) *finding.Finding {
 	pre := matchAll(base.Body)
 	for _, payload := range []string{"'", `"`, "')", "`", "\\"} {
+		if t.removed(payload) {
+			continue
+		}
 		ex, err := t.send(ctx, payload)
 		if err != nil {
 			continue
@@ -363,7 +401,11 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 	}
 
 	for _, bt := range boolTemplates {
-		if !fits(bt.context, t.p.Value) || (truncates(bt.tmpl) && !t.p.Idempotent()) {
+		if !fits(bt.context, t.p.Value) || (truncates(bt.tmpl) && !t.p.Idempotent()) || t.removed(bt.tmpl) {
+			continue
+		}
+		// Refused whatever the value, a condition can only show as an error.
+		if t.short && bt.context != "order by" {
 			continue
 		}
 		var trueEx, falseEx []*httpx.Exchange
@@ -390,6 +432,10 @@ func (t *tester) booleanBased(ctx context.Context, b1 *httpx.Exchange) *finding.
 			var err1, err2 error
 			if round == 0 {
 				te, err1 = t.send(ctx, tp)
+				if err1 == nil && !cmp.Same(te, b1, tp, t.p.Value+tp) {
+					ok = false // the true condition already differs
+					break
+				}
 				fe, err2 = t.send(ctx, fp)
 			} else {
 				fe, err2 = t.send(ctx, fp)
@@ -553,15 +599,59 @@ func orderedTimeTemplates(p *stack.Profile) []timeTemplate {
 	return out
 }
 
+// shortPerDBMS is how many of each database's templates an address that
+// refuses every value gets.
+const shortPerDBMS = 2
+
+// timeTemplates are the templates for this input, the identified database's
+// first. The others are dropped only when it's certain which one the input
+// reaches: this input's own requests, or this address's, got the errors of
+// one database and no other's. An error from elsewhere on the site only
+// orders them: an application may use several.
+func (t *tester) timeTemplates(p *stack.Profile) []timeTemplate {
+	out := orderedTimeTemplates(p)
+	if p == nil || p.Disabled {
+		return out
+	}
+	here := maps.Clone(t.seen)
+	if here == nil {
+		here = map[string]bool{}
+	}
+	for name, id := range profileDBMS {
+		v, ok := p.Get(stack.Database, id)
+		if !ok || v.Confidence < stack.Certain {
+			continue
+		}
+		for _, e := range v.Evidence {
+			if u, err := url.Parse(e.URL); err == nil && u.Host == t.p.URL.Host && u.Path == t.p.URL.Path {
+				here[name] = true
+			}
+		}
+	}
+	if len(here) != 1 {
+		return out
+	}
+	kept := slices.DeleteFunc(slices.Clone(out), func(tt timeTemplate) bool { return !here[tt.dbms] })
+	if len(kept) == 0 { // a database there are no templates for (DB2)
+		return out
+	}
+	return kept
+}
+
 // countedMinGain is how much slower than the original value a counted
 // template's calibration request must be to be worth confirming.
 const countedMinGain = 150 * time.Millisecond
 
 func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Finding {
-	for _, tt := range orderedTimeTemplates(stack.Of(t.env)) {
-		if !fitsTime(templateContext(tt.tmpl), t.p.Value) || (truncates(tt.tmpl) && !t.p.Idempotent()) {
+	sent := map[string]int{}
+	for _, tt := range t.timeTemplates(stack.Of(t.env)) {
+		if !fitsTime(templateContext(tt.tmpl), t.p.Value) || (truncates(tt.tmpl) && !t.p.Idempotent()) || t.removed(tt.tmpl) {
 			continue
 		}
+		if t.short && sent[tt.dbms] >= shortPerDBMS {
+			continue
+		}
+		sent[tt.dbms]++
 		var last *httpx.Exchange
 		var lastPayload string
 		fill := func(secs int) string { return strings.ReplaceAll(tt.tmpl, "{d}", strconv.Itoa(secs)) }

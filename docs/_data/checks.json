@@ -964,6 +964,26 @@
     ]
   },
   {
+    "id": "discovery.api-values",
+    "name": "Values an API accepts",
+    "description": "Finds real values for the parameters of the operations an OpenAPI document describes (records its lists hold), so the injection checks' requests reach the code behind them instead of failing on made-up ones. At the intrusive level, corrects refused JSON bodies too; requests that change a record are moved only to one the scan made.",
+    "phase": "analysis",
+    "intrusiveness": "safe",
+    "tags": [
+      "discovery",
+      "api"
+    ],
+    "after": [
+      "discovery.openapi"
+    ],
+    "escalates": [
+      {
+        "level": "intrusive",
+        "adds": "Sends the operations that add records, to learn the values they take."
+      }
+    ]
+  },
+  {
     "id": "discovery.form-limits",
     "name": "Form limits",
     "description": "Fills in the site's forms in a headless browser, with every request but GETs held there, to learn what the pages' scripts accept: values that pass, which the injection checks then use, and the limits only the script has.",

@@ -53,6 +53,17 @@ func (r *Probed) InputRemoved(c byte) bool {
 	return true
 }
 
+// RemovesAny reports whether the input loses any of cs (InputRemoved), so
+// that a payload that needs them all can't arrive.
+func (r *Probed) RemovesAny(cs string) bool {
+	for i := range len(cs) {
+		if r.InputRemoved(cs[i]) {
+			return true
+		}
+	}
+	return false
+}
+
 // AnyAllows reports whether some reflection lets cs through in one of the
 // treatments ok (Raw by default). True when the probe wasn't reflected:
 // nothing is known.

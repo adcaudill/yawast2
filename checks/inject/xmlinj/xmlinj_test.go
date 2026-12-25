@@ -5,6 +5,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
+	"strconv"
+	"sync"
 	"testing"
 
 	"github.com/adcaudill/xenon"
@@ -68,5 +71,47 @@ func TestXPathLengthLimit(t *testing.T) {
 		{Method: "GET", URL: u, Location: inject.LocQuery, Name: "postcode", Value: "test"}}}, xmlinj.Check{})
 	if f := enginetest.Find(rep, "inject.xpath"); len(f) > 0 {
 		t.Errorf("a length limit reported: %+v", f[0].Evidence.Data)
+	}
+}
+
+// TestXPathRounds: a condition is found, and never sent twice in the same
+// words: a page that shows something made of the value (a color from its
+// hash) that matches the original by chance would match again.
+func TestXPathRounds(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	sent := map[string]int{}
+	sum := regexp.MustCompile(`^ann' and count\(/\*\)(?:\+(\d+))?=(\d+) and 'a'='a$`)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query().Get("q")
+		found := q == "ann"
+		if m := sum.FindStringSubmatch(q); m != nil {
+			mu.Lock()
+			sent[q]++
+			mu.Unlock()
+			a, _ := strconv.Atoi(m[1])
+			b, _ := strconv.Atoi(m[2])
+			found = 1+a == b
+		}
+		if found {
+			fmt.Fprint(w, "<p>Ann, second floor</p>")
+			return
+		}
+		fmt.Fprint(w, "<p>Nobody by that name</p>")
+	}))
+	t.Cleanup(srv.Close)
+	u, _ := url.Parse(srv.URL + "/staff")
+	seed := enginetest.Seed{Points: []inject.Point{{Method: "GET", URL: u, Location: inject.LocQuery, Name: "q", Value: "ann"}}}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Safe, engine.Settings{}, seed, xmlinj.Check{})
+	if len(enginetest.Find(rep, "inject.xpath")) != 1 {
+		t.Error("the condition wasn't found")
+	}
+	for q, n := range sent {
+		if n > 1 {
+			t.Errorf("%q sent %d times", q, n)
+		}
+	}
+	if len(sent) < 6 {
+		t.Errorf("%d conditions sent, want three rounds of two", len(sent))
 	}
 }

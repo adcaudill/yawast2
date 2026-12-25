@@ -660,6 +660,9 @@ func (r *resolver) example(v any, depth int) any {
 	}
 	for _, k := range []string{"example", "default"} {
 		if x, ok := s[k]; ok && x != nil {
+			if l, isList := x.([]any); isList && len(l) == 0 {
+				continue // an empty list has nothing in it to test
+			}
 			return x
 		}
 	}
@@ -701,7 +704,20 @@ func (r *resolver) example(v any, depth int) any {
 		for k := range props {
 			keys = append(keys, k)
 		}
-		sort.Strings(keys)
+		// The required ones first: past maxProperties they're left out, and
+		// a body without one is refused.
+		req := map[string]bool{}
+		if list, ok := s["required"].([]any); ok {
+			for _, k := range list {
+				req[str(k)] = true
+			}
+		}
+		sort.Slice(keys, func(i, j int) bool {
+			if req[keys[i]] != req[keys[j]] {
+				return req[keys[i]]
+			}
+			return keys[i] < keys[j]
+		})
 		out := map[string]any{}
 		for i, k := range keys {
 			if i >= maxProperties {
@@ -715,6 +731,9 @@ func (r *resolver) example(v any, depth int) any {
 	case "array":
 		if x := r.example(s["items"], depth+1); x != nil {
 			return []any{x}
+		}
+		if str(s["pattern"]) != "" { // on the list, meant of its items
+			return []any{fitPattern(s, "test")}
 		}
 		return []any{}
 	case "integer", "number":
@@ -748,9 +767,20 @@ func (r *resolver) example(v any, depth int) any {
 		case "binary", "byte":
 			return "dGVzdA=="
 		}
-		return fieldrule.FromSchema(s).Fit("test")
+		return fitPattern(s, "test")
 	}
 	return nil
+}
+
+// fitPattern is a value for a string schema: guess, or one that fits its
+// rule. A pattern without anchors (\d+) may match anywhere in a value, so
+// the rule doesn't hold values to it, but what's sent is best a whole match.
+func fitPattern(s map[string]any, guess string) string {
+	r := fieldrule.FromSchema(s)
+	if p := str(s["pattern"]); r.Pattern == "" && p != "" {
+		r.Type, r.Pattern = "", p
+	}
+	return r.Fit(guess)
 }
 
 // jsonable converts YAML-decoded values (which may use map[any]any) to

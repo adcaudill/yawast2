@@ -210,6 +210,19 @@ returns it, rebuilt when more has been collected; `--assume` adds values,
 and `--stack off` disables exclusion. `recon.stack` records it as the
 `stack` observation.
 
+Payload selection within the injection checks has three more shared parts:
+
+- `discovery.api-values` replaces the made-up values of an OpenAPI
+  document's operations with ones the API accepts (`facts.LivePoints`, which
+  `facts.InjectionPoints` applies). It moves a request that changes a record
+  only to one the scan made; without one, the document's sample stays.
+- `facts.Survival` probes once per point which special characters the input
+  removes; `RemovesAny` says whether a payload can arrive.
+- `facts.Refused` says whether an address refuses every value of a point. A
+  check with many payloads asks through `facts.Shorten`, sends a short set
+  there (never none: such an address can still be injectable), and calls
+  `Note` so the report names it. Never use it for headers, cookies, or paths.
+
 `Profile.Excludes(dim, names...)` is the only way checks rule anything out,
 and it is conservative: any evidence of one of the names keeps them in; OS
 and server are exclusive per origin, so another value known with certainty

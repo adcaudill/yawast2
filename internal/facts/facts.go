@@ -157,6 +157,10 @@ var (
 	// read (given or found), with what each says of its security and its
 	// answers. Appended in PhaseAnalysis by discovery.openapi.
 	APIOperations = engine.NewKey[[]apidesc.Operation]("openapi.operations")
+	// LivePoints are points of those operations with values the API was
+	// seen to accept (discovery.api-values), by the key of the point each
+	// takes the place of.
+	LivePoints = engine.NewKey[map[string]inject.Point]("openapi.live-points")
 
 	// WebSockets are the site's WebSocket endpoints http.websocket opened
 	// as the site's own page would (PhaseActive), for checks that talk to
@@ -370,12 +374,16 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 	seen := map[string]int{} // key: its index in out
 	var out []inject.Point
 	forms := engine.Slice(env.KB, ClientForms)
+	live, _ := engine.Get(env.KB, LivePoints)
 	for _, p := range append(engine.Slice(env.KB, TargetPoints), engine.Slice(env.KB, Points)...) {
 		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
 			continue
 		}
 		if ownSignInName(env, p) {
 			continue
+		}
+		if q, ok := live[p.Key()]; ok && strings.HasPrefix(p.Source, "openapi@") {
+			p = q
 		}
 		p = accepted(forms, p)
 		k := p.Key()

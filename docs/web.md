@@ -690,6 +690,8 @@ yawast skips work the site's own evidence rules out, and the report lists each c
 
 - **Reverse proxies**: yawast looks for a proxy in front of the site (`recon.proxy`): what rejects an over-long request (the front end), what answers a missing page (the origin), and headers a proxy adds, which TRACE echoes. Behind a proxy, the `Server` header may be either tier's, so a server rules others out only when both tiers are identified, and a server's version counts only for the tier that showed it. The `proxy` observation and the stack summary ("apache (behind nginx)") show what was found.
 - **Probes inside checks**: payloads for one language are skipped where the stack rules it out (Java's expression languages and Apache Shiro's rememberMe on a PHP site, the ReDoS probes for python-multipart, Rails, and Express).
+- **Payloads that can't arrive**: injection checks leave out payloads that need a character the input was seen to remove, and SQL injection's delays for other databases at an address that showed one database's errors.
+- **Addresses that refuse everything**: where an address answers the same refusal (400, 401, 403, 404, 422, and the like) whatever an input holds, the SQL, NoSQL, LDAP, XML, command, and code injection checks send that input a short set of payloads, and the report's notes name the addresses. Sign-in forms, headers, cookies, and paths always get the full set.
 
 Unknown never rules anything out, and a check you name exactly (`--checks apps.apache.traversal`) always runs. `--stack off` runs everything.
 
