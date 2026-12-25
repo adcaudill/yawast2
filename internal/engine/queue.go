@@ -117,6 +117,36 @@ func (q *queue) runPhase(ctx context.Context, phase Phase) {
 		// for one.
 		deps[m.ID] = slices.DeleteFunc(after, func(id string) bool { return !in[id] && (phase != PhaseFinal || !q.apart[id]) })
 	}
+	if _, limited := ctx.Deadline(); limited {
+		// With a time limit, the checks that matter most are done with the
+		// forms that write, too, before the others start: those would hold
+		// their writes back until every check has read (see gate), which a
+		// slow site never gets to.
+		var first []string
+		for _, c := range batch {
+			if c.Meta().Priority > 0 {
+				first = append(first, c.Meta().ID)
+			}
+		}
+		needed := map[string]bool{} // by one of them, so not to wait
+		var need func(id string)
+		need = func(id string) {
+			if !needed[id] {
+				needed[id] = true
+				for _, d := range deps[id] {
+					need(d)
+				}
+			}
+		}
+		for _, id := range first {
+			need(id)
+		}
+		for id := range deps {
+			if !needed[id] {
+				deps[id] = append(deps[id], first...)
+			}
+		}
+	}
 	breakCycles(batch, deps)
 	q.run(ctx, batch, deps, false)
 }

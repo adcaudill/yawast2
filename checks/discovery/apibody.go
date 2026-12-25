@@ -1,6 +1,7 @@
 package discovery
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/apisample"
+	"github.com/adcaudill/yawast2/internal/inject"
 )
 
 // fieldError is what an API's answer says of one field of the body it was
@@ -244,7 +246,62 @@ func (v *apiValues) correct(o *apiOp, doc, sample map[string]any, near []map[str
 // mine reports whether the operation changes a record the scan made.
 func (v *apiValues) mine(o *apiOp) bool {
 	i := o.lastParam()
-	return i >= 0 && v.own[joined(o.tmpl[:i+1])] != ""
+	if i < 0 {
+		// At the list's address: by the ID in the body.
+		return o.Method != http.MethodPost && slices.ContainsFunc(v.made, func(r madeRecord) bool { return r.list == joined(o.tmpl) })
+	}
+	return v.own[joined(o.tmpl[:i+1])] != ""
+}
+
+// unlisted are the points of a body that is a list of objects, as those of
+// its first; nil when it isn't one.
+func unlisted(pts []inject.Point) []inject.Point {
+	out := slices.Clone(pts)
+	for i, p := range out {
+		dec := json.NewDecoder(bytes.NewReader(p.JSON))
+		dec.UseNumber()
+		var l []map[string]any
+		if dec.Decode(&l) != nil || len(l) != 1 || l[0] == nil {
+			return nil
+		}
+		b, err := json.Marshal(l[0])
+		if err != nil {
+			return nil
+		}
+		out[i].JSON = b
+		if len(p.JSONPath) > 0 {
+			if n, ok := p.JSONPath[0].(int); !ok || n != 0 {
+				return nil
+			}
+			out[i].JSONPath = p.JSONPath[1:]
+		}
+	}
+	return out
+}
+
+// listed puts the bodies unlisted took out back in their lists.
+func listed(pts, in []inject.Point) []inject.Point {
+	if in == nil {
+		return nil
+	}
+	out := slices.Clone(in)
+	for i := range out {
+		out[i].JSON = slices.Concat([]byte("["), in[i].JSON, []byte("]"))
+		out[i].JSONPath = pts[i].JSONPath
+	}
+	return out
+}
+
+// ofFirst are the errors of a list's first record, by their place in it.
+func ofFirst(errs []fieldError) []fieldError {
+	var out []fieldError
+	for _, e := range errs {
+		if n, ok := e.path[0].(int); ok && n == 0 && len(e.path) > 1 {
+			e.path = e.path[1:]
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 // references are the IDs of records a field refers to by its name: labelId,

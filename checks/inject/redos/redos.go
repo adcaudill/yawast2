@@ -401,26 +401,43 @@ func polynomial(ctx context.Context, log *slog.Logger, send sender, b baseline) 
 	return confirm(ctx, send, r, b, last, "polynomial", math.Pow(2, k))
 }
 
-// confirm sends the control at the slowest length, which must stay fast,
-// and the slowest input again, which must be slow again. When the slowest
-// timed out, the one before it is repeated instead.
+// confirmRounds is how many times confirm sends the control and the input.
+const confirmRounds = 3
+
+// confirm sends the control at the slowest length and the slowest input, in
+// turn: a pattern is slow for the input every time, and the control stays
+// fast, where a busy server is slow for either now and then (Mealie, whose
+// database was locked). When the slowest timed out, the one before it is
+// repeated instead.
 func confirm(ctx context.Context, send sender, r []sample, b baseline, ex *httpx.Exchange, growth string, g float64) (*result, error) {
 	top := r[len(r)-1]
 	if top.timeout {
 		top = r[len(r)-2]
 	}
-	c, _, err := timed(ctx, send, top.n, true)
-	if err != nil || c.timeout || c.d-b.base >= max(b.floor, (top.d-b.base)/4) {
-		return nil, err
+	slower := top.d - b.base
+	var controls []sample
+	var again sample
+	for i := range confirmRounds {
+		c, _, err := timed(ctx, send, top.n, true)
+		if err != nil {
+			return nil, err
+		}
+		controls = append(controls, c)
+		s, aex, err := timed(ctx, send, top.n, false)
+		if err != nil || s.d-b.base < slower/2 {
+			return nil, err
+		}
+		if i == 0 || s.d < again.d {
+			again = s
+		}
+		if aex != nil {
+			ex = aex
+		}
 	}
-	again, aex, err := timed(ctx, send, top.n, false)
-	if err != nil || again.d-b.base < (top.d-b.base)/2 {
-		return nil, err
-	}
-	if aex != nil {
-		ex = aex
-	}
-	if ex == nil {
+	// One stall is let pass.
+	slices.SortFunc(controls, func(a, b sample) int { return int(a.d - b.d) })
+	c := controls[len(controls)/2]
+	if c.timeout || c.d-b.base >= max(minFloor, slower/4) || ex == nil {
 		return nil, nil
 	}
 	return &result{samples: r, control: c, repeat: again, ex: ex, base: b.base, growth: growth, perStep: g}, nil

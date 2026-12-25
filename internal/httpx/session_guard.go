@@ -52,6 +52,10 @@ type SessionStats struct {
 	Lost, Restored int
 	// Renewed counts sessions replaced before they expired (RenewAt).
 	Renewed int
+	// Broken counts sessions a request broke, with every page failing in
+	// them, that were replaced; BrokenBy names the parameters that did it.
+	Broken   int
+	BrokenBy []string
 	// Failed is set when the session was lost and could not be restored;
 	// FailedAt is the URL that showed it.
 	Failed   bool
@@ -73,6 +77,10 @@ type guardState struct {
 	renewFailed time.Time
 	// tokens are the anti-forgery tokens pages served, by session.
 	tokens formTokens
+	// broken is what tells a session a request broke (session_broken.go);
+	// blameMu guards its blamed, which a request being sent reads.
+	broken  brokenState
+	blameMu sync.RWMutex
 }
 
 // maxOKPaths bounds the paths remembered as answering in the session.
@@ -130,6 +138,7 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 		return false
 	}
 	suspect, ended, weak := gs.suspect(ex)
+	failing := gs.answered(ex, gen) || status >= 500 && gs.broken.gens[gen]
 	if !suspect && status >= 200 && status < 300 && !gs.loginPage(ex.Request.URL) && gen == gs.gen && len(gs.okPaths) < maxOKPaths {
 		gs.okPaths[key] = true
 	}
@@ -138,7 +147,7 @@ func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
 	}
 	gs.mu.Unlock()
 	if !suspect {
-		return false
+		return failing && c.checkBroken(ctx, gs, ex, gen)
 	}
 	// A request that ended the session (a sign-out link) is not sent again:
 	// it would end the new one too.

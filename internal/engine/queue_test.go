@@ -100,6 +100,33 @@ func TestPriority(t *testing.T) {
 	}
 }
 
+// With a time limit, the checks that matter most are done before the others
+// start, but for one they wait for; without one, they run side by side.
+func TestPriorityWithLimit(t *testing.T) {
+	t.Parallel()
+	for _, limited := range []bool{true, false} {
+		var s steps
+		run := step(&s, 50*time.Millisecond)
+		target, _ := url.Parse("http://127.0.0.1:1/")
+		ctx := context.Background()
+		if limited {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, time.Minute)
+			defer cancel()
+		}
+		if _, err := engine.Run(ctx, engine.Config{Target: target, Concurrency: 4, Checks: []engine.Check{
+			queueCheck{id: "test.a", phase: engine.PhaseActive, run: run("a")},
+			queueCheck{id: "test.b", phase: engine.PhaseActive, run: run("b")},
+			queueCheck{id: "test.z", phase: engine.PhaseActive, prio: 2, after: []string{"test.b"}, run: run("z")},
+		}}); err != nil {
+			t.Fatal(err)
+		}
+		if !s.before("b ends", "z starts") || s.before("z ends", "a starts") != limited {
+			t.Errorf("limited %v: %q", limited, s.s)
+		}
+	}
+}
+
 // A check on accounts of its own runs beside the attack phases, after what
 // it names there; the load phase has the target to itself; and what goes
 // after AwaitLast runs last.

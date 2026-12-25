@@ -36,6 +36,9 @@ func countThrottled(ctx context.Context) {
 func (c *Client) RouteReadyAt(method string, u *url.URL) (at time.Time, ok bool) {
 	t := &c.throttle
 	key := pathKey(&http.Request{Method: method, URL: u})
+	if c.slow.gaveUp(key) {
+		return time.Time{}, false
+	}
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	p := t.paths[key]

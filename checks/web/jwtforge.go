@@ -233,7 +233,21 @@ func collectTokenUses(env *engine.Env) []*tokenUse {
 	byToken := map[string]*tokenUse{}
 	var order []string
 	seenPath := map[string]bool{}
+	// The session's token now: the one a page was fetched with may have
+	// expired since.
+	current := ""
+	if s := env.HTTP.Session(); s != nil {
+		current = jwtPattern.FindString(s.Headers.Get("Authorization"))
+	}
 	add := func(method, rawURL string, h http.Header) {
+		if old := jwtPattern.FindString(h.Get("Authorization")); current != "" && old != "" && old != current {
+			h = h.Clone()
+			for _, vs := range h {
+				for i, v := range vs {
+					vs[i] = strings.ReplaceAll(v, old, current)
+				}
+			}
+		}
 		if method != http.MethodGet {
 			return
 		}
@@ -296,7 +310,7 @@ func pathOf(rawURL string) string {
 // send replays req with the token replaced by token. Such requests carry
 // altered credentials on purpose, so the session guard ignores them.
 func send(ctx context.Context, env *engine.Env, u *tokenUse, req carried, token string) (*httpx.Exchange, error) {
-	r, err := http.NewRequestWithContext(httpx.Unwatched(ctx), req.method, req.url, nil)
+	r, err := http.NewRequestWithContext(httpx.OwnAuthorization(httpx.Unwatched(ctx)), req.method, req.url, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -340,7 +354,13 @@ func testEndpoint(ctx context.Context, env *engine.Env, u *tokenUse, req carried
 		if err != nil {
 			return nil, false
 		}
-		return ex, cmp.Same(ex, v1, token) && !cmp.Same(ex, bad, token)
+		if !cmp.Same(ex, v1, token) || cmp.Same(ex, bad, token) {
+			return ex, false
+		}
+		// Once more without a token: a page that changed by itself since
+		// gives the forged one's answer to that too.
+		bad2, err := send(ctx, env, u, req, malformed)
+		return ex, err == nil && !cmp.Same(ex, bad2, token)
 	}
 	emit := func(rule string, ex *httpx.Exchange, header string) {
 		if reported[rule+"|"+u.where] {

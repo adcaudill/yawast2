@@ -175,6 +175,7 @@ type apiValues struct {
 	sent    int
 	unique  map[string]bool // fields refused as another record's already
 	made    []madeRecord
+	inList  bool     // the body in hand is one of a list's
 	refused []*apiOp // whose bodies weren't accepted, or not whole
 	lists   []string // the paths of got's lists, in order
 }
@@ -645,11 +646,28 @@ func (v *apiValues) known(near []map[string]any, name string) []string {
 func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []inject.Point) []inject.Point {
 	doc := decodeObject(pts[0].JSON)
 	if doc == nil {
+		if in := unlisted(pts); in != nil && !v.inList {
+			// A list of records, as bulk operations take: its first.
+			v.inList = true
+			out := v.body(ctx, o, path, in)
+			v.inList = false
+			return listed(pts, out)
+		}
 		return pts
 	}
 	var near []map[string]any
 	if a := v.got[path]; a != nil {
 		near = a.items
+	}
+	if o.lastParam() < 0 && o.Method != http.MethodPost {
+		// Records changed at their list's address, by the ID in the body:
+		// only one the scan made.
+		near = nil
+		for _, r := range v.made {
+			if r.list == path {
+				near = []map[string]any{r.record}
+			}
+		}
 	}
 	required := map[string]bool{}
 	for _, p := range pts {
@@ -673,7 +691,11 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 		if err != nil {
 			return pts
 		}
-		ex := v.do(ctx, o.Method, path, b, pts[0].Header)
+		sent := b
+		if v.inList {
+			sent = slices.Concat([]byte("["), b, []byte("]"))
+		}
+		ex := v.do(ctx, o.Method, path, sent, pts[0].Header)
 		if ex == nil {
 			break
 		}
@@ -716,6 +738,9 @@ func (v *apiValues) body(ctx context.Context, o *apiOp, path string, pts []injec
 		}
 		v.env.Log.Debug("refused body", "method", o.Method, "path", path, "status", ex.Response.StatusCode, "sent", string(b), "fields", bad)
 		errs := fieldErrors(ex.Body)
+		if v.inList {
+			errs = ofFirst(errs)
+		}
 		if n := max(len(bad), len(errs)); fewest < 0 || (n > 0 && n < fewest) {
 			best, fewest = doc, n
 		}
@@ -968,6 +993,12 @@ func (v *apiValues) remember(ctx context.Context, o *apiOp, path string, ex *htt
 		return
 	}
 	made := answered(ex.Response, ex.Body)
+	if made != nil && made["id"] == nil {
+		// Within an envelope: {"createdItems": [{"id": ...}], ...}.
+		if in := records(ex.Body); len(in) > 0 && in[0]["id"] != nil {
+			made = in[0]
+		}
+	}
 	if made == nil {
 		return
 	}

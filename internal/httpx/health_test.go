@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -59,4 +60,47 @@ func TestTargetDown(t *testing.T) {
 	if h, _ := c.TargetHealth(); h.Down || h.Restored != 1 {
 		t.Errorf("health after: %+v", h)
 	}
+}
+
+// TestSlowRoute: an address that takes very long time after time is given
+// up on; one slow now and then isn't, nor any while the whole target is.
+func TestSlowRoute(t *testing.T) {
+	c := newTestClient(t)
+	ctx := context.Background()
+	long := slowSpent / time.Duration(slowRun) * 2
+	for range slowRun {
+		c.noteSlow(ctx, "GET /delays", long)
+		c.noteSlow(ctx, "GET /delays", time.Second)
+		c.noteSlow(ctx, "GET /loop", long)
+	}
+	if c.slow.hold("GET /delays") || !c.slow.hold("GET /loop") {
+		t.Errorf("given up: %v", c.SlowRoutes())
+	}
+	// One that waits for a slower one isn't blamed.
+	c = newTestClient(t)
+	c.noteSlow(ctx, "GET /loop", long)
+	for range slowRun - 1 {
+		c.noteSlow(ctx, "GET /waits", long)
+		c.noteSlow(ctx, "GET /loop", long)
+	}
+	c.noteSlow(ctx, "GET /waits", long)
+	if got := c.SlowRoutes(); len(got) != 1 || c.slow.hold("GET /waits") {
+		t.Errorf("given up: %v", got)
+	}
+	if _, err := c.Get(ctx, "http://127.0.0.1:1/loop"); !errors.Is(err, ErrTooSlow) {
+		t.Errorf("sent: %v", err)
+	}
+	u, _ := url.Parse("http://127.0.0.1:1/loop")
+	if _, ok := c.RouteReadyAt(http.MethodGet, u); ok {
+		t.Error("the address is said to answer")
+	}
+}
+
+func newTestClient(t *testing.T) *Client {
+	t.Helper()
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }

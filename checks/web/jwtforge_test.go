@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
@@ -9,13 +10,16 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
 	"github.com/adcaudill/yawast2/checks/recon"
+	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
 	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
@@ -53,6 +57,75 @@ func TestJWTForgeryCookieAndIgnoredToken(t *testing.T) {
 	}
 	if len(rep.Findings) != 1 {
 		t.Errorf("findings: %v", enginetest.RuleIDs(rep))
+	}
+}
+
+// bearerSession signs in with a bearer token, as a single-page app's
+// session has it, and records a request the app's script made with older.
+type bearerSession struct{ older, current, url string }
+
+func (bearerSession) Meta() engine.Meta {
+	return engine.Meta{ID: "test.bearer", Name: "bearer", Description: "test fixture", Phase: engine.PhaseRecon}
+}
+
+func (b bearerSession) Run(_ context.Context, env *engine.Env) error {
+	env.HTTP.SetSession(&httpx.Session{Headers: http.Header{"Authorization": {"Bearer " + b.current}}})
+	engine.Append(env.KB, facts.APIRequests, browser.Request{Method: "GET", URL: b.url, Headers: map[string]string{"Authorization": "Bearer " + b.older}})
+	return nil
+}
+
+// TestJWTForgeryBearerSession: with a session that is a bearer token, the
+// forged one is what's sent, not the session's in its place; the session's
+// is the real one, as an older one has expired; and a page that only
+// changes by itself isn't a finding.
+func TestJWTForgeryBearerSession(t *testing.T) {
+	t.Parallel()
+	enc := base64.RawURLEncoding
+	token := func(sub string) string {
+		return enc.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`)) + "." +
+			enc.EncodeToString([]byte(`{"sub":"`+sub+`","exp":4102444800}`)) + "." + enc.EncodeToString([]byte("0123456789abcdef0123456789abcdef"))
+	}
+	older, current := token("older"), token("alice")
+	for _, c := range []struct {
+		name string
+		want int
+		h    func(have string, n int) (int, string)
+	}{
+		{"takes none", 1, func(have string, _ int) (int, string) {
+			hdr, _ := enc.DecodeString(strings.Split(have, ".")[0])
+			if have != current && !strings.Contains(string(hdr), `"none"`) {
+				return 401, "sign in"
+			}
+			return 200, "account"
+		}},
+		{"verifies", 0, func(have string, _ int) (int, string) {
+			if have != current {
+				return 401, "sign in"
+			}
+			return 200, "account"
+		}},
+		// The third answer, to the malformed token, differs by chance.
+		{"changes by itself", 0, func(_ string, n int) (int, string) {
+			if n == 3 || n == 4 {
+				return 200, "nine directories to clean, and a good deal more to say of each of them"
+			}
+			return 200, "none"
+		}},
+	} {
+		var n atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/api/me" {
+				return
+			}
+			st, body := c.h(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), int(n.Add(1)))
+			w.WriteHeader(st)
+			fmt.Fprint(w, body)
+		}))
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, bearerSession{older, current, srv.URL + "/api/me"}, JWTForgery{})
+		srv.Close()
+		if len(rep.Findings) != c.want || c.want == 1 && rep.Findings[0].RuleID != ruleJWTNoneOK {
+			t.Errorf("%s: %v", c.name, enginetest.RuleIDs(rep))
+		}
 	}
 }
 

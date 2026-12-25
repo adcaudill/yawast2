@@ -143,6 +143,7 @@ type Client struct {
 	failed atomic.Int64
 	// health watches whether the target answers at all.
 	health health
+	slow   slowness
 	// tr traces requests and counts each check's.
 	tr tracer
 	// budget limits the records an endpoint makes.
@@ -318,6 +319,15 @@ func (c *Client) Session() *Session { return c.session.Load() }
 // not a lost session.
 func Unwatched(ctx context.Context) context.Context {
 	return context.WithValue(ctx, guardCtxKey{}, true)
+}
+
+type ownAuthKey struct{}
+
+// OwnAuthorization returns a context whose requests keep the Authorization
+// they set, where one of the session's scheme is otherwise taken for an
+// older one and replaced: for checks that forge or alter it.
+func OwnAuthorization(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ownAuthKey{}, true)
 }
 
 // sessionCtxKey carries a session that replaces the client's for one
@@ -887,6 +897,9 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if err := c.healthGate(ctx); err != nil {
 		return nil, err
 	}
+	if ctx.Value(guardCtxKey{}) == nil && c.slow.hold(pathKey(req)) {
+		return nil, ErrTooSlow
+	}
 	if err := c.throttle.waitPath(ctx, pathKey(req)); err != nil {
 		return nil, err
 	}
@@ -936,6 +949,18 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		gen = gs.gen
 		gs.mu.Unlock()
 	}
+	// A value that would break the session goes without it.
+	apart := false
+	if gs := c.guardState(); gs != nil && !anonymous && gs.poisons(req, reqBody) && ctx.Value(sessionCtxKey{}) == nil {
+		apart, gen = true, -1
+		if h := withoutCookies(req.Header.Get("Cookie"), gs.g.CookieNames); h != "" {
+			req.Header.Set("Cookie", h)
+		} else {
+			req.Header.Del("Cookie")
+		}
+	} else if gs != nil && gen >= 0 {
+		gs.sending(req, baseHeader, gen)
+	}
 	c.secretsMu.RLock()
 	secrets := slices.Clone(c.secrets)
 	c.secretsMu.RUnlock()
@@ -957,6 +982,10 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 			req.GetBody = func() (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(fresh)), nil }
 		}
 	}
+	if apart && s != nil {
+		secrets = append(secrets, s.Secrets...)
+		s = nil
+	}
 	if s != nil && s.SendsTo != nil && !s.SendsTo(req.URL.Hostname()) {
 		secrets = append(secrets, s.Secrets...)
 		s = nil
@@ -966,7 +995,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 			req.Header.Set("Cookie", mergeCookies(req.Header.Get("Cookie"), s.Cookie))
 		}
 		for k, vs := range s.Headers {
-			if req.Header.Get(k) == "" || staleAuthorization(k, req.Header.Get(k), vs) {
+			if req.Header.Get(k) == "" || ctx.Value(ownAuthKey{}) == nil && staleAuthorization(k, req.Header.Get(k), vs) {
 				req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 			}
 		}
@@ -1079,6 +1108,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		start = time.Now()
 		resp, err = hc.Do(req) //nolint:gosec // as above
 	}
+	c.noteSlow(ctx, pathKey(req), time.Since(start))
 	if err != nil {
 		if ctx.Err() == nil {
 			c.failed.Add(1)

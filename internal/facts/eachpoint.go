@@ -55,7 +55,7 @@ func EachPoint(ctx context.Context, env *engine.Env) iter.Seq2[context.Context, 
 				slices.Sort(untested)
 				untested = slices.Compact(untested)
 				env.Note(fmt.Sprintf("%d points weren't tested: their routes refused requests as too many, and didn't answer "+
-					"again in time: %s", len(untested), strings.Join(untested[:min(len(untested), 8)], ", ")))
+					"again in time, or took too long to answer: %s", len(untested), strings.Join(untested[:min(len(untested), 8)], ", ")))
 			}
 		}()
 		if !eachPass(ctx, env, reads, env.BeginReads, yield, &untested) {
