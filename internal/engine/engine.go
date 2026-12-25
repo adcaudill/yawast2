@@ -816,6 +816,7 @@ func (r *runner) finish(rep *finding.Report) *finding.Report {
 		sessionNotes(rep, r.cfg.HTTP)
 		unrestoredNotes(rep, r.cfg.HTTP)
 		heldRecordNotes(rep, r.cfg.HTTP)
+		heldHarmfulNotes(rep, r.cfg.HTTP)
 		targetNotes(rep, r.cfg.HTTP)
 		consumedNotes(rep, r.cfg.HTTP)
 	}
@@ -982,6 +983,28 @@ func heldRecordNotes(rep *finding.Report, c *httpx.Client) {
 			rep.Checks[i].Notes = append(rep.Checks[i].Notes, "not fully tested, because they had made as many records as --max-records allows (requests not sent): "+
 				strings.Join(forms, ", "))
 		}
+	}
+}
+
+// maxHeldEndpoints bounds the endpoints a check's note names.
+const maxHeldEndpoints = 10
+
+// heldHarmfulNotes says, with each check, which endpoints its tests weren't
+// sent to because they looked destructive (an administration area's), which
+// the check itself didn't know.
+func heldHarmfulNotes(rep *finding.Report, c *httpx.Client) {
+	by := c.HeldHarmful()
+	for i := range rep.Checks {
+		held := by[rep.Checks[i].ID]
+		if len(held) == 0 {
+			continue
+		}
+		more := ""
+		if n := len(held) - maxHeldEndpoints; n > 0 {
+			held, more = held[:maxHeldEndpoints], fmt.Sprintf(", and %d more", n)
+		}
+		rep.Checks[i].Notes = append(rep.Checks[i].Notes, "requests that look like they change the site's setup weren't sent: "+strings.Join(held, ", ")+more+
+			"; to test them too, on a disposable system, use --destructive")
 	}
 }
 

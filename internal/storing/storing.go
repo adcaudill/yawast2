@@ -461,6 +461,34 @@ func (st *Store) SubmitAsShown(ctx context.Context, sub *Submission, values map[
 	})
 }
 
+// Original is an edit form's field as the crawl found it: other checks'
+// values may be in it by now.
+func Original(sub *Submission, f htmlx.Field) string {
+	if r := sub.Points[0].Restore; r.Has(f.Name) {
+		return r.Get(f.Name)
+	}
+	return f.Value
+}
+
+// OwnValues are the values that put back the record sub edits: its text,
+// addresses, and URLs, as the crawl found them.
+func OwnValues(sub *Submission, fields map[string]htmlx.Field) map[string]string {
+	own := map[string]string{}
+	for name, f := range fields {
+		if TextTypes[f.Type] || MarkerTypes[f.Type] {
+			own[name] = Original(sub, f)
+		}
+	}
+	return own
+}
+
+// PutBack submits a record's own values (OwnValues), and reports whether
+// the site took them.
+func (st *Store) PutBack(ctx context.Context, sub *Submission, own map[string]string) bool {
+	ex, _ := st.SubmitAsShown(httpx.WithoutCreationBudget(ctx), sub, own)
+	return ex != nil && ex.Response.StatusCode < 400
+}
+
 func (st *Store) submit(ctx context.Context, sub *Submission, values map[string]string, fill func([]htmlx.Field) url.Values) (ex, after *httpx.Exchange) {
 	var req *http.Request
 	var err error

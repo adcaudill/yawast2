@@ -33,6 +33,9 @@ func (hd *Held) Hold(env *engine.Env, method, path string, h inject.Hazard) bool
 	if !hd.seen[k] {
 		hd.seen[k] = true
 		hd.list = append(hd.list, k+" ("+h.String()+")")
+		if env.Log != nil {
+			env.Log.Debug("held by the safety filter", "request", k, "why", h.String())
+		}
 	}
 	return true
 }

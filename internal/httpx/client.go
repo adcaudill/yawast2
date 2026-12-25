@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptrace"
@@ -136,6 +137,7 @@ type Client struct {
 	harmfulCount atomic.Int64
 	// harmful are rules added once the scan knows more (AddHarmful).
 	harmful   atomic.Pointer[[]func(method string, u *url.URL) bool]
+	harmfulBy map[string]map[string]bool // writes held, by check (noteHarmful)
 	harmfulMu sync.Mutex
 	// failed counts requests that got no response, after retries.
 	failed atomic.Int64
@@ -655,6 +657,36 @@ func (c *Client) AddSecrets(v ...string) {
 	}
 }
 
+// noteHarmful records a write held as harmful, for its check: an endpoint
+// (its IDs generalized) once.
+func (c *Client) noteHarmful(req *http.Request) {
+	if !writes(req.Method) {
+		return
+	}
+	check, k := CheckOf(req.Context()), endpointKey(req.Method, req.URL.Path)
+	c.harmfulMu.Lock()
+	defer c.harmfulMu.Unlock()
+	if c.harmfulBy == nil {
+		c.harmfulBy = map[string]map[string]bool{}
+	}
+	if c.harmfulBy[check] == nil {
+		c.harmfulBy[check] = map[string]bool{}
+	}
+	c.harmfulBy[check][k] = true
+}
+
+// HeldHarmful lists, for each check, the endpoints (method and path) its
+// writes weren't sent to because they looked destructive.
+func (c *Client) HeldHarmful() map[string][]string {
+	c.harmfulMu.Lock()
+	defer c.harmfulMu.Unlock()
+	out := map[string][]string{}
+	for check, by := range c.harmfulBy {
+		out[check] = slices.Sorted(maps.Keys(by))
+	}
+	return out
+}
+
 // AddHarmful adds a rule to Options.Harmful's: a request it names fails
 // with ErrHarmful and is never sent (the administration area's forms, once
 // the scan is signed in and has found it).
@@ -807,6 +839,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if (c.harmful.Load() != nil || c.opts.Harmful != nil) && !c.ownSignOut(req) {
 		if c.isHarmful(req.Method, req.URL) {
 			c.harmfulCount.Add(1)
+			c.noteHarmful(req)
 			return nil, ErrHarmful
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -536,5 +537,48 @@ func TestCredentialSettings(t *testing.T) {
 		if h := HazardOf(c.method, &url.URL{Scheme: "http", Host: "git.test", Path: c.path}, Signals{}); h.Found() != c.held {
 			t.Errorf("%s %s: held %v (%s), want %v", c.method, c.path, h.Found(), h, c.held)
 		}
+	}
+}
+
+// TestStateFieldsHeldAlone: a page's form with a setting of who may see
+// the record, or a role that isn't a person's, is tested without that
+// field; a person's roles, and an API's request, are held whole.
+func TestStateFieldsHeldAlone(t *testing.T) {
+	form := func(action string, names ...string) htmlx.Form {
+		f := htmlx.Form{Method: "POST", Action: mustParse(t, "http://x.test"+action), Labels: []string{"ui form", "Save"}}
+		for _, n := range names {
+			f.Fields = append(f.Fields, htmlx.Field{Name: n, Type: "text", Value: "0"})
+		}
+		return f
+	}
+	for _, c := range []struct {
+		name string
+		f    htmlx.Form
+		held []string // nil: the whole form
+	}{
+		{"Gitea's profile", form("/user/settings", "full_name", "website", "visibility"), []string{"visibility"}},
+		{"Redmine's new project", form("/projects", "project[name]", "project[is_public]", "project[enabled_module_names][]"),
+			[]string{"project[is_public]", "project[enabled_module_names][]"}},
+		{"Redmine's saved query", form("/queries", "query[name]", "query[role_ids][]"), []string{"query[role_ids][]"}},
+		{"NetBox's device", form("/dcim/devices/add/", "name", "serial", "asset_tag", "comments", "role", "config_template"), []string{"role"}},
+		{"NetBox's device role", form("/dcim/device-roles/add/", "name", "slug"), []string{}},
+		{"Redmine's workflows", form("/workflows/update", "role_id[]", "tracker_id[]", "transitions[1][2][always]"), nil},
+		{"a user's roles", form("/settings/people/3", "name", "email", "roles[3]"), nil},
+		{"the site's roles", form("/settings/roles/new", "display_name"), nil},
+		{"a user's role, by path", form("/people/3/user-role", "value"), nil},
+		{"the site's configuration", form("/setup", "config_mail_host", "config_mail_port", "a", "b", "c", "d"), nil},
+	} {
+		if whole := FormHazard(c.f).Found(); whole != (c.held == nil) {
+			t.Errorf("%s: held whole %v (%s)", c.name, whole, FormHazard(c.f))
+			continue
+		}
+		for _, p := range FromForm(c.f, "form@http://x.test/page") {
+			if got, want := p.Hazard().Found(), c.held == nil || slices.Contains(c.held, p.Name); got != want {
+				t.Errorf("%s: %s held %v (%s)", c.name, p.Name, got, p.Hazard())
+			}
+		}
+	}
+	if !HazardOf("PATCH", mustParse(t, "http://x.test/api/v1/orgs/lab"), Signals{Names: []string{"description", "visibility"}}).Found() {
+		t.Error("an API's visibility, not a page's form")
 	}
 }

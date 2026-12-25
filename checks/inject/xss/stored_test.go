@@ -411,3 +411,36 @@ func TestStoredMaxRecords(t *testing.T) {
 		t.Errorf("checks noting the form not fully tested: %v", noted)
 	}
 }
+
+// TestStoredPutsBack: a record edited to test it (a profile, some of its
+// fields empty) has its own values again when the scan is over.
+func TestStoredPutsBack(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	profile := map[string]string{"nick": "Lab Owner", "bio": "", "website": "https://lab.example/"}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "text/html")
+		if r.Method == http.MethodPost {
+			for k := range profile {
+				profile[k] = r.FormValue(k)
+			}
+			http.Redirect(w, r, "/settings/profile", http.StatusFound)
+			return
+		}
+		fmt.Fprintf(w, `<a href="/settings/profile">Profile</a><div>%s</div><form method="post" action="/settings/profile"><input name="nick" value="%s">`+
+			`<textarea name="bio">%s</textarea><input type="url" name="website" value="%s"><button>Update</button></form>`,
+			profile["bio"], html.EscapeString(profile["nick"]), html.EscapeString(profile["bio"]), html.EscapeString(profile["website"]))
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, xss.Stored{})
+	if f := enginetest.Find(rep, "inject.xss.stored"); len(f) != 1 || f[0].Location.Parameter != "bio" {
+		t.Errorf("findings: %+v, want bio's", f)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if profile["nick"] != "Lab Owner" || profile["bio"] != "" || profile["website"] != "https://lab.example/" {
+		t.Errorf("left %q", profile)
+	}
+}

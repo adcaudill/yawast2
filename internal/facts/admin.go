@@ -126,10 +126,11 @@ func findAdminArea(env *engine.Env) *AdminAreaInfo {
 		}
 	}
 	a := &AdminAreaInfo{}
+	own := ownPath(env)
 	seen := map[string]bool{}
 	add := func(p string) {
 		p = strings.TrimSuffix(p, "/")
-		if p != "" && !seen[p] && !common[p] && !common[p+"/"] {
+		if p != "" && !seen[p] && !common[p] && !common[p+"/"] && !own(p) {
 			seen[p] = true
 			a.Paths = append(a.Paths, p)
 		}
@@ -157,8 +158,26 @@ func findAdminArea(env *engine.Env) *AdminAreaInfo {
 
 // setupPath is a path, from the site's root, that names what an
 // administrator sets up. (/user/settings is an account's own.)
-var setupPath = regexp.MustCompile(`(?i)^/(?:[\w-]*admin[\w-]*|users|groups|roles|permissions|settings|config(?:uration)?|system|setup|core|` +
+var setupPath = regexp.MustCompile(`(?i)^/(?:(?:\w+[-_]|site|sys|web|wp|server)?admin(?:istrat(?:ion|or))?(?:[-_]?(?:panel|area|console|center|cp|tools?))?|users|groups|roles|permissions|settings|config(?:uration)?|system|setup|core|` +
 	`plugins|extensions|modules|themes|trackers|workflows|custom[-_]fields|enumerations|auth[-_]sources|integrations|webhooks)(?:/|$)`)
+
+// ownPath tells the paths of the signed-in account's own space, named for
+// it at the site's root (Gitea's and Gogs's /scanadmin: its profile, with
+// its repositories and their issues under it). An administration page
+// links to it from the site's menu, and an administrator's name is often
+// like the administration's (scanadmin); taken for the area, none of its
+// forms would be tested. A name that is the administration's own (admin)
+// tells nothing.
+func ownPath(env *engine.Env) func(string) bool {
+	info, _ := engine.Get(env.KB, Session)
+	name := strings.ToLower(info.User)
+	name, _, _ = strings.Cut(name, "@")
+	base := strings.TrimSuffix(env.Target.Path, "/") + "/"
+	return func(p string) bool {
+		first, _, _ := strings.Cut(strings.TrimPrefix(p, base), "/")
+		return name != "" && strings.EqualFold(first, name) && !isAdminLabel(name) && !setupPath.MatchString("/"+name)
+	}
+}
 
 // InAdminArea reports whether a request (other than GET or HEAD) to u
 // would change the administration area's setup, and the area's path it's

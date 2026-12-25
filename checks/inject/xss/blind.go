@@ -365,7 +365,7 @@ func (b *blindRun) values(sub *storing.Submission, points []inject.Point, fields
 		f := fields[p.Name]
 		room, own := f.MaxLength, ""
 		if keep {
-			own = original(sub, f)
+			own = storing.Original(sub, f)
 		}
 		as := form
 		switch {
@@ -393,15 +393,6 @@ func (b *blindRun) values(sub *storing.Submission, points []inject.Point, fields
 	return values, scripts
 }
 
-// original is an edit form's field as the crawl found it: other checks'
-// values may be in it by now.
-func original(sub *storing.Submission, f htmlx.Field) string {
-	if r := sub.Points[0].Restore; r.Has(f.Name) {
-		return r.Get(f.Name)
-	}
-	return f.Value
-}
-
 // edit adds a script to the values of the record sub edits, and has them
 // put back at the end of the scan.
 func (b *blindRun) edit(ctx context.Context, sub *storing.Submission, points []inject.Point, fields map[string]htmlx.Field) {
@@ -409,12 +400,7 @@ func (b *blindRun) edit(ctx context.Context, sub *storing.Submission, points []i
 	if len(values) == 0 {
 		return
 	}
-	own := map[string]string{}
-	for name, f := range fields {
-		if storing.TextTypes[f.Type] {
-			own[name] = original(sub, f)
-		}
-	}
+	own := storing.OwnValues(sub, fields)
 	ex, _ := b.store.SubmitAsShown(ctx, sub, values)
 	for _, s := range scripts {
 		s.sent.Sent(ex)
@@ -423,8 +409,7 @@ func (b *blindRun) edit(ctx context.Context, sub *storing.Submission, points []i
 		return // refused
 	}
 	b.edited = append(b.edited, edited{sub.String(), func(ctx context.Context) bool {
-		ex, _ := b.store.SubmitAsShown(httpx.WithoutCreationBudget(ctx), sub, own)
-		return ex != nil && ex.Response.StatusCode < 400
+		return b.store.PutBack(ctx, sub, own)
 	}})
 }
 

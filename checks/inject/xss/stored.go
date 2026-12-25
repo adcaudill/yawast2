@@ -14,6 +14,7 @@ import (
 
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
 	"github.com/adcaudill/yawast2/internal/storing"
@@ -108,6 +109,11 @@ func (Stored) Run(ctx context.Context, env *engine.Env) error {
 	if len(subs) == 0 {
 		return nil
 	}
+	defer func() {
+		if len(st.edited) > 0 {
+			env.AtEnd(st.putBack)
+		}
+	}()
 	var seeds []*seed
 	var followUps []*httpx.Exchange
 	sent := 0
@@ -179,9 +185,43 @@ func (Stored) Run(ctx context.Context, env *engine.Env) error {
 }
 
 type storedRun struct {
-	env   *engine.Env
-	store *storing.Store
-	shown *storing.Map
+	env    *engine.Env
+	store  *storing.Store
+	shown  *storing.Map
+	edited []*editedRecord
+}
+
+// editedRecord is a record a form edits, and its own values.
+type editedRecord struct {
+	sub *storing.Submission
+	own map[string]string
+}
+
+// keep remembers the values of the record sub edits, before the first
+// change to it.
+func (st *storedRun) keep(sub *storing.Submission, fields map[string]htmlx.Field) {
+	if sub.Kind != "form" || sub.Points[0].Restore == nil {
+		return // makes a record
+	}
+	if !slices.ContainsFunc(st.edited, func(e *editedRecord) bool { return e.sub == sub }) {
+		st.edited = append(st.edited, &editedRecord{sub: sub, own: storing.OwnValues(sub, fields)})
+	}
+}
+
+// putBack puts the edited records back, the last first, once the scan is
+// over: until then a value may be shown somewhere (inject.stored-later).
+func (st *storedRun) putBack(ctx context.Context) string {
+	var not []string
+	for _, e := range slices.Backward(st.edited) {
+		if !st.store.PutBack(ctx, e.sub, e.own) {
+			not = append(not, e.sub.String())
+		}
+	}
+	if len(not) == 0 {
+		return ""
+	}
+	return "stored XSS testing couldn't put back the records it edited through: " + strings.Join(storing.SortedUnique(not), ", ") +
+		`; they hold text starting "yw"`
 }
 
 // watch has the seeds that proved nothing looked for at the end of the
@@ -347,6 +387,7 @@ func (st *storedRun) seed(ctx context.Context, sub *storing.Submission, size see
 		}
 		return seeds, exs
 	}
+	st.keep(sub, fields)
 	ex, after := st.store.Submit(ctx, sub, values)
 	for _, e := range []*httpx.Exchange{ex, after} {
 		if e != nil {
