@@ -24,6 +24,8 @@ const valuesSpec = `{"openapi":"3.0.0","info":{"title":"t","version":"1"},"paths
  "get":{"parameters":[{"name":"owner","in":"path","required":true,"schema":{"type":"string"}},{"name":"repo","in":"path","required":true,"schema":{"type":"string"}},{"name":"label","in":"query","schema":{"type":"string"}}]},
  "post":{"parameters":[{"name":"owner","in":"path","required":true,"schema":{"type":"string"}},{"name":"repo","in":"path","required":true,"schema":{"type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"title":{"type":"string"}}}}}}}},
 "/api/customers":{"get":{},"post":{"requestBody":{"content":{"application/json":{"schema":{"type":"object","required":["name","country"],"properties":{"name":{"type":"string"},"country":{"type":"string"},"color":{"type":"string"},"number":{"type":"string"}}}}}}}},
+"/api/orders":{"get":{}},
+"/api/orders/{id}":{"get":{"parameters":[{"name":"id","in":"path","required":true,"example":1001,"schema":{"type":"integer"}}]}},
 "/api/customers/{id}":{
  "get":{"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}]},
  "patch":{"parameters":[{"name":"id","in":"path","required":true,"schema":{"type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"}}}}}}}}
@@ -57,6 +59,10 @@ func valuesAPI(t *testing.T) (string, func() []string) {
 				return
 			}
 			fmt.Fprint(w, `{"ok":true,"data":[{"id":3,"full_name":"ann/notes"}]}`)
+		case r.URL.Path == "/api/orders":
+			fmt.Fprint(w, `[{"id":5}]`)
+		case r.URL.Path == "/api/orders/5", r.URL.Path == "/api/orders/1001":
+			fmt.Fprint(w, `{"total":3}`)
 		case r.URL.Path == "/api/repos/ann/notes/issues":
 			fmt.Fprint(w, `[]`)
 		case r.URL.Path == "/api/customers" && r.Method == "GET":
@@ -151,6 +157,10 @@ func TestAPIValues(t *testing.T) {
 	}
 	if p := find(t, pts, "GET", inject.LocPath, "repo", "/issues"); p.Value != "notes" {
 		t.Errorf("repo is %q", p.Value)
+	}
+	// The document's own example, which works, stays.
+	if p := find(t, pts, "GET", inject.LocPath, "id", "/orders/"); p.Value != "1001" {
+		t.Errorf("order %q, want the documented 1001", p.Value)
 	}
 	// Query parameters refused together: each alone.
 	if p := find(t, pts, "GET", inject.LocQuery, "q", "/search"); p.URL.Query().Has("sort") {

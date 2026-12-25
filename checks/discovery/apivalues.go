@@ -464,6 +464,25 @@ func (v *apiValues) lists(o *apiOp) bool {
 	return slices.ContainsFunc(v.ops, func(x *apiOp) bool { return x.Method == http.MethodGet && joined(x.tmpl) == joined(o.tmpl) })
 }
 
+// madeUp are the values apidesc sends for a parameter the document gives
+// no example, default, or choice of.
+var madeUp = map[string]bool{"test": true, "1": true, "1.5": true, "true": true, "00000000-0000-4000-8000-000000000001": true}
+
+// documented reports whether the operation's path holds the document's own
+// examples, which its author picked, rather than made-up values.
+func (*apiValues) documented(o *apiOp) bool {
+	filled := strings.Split(strings.Trim(o.URL.EscapedPath(), "/"), "/")
+	if len(filled) != len(o.tmpl) {
+		return false
+	}
+	for i, s := range o.tmpl {
+		if strings.Contains(s, "{") && madeUp[filled[i]] {
+			return false
+		}
+	}
+	return true
+}
+
 // path is the path to send an operation to, or "" to leave it as it is.
 func (v *apiValues) path(ctx context.Context, o *apiOp) string {
 	i := o.lastParam()
@@ -471,6 +490,9 @@ func (v *apiValues) path(ctx context.Context, o *apiOp) string {
 		return o.URL.EscapedPath()
 	}
 	if o.Method == http.MethodGet {
+		if v.documented(o) && v.get(ctx, o.URL.EscapedPath()).ok {
+			return o.URL.EscapedPath()
+		}
 		if ps := v.resolve(ctx, o.tmpl); len(ps) > 0 {
 			return ps[0]
 		}
@@ -481,6 +503,9 @@ func (v *apiValues) path(ctx context.Context, o *apiOp) string {
 		return strings.TrimSuffix(p+joined(o.tmpl[i+1:]), "/")
 	}
 	if o.Method == http.MethodPost && i < len(o.tmpl)-1 && v.lists(o) {
+		if v.documented(o) && v.get(ctx, o.URL.EscapedPath()).ok {
+			return o.URL.EscapedPath()
+		}
 		if ps := v.resolve(ctx, o.tmpl); len(ps) > 0 {
 			return ps[0]
 		}
