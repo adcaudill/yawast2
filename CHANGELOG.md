@@ -37,6 +37,7 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 
 **Better detection**
 
+* Setting up an authenticator app reads every QR code: about one in fourteen couldn't be read, so on a site that shows the secret only that way, the second factor went untested.
 * The safety filter holds fewer ordinary forms. An administrator's own pages aren't taken for the administration area because of a name like `scanadmin`; a form with a destructive button beside a plain one is sent with the plain one (Gitea's Comment, beside Close Issue); and a setting of who may see a record, or a device's role, is left alone by itself, with the rest of its form tested. What's held as part of the administration area is named in each check's notes.
 * An administration area's forms that add content (a post, a tag, a customer, a comment) are tested, signed in as an administrator. Those that edit, or that set up the site, are still held.
 * Tests of stored values leave an edit form's boxes and choices as the page shows them. They ticked every box, which could force a new password on the scan's own account (Kimai's profile) and send the rest of the scan to that page.
