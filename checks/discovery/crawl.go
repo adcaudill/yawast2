@@ -6,9 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,6 +34,9 @@ const (
 	// crawlWorkers is how many pages are fetched at once; the client's
 	// rate limit still applies.
 	crawlWorkers = 8
+	// crawlBatch is how many are fetched before the pages they link to are
+	// weighed against those waiting.
+	crawlBatch = 4 * crawlWorkers
 	// maxQueryVariants bounds the URLs fetched per path that differ only in
 	// their query string, so calendars, paging, and sort orders cannot
 	// consume the page budget. Every variant's parameters still become
@@ -152,7 +157,7 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 				}
 				variants[pk]++
 			}
-			queue = append(queue, item{u: u, depth: depth + 1, seeded: seeded})
+			queue = append(queue, item{u: u, depth: depth + 1, seeded: seeded, dropOnError: l.Scripted})
 		}
 	}
 
@@ -182,6 +187,7 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 	// (BookStack's exports), are put off, not waited on: the crawl goes on,
 	// and they come back as their routes answer again.
 	var deferred []item
+	fetched := map[string]int{}
 	var deferUntil time.Time
 	for (len(queue) > 0 || len(deferred) > 0) && len(pages) < maxPages {
 		deferred, queue = requeueReady(env, deferred, queue)
@@ -205,7 +211,12 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 			continue
 		}
 		// Fetch the next batch concurrently, then process it in queue order.
-		n := min(len(queue), maxPages-len(pages))
+		// Pages not seen yet come before more of the same page, should the
+		// limit be reached.
+		if len(pages)+len(queue) > maxPages {
+			newFirst(queue, fetched)
+		}
+		n := min(len(queue), maxPages-len(pages), crawlBatch)
 		batch := queue[:n]
 		queue = queue[n:]
 		results, throttled := fetchAll(ctx, env, batch)
@@ -213,6 +224,7 @@ func (c Crawl) Run(ctx context.Context, env *engine.Env) error {
 			return err
 		}
 		for i, it := range batch {
+			fetched[pageShape(it.u)]++
 			ex := results[i]
 			if throttled[i] && it.tries < maxCrawlTries {
 				it.tries++
@@ -273,6 +285,26 @@ const (
 	// maxCrawlTries is how many times a page is put off.
 	maxCrawlTries = 3
 )
+
+// newFirst sorts the queue by how many URLs of each one's page, by its path,
+// were fetched or come before it, keeping the crawl's order otherwise.
+// Dolibarr's lists link to themselves sorted, filtered, and for print, and
+// used up the limit before pages the menu lists were reached.
+func newFirst(queue []item, fetched map[string]int) {
+	before := maps.Clone(fetched)
+	for i := range queue {
+		k := pageShape(queue[i].u)
+		queue[i].rank = before[k]
+		before[k]++
+	}
+	slices.SortStableFunc(queue, func(a, b item) int { return a.rank - b.rank })
+}
+
+var numbers = regexp.MustCompile(`\d+`)
+
+// pageShape is the URL's path with its numbers masked: /user/12 and /user/15
+// are one page of an application.
+func pageShape(u *url.URL) string { return numbers.ReplaceAllString(u.Path, "0") }
 
 // requeueReady moves the pages put off whose routes answer again to the
 // queue.
@@ -409,6 +441,8 @@ type item struct {
 	seeded bool
 	// dropOnError: a robots.txt or wordlist seed, not kept if it errors.
 	dropOnError bool
+	// rank is newFirst's.
+	rank int
 	// tries counts the times it was put off, its route refusing.
 	tries int
 }

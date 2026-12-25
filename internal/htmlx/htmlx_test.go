@@ -2,6 +2,7 @@ package htmlx_test
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -170,5 +171,27 @@ func TestHandlerLinks(t *testing.T) {
 		"http://x.test/vulnerabilities/sqli_blind/ | here to change your ID", "http://x.test/help?topic=ids | Help"}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("links:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+}
+
+// TestScriptPages: the pages a script's data lists are links (OpenEMR's
+// menu); the addresses it sends requests to, and other strings, aren't.
+func TestScriptPages(t *testing.T) {
+	base, _ := url.Parse("https://example.com/main/tabs/main.php")
+	links, _ := htmlx.ParseLinks(base, []byte(`<html><script>
+var menu = [{"label":"Reports","url":"\/reports\/list.php?type=1","children":[]},{"label":"A new one","href":"/patients/new"},{"url":"new"}];
+function openView() { dlgopen('../finder/select.php?from=' + id, '_blank'); }
+$.post("save.php", data); $.ajax({ url: "ajax.php", type: "POST" }); xhr.open('POST', 'send.php'); form.action = "store.php";
+var t = "text/x.php y", mime = "application/json", v = "1.2.php.x", re = "^a|b.php";
+</script><script src="/app.js"></script></html>`))
+	var got []string
+	for _, l := range links {
+		if l.Scripted {
+			got = append(got, l.URL.RequestURI())
+		}
+	}
+	want := []string{"/reports/list.php?type=1", "/patients/new", "/main/finder/select.php?from="}
+	if !slices.Equal(got, want) {
+		t.Errorf("pages %q, want %q", got, want)
 	}
 }

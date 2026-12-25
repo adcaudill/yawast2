@@ -75,6 +75,8 @@ type Link struct {
 	// Anchor says the URL is a link to follow (a, area), not a resource the
 	// page loads (script, img, link, iframe).
 	Anchor bool
+	// Scripted: only a string in the page's script names it.
+	Scripted bool
 }
 
 // Parse returns the absolute links and forms found in body. Only http(s)
@@ -124,6 +126,14 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 		links[i].Confirms = links[i].Confirms || confirms
 	}
 
+	addScripted := func(ref string) {
+		if n := len(links); n < maxLinks {
+			if addLink(ref, "", false, false); len(links) > n {
+				links[n].Scripted = true
+			}
+		}
+	}
+
 	// <label for=id> texts, for the fields they name.
 	labelFor := map[string]string{}
 	var labels func(n *html.Node)
@@ -159,6 +169,10 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 					for _, ref := range handlerPages(m[1]) {
 						addLink(ref, "", false, true)
 					}
+				}
+				// The pages a script lists, such as a menu it draws.
+				for _, ref := range scriptPages(rawText(n)) {
+					addScripted(ref)
 				}
 			}
 			switch n.Data {
@@ -428,6 +442,47 @@ var handlerPage = regexp.MustCompile(`['"]((?:/[\w.~%/-]*|[\w.~%-]+(?:/[\w.~%-]+
 // scriptRedirect is a script's assignment to location, or its replace or
 // assign, given a quoted string and nothing more.
 var scriptRedirect = regexp.MustCompile(`\blocation(?:(?:\.href)?\s*=|\.(?:replace|assign)\()\s*("[^"\n]*"|'[^'\n]*')\s*(?:[;)}\n]|$)`)
+
+// maxLinks is the most links a page has before the pages its scripts list
+// are left out.
+const maxLinks = 2000
+
+var (
+	// scriptPage is a string in a script that names a server's page, by its
+	// extension, or by the key of a JSON object that holds it: a menu the
+	// script draws (OpenEMR's: {"label":"Reports","url":"\/interface\/x.php"}).
+	scriptPage = regexp.MustCompile(`"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'`)
+	pageName   = regexp.MustCompile(`^(?:\.{0,2}/)?(?:[\w.~-]+/)*[\w-]+\.(?:php\d?|phtml|aspx?|jspx?|do|action|cfm|cgi|pl)(?:\?.*)?$`)
+	linkKey    = regexp.MustCompile(`(?i)"(?:url|href|link)"\s*:\s*$`)
+	// sentBy is what comes before the address of a request the script
+	// sends, which isn't a page to open: $.post("save.php"), url: "x.php".
+	sentBy = regexp.MustCompile(`(?i)(?:\bpost|\bajax|\bfetch|\bbeacon|\bload|\bgetjson|\bget)\(\s*$|\burl\s*[:=]\s*$|\.open\([^)]*,\s*$|\baction\s*=\s*$`)
+)
+
+// scriptPages returns the pages a script's strings name.
+func scriptPages(script string) []string {
+	var out []string
+	for _, m := range scriptPage.FindAllStringSubmatchIndex(script, 5000) {
+		i := 2
+		if m[i] < 0 {
+			i = 4
+		}
+		ref := strings.ReplaceAll(script[m[i]:m[i+1]], `\/`, "/")
+		if ref == "" || len(ref) > 300 || strings.ContainsAny(ref, " \t<>{}$\\*|^") {
+			continue
+		}
+		// Built from more ("/item.php" + id), or compared with.
+		before, after := script[max(0, m[0]-60):m[0]], strings.TrimLeft(script[m[1]:min(len(script), m[1]+10)], " ")
+		if strings.HasPrefix(after, "+") && !strings.Contains(ref, "?") || strings.HasSuffix(strings.TrimRight(before, " "), "==") ||
+			strings.HasSuffix(strings.TrimRight(before, " "), "!=") {
+			continue
+		}
+		if linkKey.MatchString(before) && strings.HasPrefix(ref, "/") || pageName.MatchString(ref) && !sentBy.MatchString(before) {
+			out = append(out, ref)
+		}
+	}
+	return out
+}
 
 // handlerPages returns the pages an event handler's script names.
 func handlerPages(script string) []string {
