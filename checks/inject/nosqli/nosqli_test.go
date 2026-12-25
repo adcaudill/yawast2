@@ -79,6 +79,9 @@ func TestNoSQLInjection(t *testing.T) {
 	for _, f := range rep.Findings {
 		u, _ := url.Parse(f.Location.URL)
 		got[u.Path+" "+f.Location.Parameter] = f.Evidence.Data["technique"]
+		if f.Evidence.Data["technique"] == "operator" && len(f.Evidence.Diff) == 0 {
+			t.Error("the operator finding doesn't record what changed")
+		}
 	}
 	want := map[string]string{
 		"/nosql/catalog category": "operator error",

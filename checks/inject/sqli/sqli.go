@@ -655,7 +655,6 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 		var last *httpx.Exchange
 		var lastPayload string
 		fill := func(secs int) string { return strings.ReplaceAll(tt.tmpl, "{d}", strconv.Itoa(secs)) }
-		delay := t.env.Settings.TimeDelay
 		if tt.count > 0 {
 			// Calibrate: how many iterations make a second on this server.
 			// A template that doesn't slow the response is dropped after
@@ -671,9 +670,6 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 				}
 				return tt.counted(int(perSec * float64(secs) * 1.3))
 			}
-			// One second: a counted delay is CPU time on the database, and
-			// Oracle's grows faster than the count.
-			delay = time.Second
 		}
 		send := func(ctx context.Context, secs int) (time.Duration, error) {
 			p := fill(secs)
@@ -686,7 +682,14 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 			}
 			return ex.Duration, nil // excludes rate-limiter waits
 		}
-		res, ok, err := inject.ConfirmDelay(ctx, delay, send)
+		var res *inject.DelayResult
+		var ok bool
+		var err error
+		if tt.count > 0 {
+			res, ok, err = inject.ConfirmWork(ctx, send)
+		} else {
+			res, ok, err = inject.ConfirmDelay(ctx, t.env.Settings.TimeDelay, send)
+		}
 		if err != nil || !ok {
 			continue
 		}

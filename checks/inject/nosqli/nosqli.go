@@ -257,6 +257,7 @@ func (t *tester) operatorBoolean(ctx context.Context) *finding.Finding {
 	}
 	f := t.finding("operator", t.p.Name+"[$ne]="+rounds[0].vals[0], finding.ConfidenceFirm, rounds[0].ne, data)
 	f.Evidence.Label = "$ne"
+	f.Evidence.Diff = inject.DiffLines(rounds[0].control, rounds[0].ne, strip...)
 	f.Evidence.Related = []finding.Exchange{rounds[0].eq.Exchange("$eq"), rounds[0].control.Exchange("The random value itself")}
 	return f
 }
@@ -330,7 +331,7 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 		}
 		ok := true
 		var payloads []string
-		var falseEx *httpx.Exchange
+		var trueEx, falseEx *httpx.Exchange
 		var falses []*httpx.Exchange
 		// Three rounds; four when the false condition is a server error, which
 		// a server's own trouble also answers (see sqli's errorsHold).
@@ -362,15 +363,17 @@ func (t *tester) jsBoolean(ctx context.Context, base *httpx.Exchange) *finding.F
 				ok = false
 				break
 			}
-			payloads, falseEx = append(payloads, tp, fp), fe
+			payloads, trueEx, falseEx = append(payloads, tp, fp), te, fe
 			falses = append(falses, fe)
 		}
 		// The false conditions agree: the difference is the condition.
 		if !ok || !cmp.Same(falses[0], falses[1], payloads...) {
 			continue
 		}
-		return t.finding("javascript condition", payloads[0]+"  /  "+payloads[1], finding.ConfidenceFirm, falseEx,
+		f := t.finding("javascript condition", payloads[0]+"  /  "+payloads[1], finding.ConfidenceFirm, falseEx,
 			map[string]string{"dbms": "MongoDB ($where)", "true_payload": payloads[0], "false_payload": payloads[1]})
+		f.Evidence.Diff = inject.DiffLines(trueEx, falseEx, payloads...)
+		return f
 	}
 	return nil
 }

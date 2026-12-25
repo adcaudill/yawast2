@@ -1,0 +1,19 @@
+# Dolibarr 7.0.5: many published flaws, found only by the generic checks.
+services:
+  db:
+    image: mariadb:10.6
+    command: [--innodb-flush-log-at-trx-commit=0, --skip-name-resolve, --sql-mode=]
+    tmpfs: [/var/lib/mysql]
+    ports: ["127.0.0.1:10961:80"]
+    environment:
+      MARIADB_ROOT_PASSWORD: lab
+      MARIADB_DATABASE: dolibarr
+      MARIADB_USER: doli
+      MARIADB_PASSWORD: lab
+  app:
+    build: .
+    depends_on: [db]
+    environment:
+      DOLI_DB_HOST: 127.0.0.1
+    # Not by name: each connection waited five seconds for an address lookup.
+    network_mode: "service:db"

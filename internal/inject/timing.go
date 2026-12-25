@@ -2,6 +2,7 @@ package inject
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 )
@@ -122,4 +123,64 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 		return nil, false, nil
 	}
 	return res, true, nil
+}
+
+// ConfirmWork is ConfirmDelay for payloads that keep the server busy rather
+// than sleep (a query that counts, where the database has no sleep function).
+// How long they take isn't what was asked for: it depends on the server's load
+// and, on Oracle, grows faster than the count. So the timings are compared
+// with one another, not with a number of seconds: over two rounds of the
+// work, a control, twice the work, and a control, every control must be
+// quick and steady, each answer to the work slower than every control by most
+// of a second, and each to twice the work slower than every one to the work.
+// An endpoint slow at random would have to fall into that order eight times.
+func ConfirmWork(ctx context.Context, send DelayFunc) (*DelayResult, bool, error) {
+	delayMu.Lock()
+	defer delayMu.Unlock()
+	res := &DelayResult{Seconds: 1, Multiple: 1}
+	var controls, single, double []time.Duration
+	measure := func(s int) (time.Duration, error) {
+		t, err := send(ctx, s)
+		res.Observed = append(res.Observed, t)
+		return t, err
+	}
+	for _, s := range []int{1, 0, 2, 0, 1, 0, 2, 0} {
+		t, err := measure(s)
+		if err != nil {
+			return nil, false, err
+		}
+		switch s {
+		case 0:
+			controls = append(controls, t)
+		case 1:
+			single = append(single, t)
+		default:
+			double = append(double, t)
+		}
+		if !worked(controls, single, double) {
+			return nil, false, nil
+		}
+	}
+	return res, true, nil
+}
+
+const (
+	workGain   = 600 * time.Millisecond // the work's time over any control
+	workSpread = 300 * time.Millisecond // between the controls
+)
+
+// worked reports whether the timings so far are ordered as ConfirmWork asks.
+func worked(controls, single, double []time.Duration) bool {
+	if slices.Min(single) < workGain {
+		return false
+	}
+	if len(controls) == 0 {
+		return true
+	}
+	slowest := slices.Max(controls)
+	if slowest-slices.Min(controls) > workSpread || slices.Min(single)-slowest < workGain {
+		return false
+	}
+	// Twice the work: half as much again over the control, at least.
+	return len(double) == 0 || 2*(slices.Min(double)-slowest) >= 3*(slices.Max(single)-slowest)
 }
