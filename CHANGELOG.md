@@ -49,6 +49,10 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 * A request that breaks the scan's own session no longer spoils what follows. Some applications keep a parameter's value in the session, and a payload there made every later page an error (OpenEMR's `site`), or ended the session time after time. yawast now notices, signs in again, finds the parameter, and tests its other values signed out. The report names it.
 * A page that takes very long to answer, time after time, is given up on, and the report says so. One such page could hold up the rest of a scan.
 * SQL injection is also looked for from a parameter's other values that the site links to, where the one tested leads to a page without the query (Dolibarr's CVE-2024-5315).
+* Form tests are sent with the address of the page the form is on (`Referer` and `Origin`), as a browser sends them. Some applications refuse a form without them, a few with a page that looks like success (Dolibarr), and then no injection check reached the form's fields.
+* Forms sent by a link rather than a button are pressed too (`discovery.scripted-forms`), and the hidden fields that a form's script sets are sent as it sets them (OpenEMR's reports, which do nothing without one).
+* A list in a form that starts on a blank entry gets its first real option whatever the blank's value (`-1` or `0`, not only an empty one), so the form is accepted. Forms that edit a record keep its choices.
+* Reflected cross-site scripting is found where a page writes the value in two similar places and encodes only the first.
 * JWT forgeries are tested on applications that sign in with a bearer token. The scan's real token was put in their place, so none was tested, and a signature check could be reported as missing.
 * Slow regular expressions (`inject.redos`) are confirmed by timing the slow and the plain input in turns, so a server busy for a while isn't reported.
 * Blind SQL injection on Oracle and SQLite, which have no sleep, is confirmed by whether heavy queries take longer than light ones over two rounds, not by exact seconds.
