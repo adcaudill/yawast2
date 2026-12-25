@@ -271,8 +271,6 @@ func TestNoisyServer(t *testing.T) {
 	}
 }
 
-// spaceRun is the length of the run of spaces after the first character of
-// v (the list header probe's "x", spaces, "x,").
 // TestConfirmTakesTurns: response times that rose by chance on a busy server
 // (those of a Mealie scan) aren't confirmed: the input isn't slow each time.
 func TestConfirmTakesTurns(t *testing.T) {
@@ -310,6 +308,8 @@ func TestConfirmTakesTurns(t *testing.T) {
 	}
 }
 
+// spaceRun is the length of the run of spaces after the first character of
+// v (the list header probe's "x", spaces, "x,").
 func spaceRun(v string) int {
 	return len(v) - len(strings.TrimLeft(strings.TrimPrefix(v, "x"), " ")) - 1
 }

@@ -415,29 +415,29 @@ func confirm(ctx context.Context, send sender, r []sample, b baseline, ex *httpx
 		top = r[len(r)-2]
 	}
 	slower := top.d - b.base
-	var controls []sample
-	var again sample
-	for i := range confirmRounds {
+	var controls, inputs []sample
+	for range confirmRounds {
 		c, _, err := timed(ctx, send, top.n, true)
 		if err != nil {
 			return nil, err
 		}
 		controls = append(controls, c)
 		s, aex, err := timed(ctx, send, top.n, false)
-		if err != nil || s.d-b.base < slower/2 {
+		if err != nil || s.d-b.base < max(b.floor, slower/4) {
 			return nil, err
 		}
-		if i == 0 || s.d < again.d {
-			again = s
-		}
+		inputs = append(inputs, s)
 		if aex != nil {
 			ex = aex
 		}
 	}
 	// One stall is let pass.
-	slices.SortFunc(controls, func(a, b sample) int { return int(a.d - b.d) })
-	c := controls[len(controls)/2]
-	if c.timeout || c.d-b.base >= max(minFloor, slower/4) || ex == nil {
+	median := func(ss []sample) sample {
+		slices.SortFunc(ss, func(a, b sample) int { return int(a.d - b.d) })
+		return ss[len(ss)/2]
+	}
+	c, again := median(controls), median(inputs)
+	if c.timeout || again.d-b.base < slower/2 || c.d-b.base >= max(minFloor, slower/4) || ex == nil {
 		return nil, nil
 	}
 	return &result{samples: r, control: c, repeat: again, ex: ex, base: b.base, growth: growth, perStep: g}, nil
