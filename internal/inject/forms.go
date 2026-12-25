@@ -257,7 +257,7 @@ var lastDigits = regexp.MustCompile(`\d+$`)
 
 // uniqueField names a field whose value no other record may have: a new
 // user's login, a product's reference.
-var uniqueField = regexp.MustCompile(`(?i)^(?:login|user_?name|ref|reference|code|slug|sku|e?mail|api_?key)$|\[(?:login|user_?name|ref|reference|code|slug|sku|e?mail|api_?key)\]$`)
+var uniqueField = regexp.MustCompile(`(?i)(?:^|\[)(?:ref|reference|code|slug|sku)\]?$|(?:^|[\[_.-])(?:login|user_?name|e?mail|api_?key)\]?$`)
 
 // anotherCode is a code like v, with other digits at its end (an address's
 // name's).

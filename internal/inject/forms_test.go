@@ -250,3 +250,12 @@ func TestCancelButton(t *testing.T) {
 		}
 	}
 }
+
+func TestUniqueFieldNames(t *testing.T) {
+	for name, want := range map[string]bool{"login": true, "member_login": true, "user[email]": true, "username": true, "ref": true, "product[sku]": true,
+		"api_key": true, "zip_code": false, "country_code": false, "barcode": false, "last_login_date": false, "note": false} {
+		if uniqueField.MatchString(name) != want {
+			t.Errorf("%s: not %v", name, want)
+		}
+	}
+}
