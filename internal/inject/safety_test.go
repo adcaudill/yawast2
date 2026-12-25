@@ -582,3 +582,36 @@ func TestStateFieldsHeldAlone(t *testing.T) {
 		t.Error("an API's visibility, not a page's form")
 	}
 }
+
+// TestAddsAdminContent: an admin area's forms that add content are tested;
+// those that set the site up, edit, or aren't plain, aren't.
+func TestAddsAdminContent(t *testing.T) {
+	for p, want := range map[string]bool{
+		// Kimai, Django, Drupal.
+		"/en/admin/customer/create": true, "/en/admin/customer/1/comment_add": true, "/en/admin/tags/create": true,
+		"/en/admin/project/create": true, "/admin/blog/post/add/": true, "/admin/structure/taxonomy/manage/tags/add": true, "/admin/posts/new": true,
+		"/en/admin/teams/create": false, "/en/admin/user/create": false, "/en/admin/permissions/roles/create": false,
+		"/en/admin/customer/1/edit": false, "/en/admin/customer/1/permissions": false, "/en/admin/customer/1/rate": false,
+		"/admin/auth/user/add/": false, "/admin/auth/group/add/": false, "/admin/sites/site/add/": false,
+		"/admin/structure/comment/types/add": false, "/admin/structure/views/add": false, "/admin/structure/block/add/page_title_block/bartik": false,
+		"/admin/structure/contact/add": false, "/admin/structure/display-modes/view/add/comment": false, "/admin/config/content/formats/add": false,
+		"/admin/structure/comment/manage/comment/fields/add-field": false, "/admin/posts": false, "/admin/posts/5/delete": false,
+		"/admin/default-hooks/gitea/new": false, "/admin/page-templates/new": false, "/admin/posts/import": false, "/admin/add": false,
+	} {
+		f := htmlx.Form{Method: "POST", Action: mustParse(t, "http://x.test"+p), Fields: []htmlx.Field{{Name: "title", Type: "text"}, {Name: "op", Type: "submit", Value: "Save"}}}
+		if got := AddsAdminContent(p); got != want {
+			t.Errorf("%s: adds content %v", p, got)
+		}
+		if held := FormHazard(f).Found(); held == want {
+			t.Errorf("%s: held %v (%s)", p, held, FormHazard(f))
+		}
+	}
+	// An API's, whose request isn't a form the page showed.
+	if !HazardOf("POST", mustParse(t, "http://x.test/api/admin/posts/create"), Signals{Names: []string{"title"}}).Found() {
+		t.Error("an admin API")
+	}
+	f := htmlx.Form{Method: "POST", Action: mustParse(t, "http://x.test/admin/posts/new"), Fields: []htmlx.Field{{Name: "title", Type: "text"}, {Name: "op", Type: "hidden", Value: "delete"}}}
+	if !FormHazard(f).Found() {
+		t.Error("a content path whose form deletes")
+	}
+}

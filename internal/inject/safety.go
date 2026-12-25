@@ -371,6 +371,63 @@ func resourceSettings(p string) string {
 	return ""
 }
 
+// contentWords name, in an admin area's path, what holds a site's content:
+// a new one adds a record, and changes nothing about how the site works.
+var contentWords = wordSet(`activity activities announcement announcements article articles book books category categories
+	comment comments customer customers entry entries event events faq faqs issue issues news note notes page pages post posts
+	product products project projects question questions review reviews story stories tag tags task tasks term terms ticket tickets
+	taxonomy topic topics`)
+
+// setupWords name, in an admin area's path, what sets a site up: with one,
+// a form isn't content's, whatever else its path names (Drupal's
+// /admin/structure/comment/types/add, /admin/structure/views/add).
+var setupWords = wordSet(`access account accounts api app apps appearance auth authentication backup backups block blocks code command
+	commands config configuration cron customize database display domain domains email emails extension extensions feature features
+	field fields file files filter filters form forms format formats group groups hook hooks import integration integrations job jobs
+	key keys language languages layout layouts locale log logs mail media menu menus mode modes module modules option options
+	payment payments permission permissions plugin plugins policy policies preference preferences query redirect redirects report
+	reports role roles rule rules schedule schedules script scripts secret secrets security server service services setting settings
+	sql staff system team teams template templates theme themes token tokens type types upload uploads user users view views
+	webhook webhooks widget widgets workflow workflows`)
+
+func wordSet(s string) map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(s) {
+		m[w] = true
+	}
+	return m
+}
+
+// addWords begin or end the last segment of a path whose form adds
+// something (create, add, comment_add).
+var addWords = map[string]bool{"add": true, "new": true, "create": true}
+
+// AddsAdminContent reports whether a path in an admin area is that of a
+// form that adds content (Kimai's /admin/customer/create and
+// /admin/customer/1/comment_add, Django's /admin/blog/post/add/): its last
+// segment says it adds, it names a kind of content, and it names nothing
+// that sets the site up. Anything less plain isn't taken for content.
+func AddsAdminContent(p string) bool {
+	segs := strings.FieldsFunc(p, func(r rune) bool { return r == '/' })
+	if len(segs) < 2 {
+		return false
+	}
+	last := words(segs[len(segs)-1])
+	if len(last) == 0 || len(last) > 2 || (!addWords[last[0]] && !addWords[last[len(last)-1]]) {
+		return false
+	}
+	content := false
+	for _, seg := range segs {
+		for _, w := range words(seg) {
+			if setupWords[w] {
+				return false
+			}
+			content = content || contentWords[w]
+		}
+	}
+	return content
+}
+
 // synonyms normalizes words before matching.
 var synonyms = map[string]string{"pwd": "password", "passwd": "password", "pw": "password", "pass": "password"}
 
@@ -664,7 +721,8 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 	sort.Strings(keys)
 	for _, k := range keys {
 		if isActionParam(k) {
-			if what, w := match(words(s.Values[k]), forActionValue(lookup), true); what != "" {
+			if what, w := match(words(s.Values[k]), forActionValue(lookup), true); what != "" &&
+				(w != "save" || !s.PageForm || u == nil || !AddsAdminContent(u.Path)) { // Drupal's op=Save
 				return hazard(what, w)
 			}
 		}
@@ -714,8 +772,9 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		}
 		// An admin API (Mealie's POST /api/admin/groups): the admin area,
 		// whatever the pages showed of it (see facts.AdminArea).
+		// But for its forms that add content.
 		for _, seg := range strings.Split(strings.ToLower(u.Path), "/") {
-			if seg == "admin" || seg == "administration" {
+			if (seg == "admin" || seg == "administration") && (!s.PageForm || !AddsAdminContent(u.Path)) {
 				return hazard(whatAdmin, "the admin area ("+u.Path+")")
 			}
 		}

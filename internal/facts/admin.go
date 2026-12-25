@@ -19,7 +19,8 @@ import (
 // how the site works for everyone: a scan of Redmine as its administrator
 // saved its settings and added a hundred trackers, statuses, and groups. A
 // request other than GET to it is held (see InAdminArea), unless
-// --destructive; its pages are still crawled and tested.
+// --destructive; its pages are still crawled and tested. So are its forms
+// that add content (inject.AddsAdminContent).
 //
 // It is found from the collected pages: the hub (a page linked as
 // "Administration", "Admin", "Site administration", or whose path ends in
@@ -188,6 +189,9 @@ func InAdminArea(env *engine.Env, method string, u *url.URL) (string, bool) {
 	}
 	a := AdminArea(env)
 	if a == nil {
+		return "", false
+	}
+	if inject.AddsAdminContent(u.Path) {
 		return "", false
 	}
 	p := strings.TrimSuffix(u.Path, "/")
