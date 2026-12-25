@@ -59,7 +59,7 @@ What the lab found and fixed (see the changelog):
 
 A scan leaves the seeded records in place, their names with a marker
 (`Lab Bookyw0zqb37`) from the edit forms tested, and adds books, chapters,
-and shelves (within the creation budget).
+and shelves: about 5,500 of them, with no `--max-records`.
 
 Found in BookStack 24.12.1: an open redirect in the preferences actions
 (`_return=http://127.0.0.1:9006@evil.example/` passes a check of the

@@ -1,6 +1,7 @@
 {
   "app": [
     "/api/notes text -> /notes (html; seen by anyone)",
+    "/articles/new body -> /articles/<n> (html; seen by anyone)",
     "/comments comment -> /comments (attribute; seen by anyone)",
     "/feedback text -> /feedback (html; seen by anyone)",
     "/guestbook message -> /guestbook (html; seen by anyone)",

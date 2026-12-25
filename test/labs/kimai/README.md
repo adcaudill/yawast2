@@ -75,7 +75,7 @@ nothing (the invoices, users, and teams as set up).
   matched, so it never changed).
 - **Hundreds of tags.** Each new value in the timesheet form's `tags[]`
   made a tag, though the timesheet was refused: 350. A term field's new
-  values count toward the creation budget now (25 a field).
+  values count toward `--max-records` now.
 - **CSRF findings that weren't.** The real token's submission failed too (a
   date it couldn't read), and Symfony checks the token with the fields:
   answered the same with any token. A form its own token can't submit isn't

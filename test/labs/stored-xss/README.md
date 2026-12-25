@@ -24,6 +24,8 @@ The application's pages:
 | `/links` | a `type=url` field, as a link | found (`javascript:`) |
 | `/api/notes` (OpenAPI at `/openapi.json`) | on `/notes`, as posted | found |
 | `/suggestions` | never: held for moderation | clean |
+| `/articles/new` | on a page of its own, `/articles/<n>`, as sent; every test makes a record | found |
+| `/memos/new` | on a page of its own, encoded | clean |
 | `/safe-guestbook` | encoded | clean |
 
 The help desk's, sent by `customer`; `agent` signs in as the second account:
@@ -52,7 +54,7 @@ the password on two pages).
 
 ## What it showed
 
-Every expected finding, and nothing else (expected.json): all six of the
+Every expected finding, and nothing else (expected.json): all seven of the
 application's, WackoPicko's two, DVWA's at each level (low: both fields;
 medium and high: the name only, as its source says), Gogs's
 CVE-2022-31038 (seen by anyone), and MantisBT's CVE-2018-14504.

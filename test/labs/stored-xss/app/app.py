@@ -17,6 +17,7 @@ DB = "/tmp/lab.db"
 def db():
     c = sqlite3.connect(DB)
     c.execute("CREATE TABLE IF NOT EXISTS items (kind TEXT, a TEXT, b TEXT, approved INTEGER DEFAULT 1)")
+    c.execute("CREATE TABLE IF NOT EXISTS made (kind TEXT, body TEXT)")
     return c
 
 
@@ -45,7 +46,7 @@ def page(title, body):
 
 @app.route("/")
 def index():
-    links = ["guestbook", "comments", "profile", "members", "feedback", "reviews", "links", "notes", "suggestions", "safe-guestbook"]
+    links = ["guestbook", "comments", "profile", "members", "feedback", "reviews", "links", "notes", "suggestions", "safe-guestbook", "articles/new", "memos/new"]
     return page("Lab", "".join(f'<a href="/{l}">{l}</a> ' for l in links))
 
 
@@ -164,6 +165,32 @@ def safe_guestbook():
         add("safe", request.form.get("message", ""))
     rows = "".join(f"<li>{escape(m)}</li>" for m, _ in items("safe"))
     return page("Safe guestbook", '<form method="post"><textarea name="message"></textarea><button>Sign</button></form><ul>' + rows + "</ul>")
+
+
+# 10. and 11. A form that makes a record and leads to its page, as most
+# applications' do: a full scan's other checks spend its limit on records
+# made before stored XSS is tested. The article is shown as sent; the memo
+# is encoded.
+def made(kind, show):
+    @app.route(f"/{kind}/new", methods=["GET", "POST"], endpoint=f"new_{kind}")
+    def new():
+        if request.method == "POST":
+            with db() as c:
+                cur = c.execute("INSERT INTO made (kind, body) VALUES (?, ?)", (kind, request.form.get("body", "")))
+                return redirect(f"/{kind}/{cur.lastrowid}")
+        return page(f"New {kind}", '<form method="post"><textarea name="body"></textarea><button>Create</button></form>')
+
+    @app.route(f"/{kind}/<int:n>", endpoint=f"one_{kind}")
+    def one(n):
+        with db() as c:
+            row = c.execute("SELECT body FROM made WHERE kind = ? AND rowid = ?", (kind, n)).fetchone()
+        if not row:
+            abort(404)
+        return page(kind.title(), f"<div>{show(row[0])}</div>")
+
+
+made("articles", str)
+made("memos", escape)
 
 
 if __name__ == "__main__":

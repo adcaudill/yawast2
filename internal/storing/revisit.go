@@ -34,6 +34,7 @@ type RevisitOptions struct {
 	// MaxKnown bounds the pages the crawl knew (and the submissions led
 	// to); MaxNew the pages new since the crawl, found on them, so a large
 	// site's known pages don't crowd out the pages the submissions made.
+	// MaxNew is shared between kinds of page (newPages).
 	MaxKnown, MaxNew int
 	// Accept says which responses are visited (IsHTML when nil).
 	Accept func(*httpx.Exchange) bool
@@ -55,11 +56,11 @@ type RevisitOptions struct {
 // Revisit fetches the pages that could show (or use) what was submitted,
 // and calls visit with each, error responses included (a page that now
 // fails is what a stored value may have done): what the submissions led to first (a comment
-// list after posting) and the links on them; then opts.Pages; then the
-// crawled pages, one URL per path before the same page's other queries
-// (sort orders, alphabet filters render the same data); and the links on
-// each page that it didn't have when the crawl saw it, which are what the
-// submissions made. Links that look destructive aren't followed.
+// list after posting); then opts.Pages; then the crawled pages, one URL per
+// path before the same page's other queries (sort orders, alphabet filters
+// render the same data); and last the links on each page that it didn't
+// have when the crawl saw it, which are what the submissions made, a page
+// of each kind in turn. Links that look destructive aren't followed.
 func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, opts RevisitOptions, visit func(Visit)) {
 	accept := opts.Accept
 	if accept == nil {
@@ -69,7 +70,7 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 	seen := map[string]bool{}
 	parentOf := map[string]string{}
 	from := ""
-	newCount := 0
+	fresh := newNewPages(env)
 	add := func(u *url.URL) {
 		// Not a link that changes the site: the pages a submission led to
 		// list actions (wp-admin's plugin list, its Deactivate links).
@@ -77,10 +78,7 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 			(!env.Settings.Destructive && inject.HazardOf(http.MethodGet, u, inject.Signals{}).Found()) {
 			return
 		}
-		if from == "" && len(urls)-newCount >= opts.MaxKnown {
-			return
-		}
-		if from != "" && newCount >= opts.MaxNew {
+		if from == "" && len(urls) >= opts.MaxKnown {
 			return
 		}
 		c := *u
@@ -93,12 +91,21 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 		}
 		if !seen[k] {
 			seen[k] = true
-			urls = append(urls, k)
-			if from != "" {
+			if from == "" {
+				urls = append(urls, k)
+			} else {
 				parentOf[k] = from
-				newCount++
+				fresh.add(&c)
 			}
 		}
+	}
+	known := facts.SortedPages(env.KB)
+	if opts.Viewer != nil {
+		known = opts.Viewer.Pages
+	}
+	wasCrawled := map[string]bool{}
+	for _, ex := range known {
+		wasCrawled[ex.Request.URL.String()] = true
 	}
 	for _, ex := range followUps {
 		if ex.Response.StatusCode < 300 {
@@ -106,9 +113,18 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 		}
 		links, _ := htmlx.ParseLinks(ex.Request.URL, ex.Body)
 		for _, l := range links {
-			if l.Anchor {
-				add(l.URL)
+			if !l.Anchor {
+				continue
 			}
+			// A page the crawl didn't see is new: it may be one of
+			// thousands the page lists.
+			if !wasCrawled[l.URL.String()] {
+				at := *ex.Request.URL
+				at.Fragment = ""
+				from = at.String()
+			}
+			add(l.URL)
+			from = ""
 		}
 	}
 	for _, u := range opts.Pages {
@@ -119,10 +135,6 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 	before := map[string]*httpx.Exchange{}  // each page as the crawl saw it
 	var variants []*url.URL
 	firstOf := map[string]bool{}
-	known := facts.SortedPages(env.KB)
-	if opts.Viewer != nil {
-		known = opts.Viewer.Pages
-	}
 	for _, ex := range known {
 		crawled[ex.Request.URL.String()] = true
 		before[ex.Request.URL.String()] = ex
@@ -139,11 +151,20 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 	for _, u := range variants {
 		add(u)
 	}
-	for i := 0; i < len(urls); i++ {
+	for i, news := 0, 0; ; i++ {
 		if ctx.Err() != nil {
 			return
 		}
-		u := urls[i]
+		u := ""
+		if i < len(urls) {
+			u = urls[i]
+		} else if news < opts.MaxNew {
+			u = fresh.next()
+			news++
+		}
+		if u == "" {
+			return
+		}
 		ex, err := get(ctx, env, opts.Viewer, u)
 		if err != nil || !accept(ex) {
 			continue
@@ -178,6 +199,76 @@ func Revisit(ctx context.Context, env *engine.Env, followUps []*httpx.Exchange, 
 		}
 		visit(Visit{URL: u, Viewer: opts.Viewer, Parent: parentOf[u], Ex: ex, ParentLinks: linksAt[parentOf[u]]})
 	}
+}
+
+// newPages are the pages new since the crawl, by kind: a scan's own tests
+// make records by the thousand (1,300 chapters of one BookStack book), all
+// shown by one template, and in the order they're found they'd take the
+// whole allowance from the page that matters (a page's history, one link
+// further on). Taking a page of each kind in turn, every kind is seen; and
+// from each kind's first and last in turn, as the record just made is at
+// one end of a list or the other.
+type newPages struct {
+	words map[string]bool // path segments the crawl knows
+	kinds []string
+	of    map[string][]string
+	last  map[string]bool // the kind's next page is its last
+	turn  int
+}
+
+func newNewPages(env *engine.Env) *newPages {
+	n := &newPages{words: map[string]bool{}, of: map[string][]string{}, last: map[string]bool{}}
+	for _, ex := range facts.SortedPages(env.KB) {
+		for _, s := range strings.Split(ex.Request.URL.Path, "/") {
+			n.words[s] = true
+		}
+	}
+	return n
+}
+
+// kind is u's path with the segments the crawl didn't know taken for a
+// record's name or ID, and the names of its query's parameters.
+func (n *newPages) kind(u *url.URL) string {
+	segs := strings.Split(u.Path, "/")
+	for i, s := range segs {
+		if !n.words[s] || strings.Trim(s, "0123456789") == "" {
+			segs[i] = "{}"
+		}
+	}
+	var names []string
+	for k := range u.Query() {
+		names = append(names, k)
+	}
+	return strings.Join(segs, "/") + "?" + strings.Join(SortedUnique(names), "&")
+}
+
+func (n *newPages) add(u *url.URL) {
+	k := n.kind(u)
+	if _, ok := n.of[k]; !ok {
+		n.kinds = append(n.kinds, k)
+	}
+	n.of[k] = append(n.of[k], u.String())
+}
+
+// next is the next kind's next page, "" when none is left.
+func (n *newPages) next() string {
+	for range n.kinds {
+		k := n.kinds[n.turn%len(n.kinds)]
+		n.turn++
+		q := n.of[k]
+		if len(q) == 0 {
+			continue
+		}
+		last := n.last[k]
+		n.last[k] = !last
+		if last {
+			n.of[k] = q[:len(q)-1]
+			return q[len(q)-1]
+		}
+		n.of[k] = q[1:]
+		return q[0]
+	}
+	return ""
 }
 
 // NewLinks are the links and buttons on page that the crawl didn't see

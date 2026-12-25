@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -18,7 +19,7 @@ import (
 
 // ErrCreationBudget is returned, without sending, for a request to an
 // endpoint that has already made CreationBudget records.
-var ErrCreationBudget = errors.New("held: the endpoint has made as many records as a scan may (--destructive sends it)")
+var ErrCreationBudget = errors.New("held: the endpoint has made as many records as a scan may (--max-records)")
 
 // creations limits how many records a scan makes through one endpoint.
 // Every injection request to a form or API that creates something makes a
@@ -27,7 +28,9 @@ var ErrCreationBudget = errors.New("held: the endpoint has made as many records 
 // shopping list gets every label), a database that grew by the product,
 // and an app at full CPU. A request other than GET or HEAD whose answer is
 // 201 Created, or carries an ID the endpoint hasn't answered with before,
-// made one; once an endpoint (its method and path, with IDs in the path
+// made one. No limit is set by default (it left half the tests of
+// BookStack's forms unsent, with findings among them); with --max-records,
+// once an endpoint (its method and path, with IDs in the path
 // generalized) has made the budget's worth, its requests other than GET
 // and HEAD aren't sent. A file uploaded (multipart, answered 2xx) made one
 // too.
@@ -39,8 +42,8 @@ type creations struct {
 	seenIDs map[string]map[string]bool
 	full    map[string]bool
 	edit    map[string]bool // endpoints proven to edit one record (edits)
-	extra   map[string]int  // requests let past a spent budget (WithExtraRecords)
 	held    int
+	heldBy  map[string]map[string]int // requests held, by check and endpoint
 }
 
 // edits records that an endpoint edits a record, whose address changes with
@@ -180,21 +183,27 @@ func (b *creations) allows(req *http.Request) bool {
 		k += " (" + op + ")"
 		if b.made[k]+b.pending[k] >= b.limit {
 			b.full[k] = true
-			b.held++
+			b.hold(req, k)
 			return false
 		}
 		b.pending[k]++
 		return true
 	}
 	if b.full[k] {
-		if req.Context().Value(extraRecordsKey{}) != nil && b.extra[k] < maxExtraRecords {
-			b.extra[k]++
-			return true
-		}
-		b.held++
+		b.hold(req, k)
 		return false
 	}
 	return true
+}
+
+// hold counts a request not sent, for its check. Called with b.mu held.
+func (b *creations) hold(req *http.Request, k string) {
+	b.held++
+	check := CheckOf(req.Context())
+	if b.heldBy[check] == nil {
+		b.heldBy[check] = map[string]int{}
+	}
+	b.heldBy[check][k]++
 }
 
 type noBudgetKey struct{}
@@ -203,19 +212,6 @@ type noBudgetKey struct{}
 // themselves: they make none, and are never held for the budget.
 func WithoutCreationBudget(ctx context.Context) context.Context {
 	return context.WithValue(ctx, noBudgetKey{}, true)
-}
-
-type extraRecordsKey struct{}
-
-// maxExtraRecords is how many requests WithExtraRecords lets past an
-// endpoint's spent budget.
-const maxExtraRecords = 6
-
-// WithExtraRecords returns ctx for a check that needs only a record or two
-// of each endpoint, but runs after others that spent its budget: a few of
-// its requests are sent all the same.
-func WithExtraRecords(ctx context.Context) context.Context {
-	return context.WithValue(ctx, extraRecordsKey{}, true)
 }
 
 // record counts a response that made a record: for an operation, a call
@@ -359,6 +355,25 @@ func (c *Client) CreationBudget() (endpoints []string, held int) {
 	return endpoints, b.held
 }
 
+// HeldRecords lists, for each check, the endpoints (method and path) its
+// requests weren't sent to because the budget was spent, with how many.
+func (c *Client) HeldRecords() map[string][]string {
+	b := c.budget
+	if b == nil {
+		return nil
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	out := map[string][]string{}
+	for check, by := range b.heldBy {
+		for k, n := range by {
+			out[check] = append(out[check], fmt.Sprintf("%s (%d)", k, n))
+		}
+		sort.Strings(out[check])
+	}
+	return out
+}
+
 // termField is a field (its last name part) whose every new value makes a
 // term: a tag, a label, a category, a keyword (Kimai's timesheet form's
 // tags[] made a tag of each payload, though the timesheet was refused).
@@ -431,7 +446,7 @@ func (b *creations) allowsTerms(req *http.Request) bool {
 				continue
 			}
 			if b.made[k] >= b.limit {
-				b.held++
+				b.hold(req, k)
 				b.full[k] = true
 				return false
 			}

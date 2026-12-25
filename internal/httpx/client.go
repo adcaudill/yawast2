@@ -600,7 +600,7 @@ func New(opts Options) (*Client, error) {
 	c.tr.traceTo(opts.Trace)
 	if opts.CreationBudget > 0 {
 		c.budget = &creations{limit: opts.CreationBudget, made: map[string]int{}, pending: map[string]int{},
-			seenIDs: map[string]map[string]bool{}, full: map[string]bool{}, edit: map[string]bool{}, extra: map[string]int{}}
+			seenIDs: map[string]map[string]bool{}, full: map[string]bool{}, edit: map[string]bool{}, heldBy: map[string]map[string]int{}}
 	}
 	if opts.RequestsPerSecond > 0 {
 		burst := max(1, int(opts.RequestsPerSecond))

@@ -37,6 +37,8 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 
 **Better detection**
 
+* Forms that create records are tested in full: a scan no longer stops testing one after 25 records, which left half the tests of some applications' forms unsent. **A scan at `--level intrusive` can now leave thousands of records behind**, so scan a test copy; `--max-records` sets a limit, and the report then names the forms and checks it cut short.
+* Pages made during the scan are looked at a kind at a time when finding where stored values are shown, so thousands of new records don't hide the one page that shows a value unescaped (a page's revision history).
 * Blind cross-site scripting (`inject.xss.blind`, `--level dangerous` with `--oob`): a script stored through each input, and sent in the headers applications log, reports the page it runs on when someone opens one the scan can't see, such as a support queue or a log viewer. It asks for an image and does nothing else. Edited records are put back at the end of the scan.
 * With `--oob`, a DNS lookup that comes first (a mail gateway's) no longer hides what reaches the same host later, and an inbox on the out-of-band server reads every message sent to an address, not only the first.
 * Stored XSS is no longer missed at random where a filter takes out a script element and the markup around it: each kind of markup that runs script is tried alone before a field counts as filtered.
@@ -116,13 +118,13 @@ The generic checks now find many more real-world flaws on their own, without a p
 
 **Safer, more reliable scanning**
 
-* Write operations of MCP tools, gRPC methods, and JSON-RPC methods are limited to 25 successful calls each, as other endpoints are limited to 25 records.
+* `--max-records` also limits the successful calls of each write operation of MCP tools, gRPC methods, and JSON-RPC methods.
 * A limit on a single form (such as WordPress's comment flood limit) no longer slows the whole scan.
 * A stalled headless browser no longer hangs a scan: each command times out after 30 seconds.
 * SSRF testing stops sending cloud metadata addresses through an input once one times out, so a slow page doesn't hold up the rest of the scan.
 * `auth.password-returned` no longer reports the word "password" in prose.
 * A form that edits a record (a profile, the account's settings) is put back after each payload, and the choices in it (language, time zone) aren't injected: a payload stored there could break every page the account sees.
-* The limit of 25 records per endpoint counts creates that lead back to a list, to a page with no ID, or to a record named in the URL's fragment (Redmine's news and categories, WordPress's comments).
+* `--max-records` counts creates that lead back to a list, to a page with no ID, or to a record named in the URL's fragment (Redmine's news and categories, WordPress's comments).
 * A refusal from one endpoint (Nextcloud's app images) no longer pauses the whole scan: the site's root page is asked first, and if it answers, only that endpoint waits.
 * Forms that add keys, secrets, or CI variables under an account's or a project's settings (Gitea) are left alone unless `--destructive` is given.
 * A limit on one route (BookStack's exports, each book's own URL) pauses that route, not the scan; the crawl and the injection checks put off its URLs and come back to them when it answers again, and a scan held back by a limit says so as it runs; another path refusing a request too no longer turns that route's limit into the whole site's, which slowed the scan for minutes
@@ -170,7 +172,7 @@ and SSH scanning.
 
 **Safer scanning**
 
-* A safety filter, at every level, holds back requests that look destructive: deleting or archiving records, signing out, changing passwords, email addresses, or settings, paying, sending invitations, installing plugins, and the like. A scan also creates at most 25 records through any one endpoint.
+* A safety filter, at every level, holds back requests that look destructive: deleting or archiving records, signing out, changing passwords, email addresses, or settings, paying, sending invitations, installing plugins, and the like. `--max-records` limits how many records a scan creates through any one endpoint.
 * `--level dangerous`, above `intrusive`, for checks that confirm a flaw by triggering it. Use it only on test systems.
 * Targets that rate limit are respected: yawast waits as asked, slows down, and retries. A target that stops responding is noticed: requests stop waiting on it, and the report is marked incomplete.
 * Password guessing and user enumeration stay under common lockout limits, and redirects to other hosts are noted rather than followed.

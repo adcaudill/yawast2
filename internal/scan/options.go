@@ -145,6 +145,8 @@ var Options = []Option{
 		Usage: "write every request the scan makes, and every one it held back, to this file, a JSON object a line: time, check, the input tested, method, URL, status, duration, size, error, and why a request wasn't sent (secrets redacted)"},
 	{Name: "destructive", Kind: Bool, Default: false, Modes: webOnly, Access: Operator,
 		Usage: "also crawl and test requests that look destructive (deleting data, changing passwords, paying, sending invitations, DELETE requests); only for disposable test systems"},
+	{Name: "max-records", Kind: Int, Default: 0, Modes: webOnly,
+		Usage: "make at most about this many new records (tickets, comments, books) through each form or API endpoint, for a cleaner target (0: no limit); tests past it aren't sent, and the report lists them"},
 	{Name: "openapi", Kind: Strings, Modes: webOnly, Access: Operator,
 		Usage: "OpenAPI or Swagger documents (file paths or URLs) whose operations to test, on the target whatever servers they name"},
 	{Name: "wsdl", Kind: Strings, Modes: webOnly, Access: Operator,

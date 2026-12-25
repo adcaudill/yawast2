@@ -94,10 +94,6 @@ func (p Policy) Allows(host string) bool {
 	return false
 }
 
-// creationBudget is how many records one endpoint may make in a scan (see
-// httpx.Options.CreationBudget); --destructive lifts it.
-const creationBudget = 25
-
 // Plan is a prepared scan.
 type Plan struct {
 	Config   engine.Config
@@ -353,8 +349,8 @@ func Prepare(ctx context.Context, req Request, pol Policy) (*Plan, error) {
 	hopts.HealthURL = target.String()
 	if !v.Bool("destructive") {
 		hopts.SpareViewLimited = true
-		hopts.CreationBudget = creationBudget
 	}
+	hopts.CreationBudget = v.Int("max-records")
 	var traceFile *os.File
 	if path := v.String("trace"); path != "" {
 		f, err := os.Create(path) //nolint:gosec // the operator names the file (--trace), as -o
@@ -517,6 +513,9 @@ func settingsFrom(ctx context.Context, v Values, mode Mode, auths *auth.Config) 
 		if _, _, err := stack.ParseAssumption(a); err != nil {
 			return s, hopts, fmt.Errorf("--assume: %w", err)
 		}
+	}
+	if v.Int("max-records") < 0 {
+		return s, hopts, errors.New("--max-records must be at least 0 (no limit)")
 	}
 	if v.Int("max-pages") < 1 {
 		return s, hopts, errors.New("--max-pages must be at least 1")

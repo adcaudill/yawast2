@@ -40,8 +40,8 @@ a scan, and the lab is a test of the scan's restraint as much as anything:
   it's asked again every 30 seconds, and the report says when it stopped.
 - **Records without end.** Every injection request to a create endpoint
   made a record, and Mealie's relate to one another (each shopping list
-  gets every label), so its tables grew by the product. A scan makes at
-  most 25 records through one endpoint now, uploads included.
+  gets every label), so its tables grew by the product. `--max-records`
+  limits the records made through one endpoint, uploads included.
 - **Finding out what happened** took the server's logs: `--trace` writes
   every request (its check, the input tested, its outcome, and why one
   wasn't sent), and `--debug` logs the scan's progress every minute.

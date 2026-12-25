@@ -51,6 +51,7 @@ def scan(yawast, name, out):
         if fd["rule_id"] != "inject.xss.stored":
             continue
         shown = re.sub(r"^https?://[^/]+", "", d.get("shown_at", "")).split("?")[0]
+        shown = re.sub(r"^/articles/\d+$", "/articles/<n>", shown)  # a record of its own each time
         got.append(f'{src} {fd["location"]["parameter"]} -> {shown} ({d.get("context")}; seen by {d.get("seen_by")})')
     return sorted(got), report.get("stats", {}).get("requests")
 
