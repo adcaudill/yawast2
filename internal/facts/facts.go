@@ -396,9 +396,15 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		// The same input seen again: one with a value is kept over one
 		// without (a link's empty target= beside a product's known
 		// target=db_sql.php: the value shows what the input takes).
-		if out[i].Value == "" && p.Value != "" {
-			out[i] = p
+		old := out[i]
+		if old.Value == "" && p.Value != "" {
+			out[i], old = p, p
 		}
+		others := out[i]
+		others.Others = slices.Clone(others.Others)
+		others.AlsoSeen(p)
+		others.AlsoSeen(old)
+		out[i] = others
 	}
 	return perRoute(out)
 }

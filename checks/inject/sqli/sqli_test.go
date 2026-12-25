@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -343,5 +344,42 @@ func TestSampleBreaksStatement(t *testing.T) {
 	f := enginetest.Find(rep, "inject.sqli")
 	if len(f) != 1 || f[0].Location.Parameter != "metric" || f[0].Confidence != finding.ConfidenceCertain {
 		t.Errorf("findings: %+v", f)
+	}
+}
+
+// TestOtherValues: a page that puts the input into its query for only some
+// of the values the site links to (Dolibarr's viewstatut) is found from one
+// of those; where the values are records', no others are tried.
+func TestOtherValues(t *testing.T) {
+	for _, links := range []int{3, 30} {
+		var others atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			v := r.URL.Query().Get("status")
+			if r.URL.Path != "/orders" {
+				fmt.Fprint(w, `<html><a href="/orders?status=-3">To bill</a>`)
+				for i := range links {
+					fmt.Fprintf(w, `<a href="/orders?status=%d">%d</a>`, i, i)
+				}
+				return
+			}
+			if strings.HasPrefix(v, "-3") {
+				fmt.Fprint(w, "<html>To bill")
+				return
+			}
+			if strings.HasSuffix(v, "'") {
+				others.Add(1)
+			}
+			if strings.Count(v, "'")%2 == 1 {
+				fmt.Fprintf(w, "<html>You have an error in your SQL syntax; check the manual near '%s'", v)
+				return
+			}
+			fmt.Fprint(w, "<html>Orders")
+		}))
+		defer srv.Close()
+		rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 3}, sqli.Check{})
+		f := enginetest.Find(rep, "inject.sqli")
+		if want := links == 3; (len(f) == 1) != want || (others.Load() > 0) != want {
+			t.Errorf("%d links: %d tries, findings %+v", links, others.Load(), f)
+		}
 	}
 }

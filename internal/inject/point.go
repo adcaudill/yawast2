@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/adcaudill/yawast2/internal/fieldrule"
@@ -57,6 +58,10 @@ type Point struct {
 	Location Location
 	Name     string
 	Value    string // original/default value
+	// Others are other values the site's own links give a query parameter:
+	// a page may handle some on a branch where the parameter goes nowhere
+	// (Dolibarr's viewstatut=-3, where 0, 2, and 3 go into the SQL).
+	Others []string
 	// Body holds the original form fields for LocForm points; the targeted
 	// field is replaced and the rest are sent unchanged.
 	Body url.Values
@@ -146,6 +151,34 @@ func (p Point) Key() string {
 		indexedName.ReplaceAllString(p.Name, "[]"),
 	}, "|")
 }
+
+// maxOthers is the most other values kept of a parameter: more are records
+// (IDs), not choices the page tells apart.
+const maxOthers = 12
+
+// AlsoSeen adds the values q has for the same parameter to Others.
+func (p *Point) AlsoSeen(q Point) {
+	if p.Location != LocQuery {
+		return
+	}
+	for _, v := range append([]string{q.Value}, q.Others...) {
+		if len(p.Others) <= maxOthers && v != p.Value && choice.MatchString(v) && !slices.Contains(p.Others, v) {
+			p.Others = append(p.Others, v)
+		}
+	}
+}
+
+// Choices are the parameter's other values, at most n, or none where there
+// are so many that they name records.
+func (p Point) Choices(n int) []string {
+	if len(p.Others) > maxOthers {
+		return nil
+	}
+	return p.Others[:min(n, len(p.Others))]
+}
+
+// choice is a value that may pick what a page does: a number, or a word.
+var choice = regexp.MustCompile(`^-?\w{1,24}$`)
 
 // indexedName is an array field's index: menu-item-title[12] and
 // menu-item-title[13] (WordPress's menu editor, one per item) are one

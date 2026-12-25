@@ -169,6 +169,9 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	if f := t.errorBased(ctx, b1); f != nil {
 		return f
 	}
+	if f := t.otherValues(ctx); f != nil {
+		return f
+	}
 	if f := t.booleanBased(ctx, b1); f != nil {
 		return f
 	}
@@ -178,6 +181,35 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	// Time-based inference needs normal responses well under the delay.
 	if t.env.Allows(engine.Intrusive) && b1.Duration < t.env.Settings.TimeDelay/2 {
 		return t.timeBased(ctx, b1.Duration)
+	}
+	return nil
+}
+
+// maxOtherValues is how many of an input's other values a quote is tried
+// after.
+const maxOtherValues = 4
+
+// otherValues tries a quote after the other values the site's links give
+// the input: the page may take the one tested to a branch without the query.
+func (t *tester) otherValues(ctx context.Context) *finding.Finding {
+	if t.short || t.removed("'") {
+		return nil
+	}
+	for _, v := range t.p.Choices(maxOtherValues) {
+		alt := *t
+		alt.p.Value = v
+		ex, err := alt.send(ctx, "'")
+		if err != nil || match(ex.Body) == nil {
+			continue
+		}
+		base, err := alt.baseline(ctx)
+		if err != nil {
+			continue
+		}
+		if f := alt.errorBased(ctx, base); f != nil {
+			f.Evidence.Data["value"] = v
+			return f
+		}
 	}
 	return nil
 }

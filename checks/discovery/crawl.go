@@ -451,20 +451,26 @@ type item struct {
 // look destructive (inject.Hazard), and holds back links of the same kind.
 type pointSet struct {
 	env  *engine.Env
-	seen map[string]bool
+	seen map[string]int // by Point.Key: its index in list, or -1 where held
 	list []inject.Point
 	held facts.Held
 }
 
-func newPointSet(env *engine.Env) *pointSet { return &pointSet{env: env, seen: map[string]bool{}} }
+func newPointSet(env *engine.Env) *pointSet { return &pointSet{env: env, seen: map[string]int{}} }
 
 func (s *pointSet) add(pts ...inject.Point) {
 	for _, p := range pts {
-		if k := p.Key(); !s.seen[k] {
-			s.seen[k] = true
-			if !s.held.Hold(s.env, p.Method, p.URL.Path, p.Hazard()) {
-				s.list = append(s.list, p)
+		k := p.Key()
+		if i, ok := s.seen[k]; ok {
+			if i >= 0 {
+				s.list[i].AlsoSeen(p)
 			}
+			continue
+		}
+		s.seen[k] = -1
+		if !s.held.Hold(s.env, p.Method, p.URL.Path, p.Hazard()) {
+			s.seen[k] = len(s.list)
+			s.list = append(s.list, p)
 		}
 	}
 }
