@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"path"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/discovery"
@@ -161,6 +162,127 @@ func TestTraversalAllowedPage(t *testing.T) {
 		got := len(enginetest.Find(rep, "inject.path-traversal")) == 1
 		if got != vulnerable {
 			t.Errorf("vulnerable %v: %v", vulnerable, rep.Findings)
+		}
+	}
+}
+
+// disk is a file system: its files, and the directories new ones can be
+// made in.
+type disk struct {
+	mu    sync.Mutex
+	files map[string]string
+}
+
+func newDisk() *disk {
+	return &disk{files: map[string]string{"/etc/passwd": passwd, "/proc/version": "Linux version 6.8.0-45-generic (build@host)\n",
+		"/proc/uptime": "1.0 2.0\n", "/srv/files/a.txt": "file contents"}}
+}
+
+// create opens a file for writing, which empties it.
+func (d *disk) create(name string) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	switch dir := path.Dir(name); {
+	case strings.HasPrefix(name, "/proc/"):
+		return d.files[name] != ""
+	case dir == "/tmp", dir == "/srv/files", dir == "/etc":
+		d.files[name] = ""
+		return true
+	}
+	return false
+}
+
+func (d *disk) read(name string) (string, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	s, ok := d.files[name]
+	return s, ok
+}
+
+// encodeAll writes everything but letters and digits as entities, as
+// OWASP's encoders do.
+func encodeAll(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r == ' ' || r == '.' || (r >= '0' && r <= '9') || (r >= 'A' && r <= 'Z') || (r >= 'a' && r <= 'z') {
+			b.WriteRune(r)
+		} else {
+			fmt.Fprintf(&b, "&#x%x;", r)
+		}
+	}
+	return b.String()
+}
+
+// TestFileUses covers what an application does with a file a parameter
+// names other than show it as it is, and that a scan harms none of them.
+func TestFileUses(t *testing.T) {
+	for _, tc := range []struct {
+		name, want string
+		handle     func(d *disk, v string) string
+	}{
+		{"encoded", "inject.path-traversal", func(d *disk, v string) string {
+			s, ok := d.read(path.Join("/srv/files", v))
+			if !ok {
+				return "Problem: " + encodeAll(v)
+			}
+			return "The beginning of " + encodeAll(v) + " is: " + encodeAll(s)
+		}},
+		{"exists", "inject.path-traversal.exists", func(d *disk, v string) string {
+			if _, ok := d.read(path.Join("/srv/files", v)); ok {
+				return "Access to " + encodeAll(v) + ": the file already exists."
+			}
+			return "Access to " + encodeAll(v) + ": the file doesn't exist yet."
+		}},
+		{"write", "inject.path-traversal.write", func(d *disk, v string) string {
+			if d.create(path.Join("/srv/files", v)) {
+				return "Now ready to write to " + encodeAll(v)
+			}
+			return ""
+		}},
+		{"write that says nothing", "", func(d *disk, v string) string {
+			d.create(path.Join("/srv/files", v))
+			return "Thanks"
+		}},
+		{"base name", "", func(d *disk, v string) string {
+			if _, ok := d.read(path.Join("/srv/files", path.Base(v))); ok {
+				return "exists"
+			}
+			return "doesn't exist"
+		}},
+		{"path shown in parts", "", func(_ *disk, v string) string {
+			return "You are in: " + strings.Join(strings.Split(html.EscapeString(v), "/"), " > ")
+		}},
+		{"names filtered", "", func(_ *disk, v string) string {
+			if strings.Contains(v, "proc/version") || strings.Contains(v, "etc/passwd") || strings.Contains(v, "/tmp/") {
+				return "Blocked."
+			}
+			return "No such item."
+		}},
+	} {
+		for _, field := range []string{"file", "item"} { // named as a file, and not
+			t.Run(tc.name+"/"+field, func(t *testing.T) {
+				d := newDisk()
+				mux := http.NewServeMux()
+				mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
+					fmt.Fprintf(w, `<form action="/do" method="post"><input name=%q value="lamp"><input type="submit"></form>`, field)
+				})
+				mux.HandleFunc("POST /do", func(w http.ResponseWriter, r *http.Request) {
+					fmt.Fprint(w, "<html><body><h1>Result</h1>\n<p>"+tc.handle(d, r.FormValue(field))+"</p></body></html>")
+				})
+				srv := httptest.NewServer(mux)
+				defer srv.Close()
+				rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 20, MaxDepth: 2}, traversal.Check{})
+				var got []string
+				for _, f := range rep.Findings {
+					got = append(got, f.RuleID)
+				}
+				if strings.Join(got, " ") != tc.want {
+					t.Errorf("findings: %v, want %q", got, tc.want)
+				}
+				if s, _ := d.read("/etc/passwd"); s != passwd {
+					t.Error("the scan emptied /etc/passwd")
+				}
+			})
 		}
 	}
 }
