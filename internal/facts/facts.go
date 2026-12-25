@@ -376,6 +376,7 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 	var out []inject.Point
 	forms := engine.Slice(env.KB, ClientForms)
 	live, _ := engine.Get(env.KB, LivePoints)
+	scripted := map[string]inject.Point{} // forms as their scripts send them, by address
 	for _, p := range append(engine.Slice(env.KB, TargetPoints), engine.Slice(env.KB, Points)...) {
 		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
 			continue
@@ -385,6 +386,11 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		}
 		if q, ok := live[p.Key()]; ok && strings.HasPrefix(p.Source, "openapi@") {
 			p = q
+		}
+		if strings.HasPrefix(p.Source, "scripted-form@") {
+			if k := p.Method + " " + p.URL.String(); p.Body != nil && scripted[k].Body == nil {
+				scripted[k] = p
+			}
 		}
 		p = accepted(forms, p)
 		k := p.Key()
@@ -398,13 +404,6 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		// without (a link's empty target= beside a product's known
 		// target=db_sql.php: the value shows what the input takes).
 		old := out[i]
-		if strings.HasPrefix(p.Source, "scripted-form@") {
-			out[i].Body = scriptSet(old, p)
-			if old.Value == "" {
-				out[i].Value = p.Value
-			}
-			continue
-		}
 		if old.Value == "" && p.Value != "" {
 			out[i], old = p, p
 		}
@@ -414,6 +413,12 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		others.AlsoSeen(old)
 		out[i] = others
 	}
+	for i, p := range out {
+		for _, sent := range scripted {
+			p.Body = scriptSet(p, sent)
+		}
+		out[i].Body = p.Body
+	}
 	return perRoute(out)
 }
 
@@ -421,8 +426,14 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 // script set them on sending it (OpenEMR's reports run only with
 // form_refresh=true, which their Refresh link sets).
 func scriptSet(old, sent inject.Point) url.Values {
-	if old.Restore != nil || old.Location != sent.Location || (old.Location != inject.LocForm && old.Location != inject.LocMultipart) {
+	if old.Restore != nil || !strings.EqualFold(old.Method, sent.Method) || old.URL.Path != sent.URL.Path ||
+		(old.Location != inject.LocForm && old.Location != inject.LocMultipart) {
 		return old.Body
+	}
+	for k := range sent.Body {
+		if !old.Body.Has(k) {
+			return old.Body // another form with the same action
+		}
 	}
 	var body url.Values
 	for k, vs := range sent.Body {

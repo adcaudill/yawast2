@@ -1,8 +1,10 @@
 package inject
 
 import (
+	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -177,6 +179,14 @@ func FromForm(f htmlx.Form, source string) []Point {
 		}
 	}
 
+	var generated []string
+	if restore == nil && f.Method != "GET" {
+		for _, fld := range f.Fields {
+			if fld.Type == "text" && generatedCode.MatchString(fld.Value) {
+				generated = append(generated, fld.Name)
+			}
+		}
+	}
 	var pts []Point
 	seen := map[string]bool{}
 	for _, fld := range f.Fields {
@@ -197,7 +207,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 			value = fld.Value
 		}
 		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms, Restore: restore,
-			Intent: intent, Rule: fld.Rule}
+			Intent: intent, Rule: fld.Rule, Generated: generated}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()
@@ -214,6 +224,23 @@ func FromForm(f htmlx.Form, source string) []Point {
 		pts = append(pts, p)
 	}
 	return pts
+}
+
+// generatedCode is a code a page numbers records with, as it fills a text
+// field with the next: CU2612-0003 (Dolibarr's customers), INV-00042.
+var generatedCode = regexp.MustCompile(`^[A-Za-z]{1,6}[\w-]*?\d{3,8}$`)
+
+var lastDigits = regexp.MustCompile(`\d+$`)
+
+// anotherCode is a code like v, with other digits at its end.
+func anotherCode(v string) string {
+	return lastDigits.ReplaceAllStringFunc(v, func(d string) string {
+		b := []byte(d)
+		for i := max(0, len(b)-4); i < len(b); i++ {
+			b[i] = byte('0' + rand.IntN(10)) //nolint:gosec // only to differ from the codes used
+		}
+		return string(b)
+	})
 }
 
 func fill(f htmlx.Form, values url.Values) {

@@ -113,6 +113,10 @@ type Point struct {
 	// method) of a point that may write: its calls count against the
 	// operation's own budget of records (httpx.WithOperation).
 	Operation string
+	// Generated are the form's fields the page fills with a code of its own
+	// making (a customer's next number): each request gets another, since
+	// one used is refused, and the payload with it.
+	Generated []string
 	// Restore holds an edit form's values as the page gave them (a
 	// profile, the account's settings): sent again after each payload, so
 	// the record is put back, and a payload stored in a setting the site
@@ -344,11 +348,11 @@ func (p Point) body(val string) (string, string, error) {
 		b, err := replaceXML(p.XML, p.XMLSpan, val)
 		return string(b), p.xmlType(), err
 	case p.Location == LocMultipart:
-		b := cloneValues(p.Body)
+		b := p.renewed()
 		b.Set(p.Name, val)
 		return multipartBody(b, p.Files)
 	case p.Location == LocForm:
-		b := cloneValues(p.Body)
+		b := p.renewed()
 		b.Set(p.Name, val)
 		return b.Encode(), "application/x-www-form-urlencoded", nil
 	case p.Location == LocFormName:
@@ -363,6 +367,18 @@ func (p Point) body(val string) (string, string, error) {
 		return p.Body.Encode(), "application/x-www-form-urlencoded", nil
 	}
 	return "", "", nil
+}
+
+// renewed is a copy of the form's fields, each Generated one with a code
+// not used before.
+func (p Point) renewed() url.Values {
+	b := cloneValues(p.Body)
+	for _, k := range p.Generated {
+		if k != p.Name {
+			b.Set(k, anotherCode(b.Get(k)))
+		}
+	}
+	return b
 }
 
 // restoreRequest sends the edit form's own values again.

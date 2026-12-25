@@ -168,7 +168,7 @@ func TestSubmitLink(t *testing.T) {
 		}
 		fmt.Fprint(w, `<!DOCTYPE html><html><body><script>var x = 1;</script>
 <form id="f" action="/report" method="post"><input type="hidden" name="refresh" id="refresh" value=""><input type="hidden" name="kind" value="all">
-<input name="code"><a href="#" onclick="document.getElementById('refresh').value='wipe';document.getElementById('f').submit()">Clear all</a>
+<input name="code"><select name="kinds[]" multiple><option value="1">One</option></select><a href="#" onclick="document.getElementById('refresh').value='wipe';document.getElementById('f').submit()">Clear all</a>
 <a href="#" onclick="document.getElementById('refresh').value='true';document.getElementById('f').submit()">Refresh</a></form></body></html>`)
 	}))
 	defer srv.Close()
@@ -176,5 +176,9 @@ func TestSubmitLink(t *testing.T) {
 	enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Crawl{MaxPages: 5}, ScriptedForms{}, got)
 	if b := got.got["code"]; !strings.Contains(b, "refresh=true") || !strings.Contains(b, "kind=all") {
 		t.Errorf("body %q", b)
+	}
+	// A list with nothing chosen isn't sent by the page, but is tested.
+	if b := got.got["kinds[]"]; !strings.Contains(b, "refresh=true") {
+		t.Errorf("the list's body %q", b)
 	}
 }

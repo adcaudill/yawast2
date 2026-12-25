@@ -164,3 +164,38 @@ func TestPlaceholderChoice(t *testing.T) {
 		t.Errorf("an edit form's choice changed: %v", v)
 	}
 }
+
+// TestGeneratedCode: a code the page numbers the record with is another in
+// each request; other prefilled values, hidden ones, and a code under test
+// are sent as they are.
+func TestGeneratedCode(t *testing.T) {
+	base, _ := url.Parse("https://example.com/new")
+	_, forms := htmlx.Parse(base, []byte(`<form method="post" action="/add"><input name="name"><input name="code" value="CU2612-0003">
+<input name="qty" value="100"><input name="on" value="2026-01-15"><input type="hidden" name="ref" value="CU2612-0001"><input type="submit" value="Create"></form>`))
+	codes := map[string]bool{}
+	for _, p := range FromForm(forms[0], "x") {
+		for range 5 {
+			req, err := p.Build(context.Background(), "'", Append)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_ = req.ParseForm()
+			code := req.PostForm.Get("code")
+			switch p.Name {
+			case "code":
+				if code != "CU2612-0003'" {
+					t.Errorf("under test: %s", code)
+				}
+			case "name":
+				codes[code] = true
+				if !strings.HasPrefix(code, "CU2612-") || len(code) != 11 || req.PostForm.Get("qty") != "100" ||
+					req.PostForm.Get("on") != "2026-01-15" || req.PostForm.Get("ref") != "CU2612-0001" {
+					t.Errorf("sent: %v", req.PostForm)
+				}
+			}
+		}
+	}
+	if len(codes) < 3 {
+		t.Errorf("codes: %v", codes)
+	}
+}
