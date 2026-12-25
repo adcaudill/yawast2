@@ -1,6 +1,8 @@
 package sqli_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"html"
 	"math/rand/v2"
@@ -268,5 +270,35 @@ func TestSecondOrderTypography(t *testing.T) {
 	}
 	if !found {
 		t.Error("the digest's use of the signature wasn't found")
+	}
+}
+
+// TestSecondOrderDerived: a color and a digest a page makes of a stored
+// name differ for any two names (Kimai's avatars), without SQL.
+func TestSecondOrderDerived(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	alias := "Lab"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "text/html")
+		if r.Method == http.MethodPost {
+			alias = r.PostFormValue("alias")
+			http.Redirect(w, r, "/profile/edit", http.StatusFound)
+			return
+		}
+		// One of a few, as from a palette: the name's own is again the doubled
+		// quotes' (3 and 28 characters), and not the seed's (26).
+		sum := sha256.Sum256([]byte{byte(len(alias) % 5)})
+		h := hex.EncodeToString(sum[:])
+		fmt.Fprintf(w, "<html><body><a href=\"/profile/edit\">Profile</a>\n<span class=\"avatar\" style=\"background-color: #%s; color: #ffffff\">A</span>\n"+
+			"<img src=\"/avatar/%s?s=40\">\n<form method=\"post\" action=\"/profile/edit\"><input name=\"alias\" value=\"%s\"><button>Save</button></form></body></html>",
+			h[:6], h[:32], html.EscapeString(alias))
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, sqli.SecondOrder{})
+	if f := enginetest.Find(rep, "inject.sqli.second-order"); len(f) > 0 {
+		t.Errorf("a derived value reported: %+v", f[0].Evidence.Data)
 	}
 }

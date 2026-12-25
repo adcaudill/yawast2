@@ -444,3 +444,43 @@ func TestStoredPutsBack(t *testing.T) {
 		t.Errorf("left %q", profile)
 	}
 }
+
+// TestStoredLeavesChoices: testing an edit form's text doesn't tick its
+// boxes or change its choices (Kimai's profile, whose "requires a new
+// password" box then sent every page to the password's).
+func TestStoredLeavesChoices(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	nick, bio := "Lab Owner", ""
+	var bad []string
+	posts := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		w.Header().Set("Content-Type", "text/html")
+		if r.Method == http.MethodPost {
+			_ = r.ParseForm()
+			posts++
+			if r.Form.Has("requiresPasswordReset") || r.Form.Get("theme") != "dark" || strings.Join(r.Form["team[]"], ",") != "2,3" {
+				bad = append(bad, r.Form.Encode())
+			}
+			nick, bio = r.FormValue("nick"), r.FormValue("bio")
+			http.Redirect(w, r, "/profile/edit", http.StatusFound)
+			return
+		}
+		fmt.Fprintf(w, `<a href="/profile/edit">Profile</a><div>%s</div><form method="post" action="/profile/edit"><input name="nick" value="%s"><textarea name="bio">%s</textarea>`+
+			`<input type="checkbox" name="requiresPasswordReset" value="1"><input type="radio" name="theme" value="light"><input type="radio" name="theme" value="dark" checked>`+
+			`<input type="checkbox" name="team[]" value="1"><input type="checkbox" name="team[]" value="2" checked><input type="checkbox" name="team[]" value="3" checked>`+
+			`<button>Save</button></form>`, bio, html.EscapeString(nick), html.EscapeString(bio))
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 10, MaxDepth: 2}, xss.Stored{})
+	if f := enginetest.Find(rep, "inject.xss.stored"); len(f) != 1 || f[0].Location.Parameter != "bio" {
+		t.Errorf("findings: %+v, want bio's", f)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if posts == 0 || len(bad) > 0 {
+		t.Errorf("%d of %d submissions changed a choice: %.300q", len(bad), posts, bad)
+	}
+}

@@ -592,10 +592,16 @@ func (r *soRun) withoutSeeds(ex *httpx.Exchange) *httpx.Exchange {
 			body = re.ReplaceAllLiteralString(body, sd.marker)
 		}
 	}
+	body = derived.ReplaceAllLiteralString(body, "derived")
 	out := *ex
 	out.Body = []byte(body)
 	return &out
 }
+
+// derived is what a page makes of a value by hashing it, which differs for
+// any two values without SQL: a color (Kimai's avatars), a digest
+// (Gravatar's addresses).
+var derived = regexp.MustCompile(`(?i)(?:color|background|fill|stroke)["']?\s*[:=]\s*["']?(?:#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)<>]{1,60}\))|\b(?:[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64})\b`)
 
 // shownSeed matches a marker repeated with only quotes between, as pages
 // write them: themselves, entities (&#8217; &rsquo; &amp;#39;), escapes

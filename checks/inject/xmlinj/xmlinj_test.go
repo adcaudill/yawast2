@@ -1,6 +1,8 @@
 package xmlinj_test
 
 import (
+	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"testing"
@@ -46,5 +48,25 @@ func TestXMLInjection(t *testing.T) {
 		if _, ok := want[k]; !ok {
 			t.Errorf("false positive: %s %s", k, got[k])
 		}
+	}
+}
+
+// TestXPathLengthLimit: a field that refuses more than so many characters
+// isn't XPath (Kimai's postcode: the false condition was one longer).
+func TestXPathLengthLimit(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if len(r.FormValue("postcode")) > 20 {
+			fmt.Fprint(w, "<p>This value is too long.</p>")
+			return
+		}
+		fmt.Fprint(w, "<p>Saved.</p><p>Thank you for your address.</p>")
+	}))
+	defer srv.Close()
+	u, _ := url.Parse(srv.URL + "/address?postcode=test")
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, enginetest.Seed{Points: []inject.Point{
+		{Method: "GET", URL: u, Location: inject.LocQuery, Name: "postcode", Value: "test"}}}, xmlinj.Check{})
+	if f := enginetest.Find(rep, "inject.xpath"); len(f) > 0 {
+		t.Errorf("a length limit reported: %+v", f[0].Evidence.Data)
 	}
 }
