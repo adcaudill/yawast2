@@ -43,3 +43,34 @@ func TestHPP(t *testing.T) {
 		}
 	}
 }
+
+// TestHPPOncePerParameter: a parameter that many pages write into their
+// links is one finding, which names the other pages; another parameter is
+// its own.
+func TestHPPOncePerParameter(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<a href="/next?sort=%s&show=%s">Next</a>`, html.EscapeString(r.URL.Query().Get("sort")), html.EscapeString(r.URL.Query().Get("show")))
+	}))
+	defer srv.Close()
+	var points []inject.Point
+	for _, v := range []string{"/a?sort=up", "/b?sort=up", "/c?sort=up", "/c?show=all"} {
+		u, _ := url.Parse(srv.URL + v)
+		points = append(points, inject.FromURL(u, "test")...)
+	}
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, enginetest.Seed{Points: points}, hpp.Check{})
+	fs := enginetest.Find(rep, "inject.hpp.client")
+	if len(fs) != 2 {
+		t.Fatalf("%d findings: %+v", len(fs), fs)
+	}
+	for _, f := range fs {
+		want := ""
+		if f.Location.Parameter == "sort" {
+			want = "GET " + srv.URL + "/b?sort=up\nGET " + srv.URL + "/c?sort=up"
+		}
+		if got := f.Evidence.Data["also_on"]; got != want {
+			t.Errorf("%s: also on %q, want %q", f.Location.Parameter, got, want)
+		}
+	}
+}
