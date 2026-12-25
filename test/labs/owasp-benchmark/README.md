@@ -36,7 +36,7 @@ input, and little about reaching one in a real application.
 Not scored: crypto, hash, weakrand, and trustbound, which leave nothing in a
 response; and securecookie, whose 67 cases all set one cookie, reported once.
 
-The server runs as root and 42 of its cases open the file they're given for writing.
+The server runs as root and 70 of its cases empty the file they're given, to write it.
 A scanner that names `/etc/passwd` empties it, and then finds nothing in the cases
 that read it. After a scan, `docker compose exec app wc -c /etc/passwd` should not
 say 0.

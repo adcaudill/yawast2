@@ -191,7 +191,7 @@ const scriptButtonsJS = `((i) => {
 // press loads each page in a tab of its own and presses its forms.
 func press(ctx context.Context, env *engine.Env, pool *browser.Pool, pages <-chan scriptedPage, add func([]inject.Point)) {
 	drain := func() {
-		for range pages { //nolint:revive // the sender must not wait for a tab that didn't start
+		for range pages { // the sender must not wait for a tab that didn't start
 		}
 	}
 	tab, err := pool.NewTab(ctx, nil)

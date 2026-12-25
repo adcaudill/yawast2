@@ -469,6 +469,11 @@ map, an ES build's imports), for the API calls their code builds
 `this.` fields by class, the values subclasses pass their parents, and
 minified router helpers learned from their definitions), fetches the GETs
 the scan doesn't have, and adds those that answer as pages.
+`discovery.scripted-forms` (analysis phase, after the render, intrusive)
+presses the buttons of forms a script sends, with everything held in the
+browser, and records what the script filled in: headers
+(`inject.ScriptHeaders`), cookies, and values used as a parameter's name
+(`inject.LocQueryName`, `inject.LocFormName`).
 `discovery.form-limits` (analysis phase, after the render, intrusive) tries
 values in the site's forms (`browser.FormTester`: every request but GETs
 held and answered 204, which leaves the page in place for the next try).

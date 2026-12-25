@@ -95,6 +95,12 @@ yawast scan https://staging.example.com --level dangerous --oob https://oast.exa
 - **What stays:** new records (a ticket, a comment) stay, and the check's notes list where they were made. Records that a form edits, such as a profile, keep their text with the script after it, and are put back at the end of the scan, also when you stop it with Ctrl-C.
 - **What it doesn't cover:** sign-in, registration, and password forms, script that needs a click, and a value inside a script that encodes quotes but not `</script>`, since trying that could break the page for the people using it. If the application is served over HTTPS, the out-of-band server has to answer HTTPS too, as browsers block the image otherwise.
 
+## Forms a script sends
+
+Some forms never send themselves: a button runs a script, which puts a field's value in a header, a cookie, or a parameter's name. The HTML shows none of that. At `--level intrusive`, `discovery.scripted-forms` opens such pages in headless Chrome, presses the form's button with every request held in the browser, and gives what the script would have sent to the injection checks. Buttons whose words name something destructive aren't pressed. Without Chrome, or with `--render never`, this part is left out.
+
+`discovery.inputs` looks for the cookies and headers an answer depends on, by changing each. At `--level intrusive` it does so for POST forms as well as pages.
+
 ## Limits only the client has
 
 A form can limit a quantity to 1 to 10 and still have a server that takes -1. At `--level intrusive`, `logic.client-limits` looks for that: limits the page keeps to and the server doesn't. It learns what each field takes from three places:
