@@ -265,3 +265,63 @@ func TestBrokenByForm(t *testing.T) {
 		t.Errorf("another value went in the session: %s", body)
 	}
 }
+
+// TestBrokenInTwo: a value that first empties the session, and is kept in
+// it the second time (OpenEMR's site), is found. One page that fails in any
+// session doesn't hide that the others work in a new one.
+func TestBrokenInTwo(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	site, issued, flaky := map[string]string{}, 0, false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		c, err := r.Cookie("sid")
+		if err != nil {
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		if v := r.URL.Query().Get("site"); v != "" && v != site[c.Value] {
+			if site[c.Value] != "" {
+				site[c.Value] = ""
+				return
+			}
+			site[c.Value] = v
+		}
+		if s := site[c.Value]; s != "" && s != "default" || flaky && r.URL.Path == "/a" {
+			w.WriteHeader(500)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	c, err := New(DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	signIn := func(context.Context) (*Session, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		issued++
+		id := fmt.Sprintf("s%d", issued)
+		site[id] = "default"
+		return &Session{Cookie: "sid=" + id}, nil
+	}
+	s, _ := signIn(context.Background())
+	c.SetSession(s)
+	c.SetSessionGuard(&SessionGuard{CookieNames: []string{"sid"}, Restore: signIn})
+	paths := []string{"/a", "/b", "/c", "/d"}
+	for _, p := range paths {
+		_, _ = c.Get(context.Background(), srv.URL+p)
+	}
+	mu.Lock()
+	flaky = true
+	mu.Unlock()
+	_, _ = c.Get(context.Background(), srv.URL+"/b?x=1&site=yw1")
+	_, _ = c.Get(context.Background(), srv.URL+"/b?x=2&site=yw1")
+	for range 10 {
+		_, _ = c.Get(context.Background(), srv.URL+"/a")
+	}
+	st, _ := c.SessionStats()
+	if st.Broken != 1 || !slices.Equal(st.BrokenBy, []string{"site"}) {
+		t.Errorf("%+v", st)
+	}
+}

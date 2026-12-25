@@ -32,8 +32,8 @@ const (
 	// brokenRecent is how many of the last requests are kept to replay.
 	brokenRecent = 40
 	// brokenQuiet is how long after a check that found the session well
-	// the next one is made, and brokenTrouble after one that found the
-	// target failing in a new session too.
+	// the next one is made; after one that found the target failing in a
+	// new session too it's twice as long each time, up to brokenTrouble.
 	brokenQuiet   = 2 * time.Second
 	brokenTrouble = time.Minute
 	// maxBroken bounds the broken sessions replaced in a scan.
@@ -42,7 +42,7 @@ const (
 	maxBlameParams = 64
 	// maxFruitless is how many searches for the parameter may find none
 	// before no more are made: the sessions end by themselves.
-	maxFruitless = 3
+	maxFruitless = 8
 	// maxBrokenForm is the largest form kept to replay, in bytes, and
 	// brokenPages how many pages tell of a session a form broke.
 	maxBrokenForm = 64 << 10
@@ -59,15 +59,18 @@ type sentRequest struct {
 type brokenState struct {
 	// fruitless counts searches for the parameter that found none.
 	fruitless int
-	okURL     map[string]string     // by path: the address that answered first
-	failing   map[string]int        // how often each address failed since it last answered
-	okForm    map[string]url.Values // by path: the fields of the form that answered first
-	pages     []string              // the last few pages (HTML) in okURL
-	recent    []sentRequest
-	suspect   []sentRequest              // recent, when the failures began
-	next      time.Time                  // no check before
-	gens      map[int]bool               // sessions that were broken
-	blamed    map[string]map[string]bool // parameter: its values in addresses that answered
+	// troubles counts checks in a row that found the target failing in a
+	// new session too.
+	troubles int
+	okURL    map[string]string     // by path: the address that answered first
+	failing  map[string]int        // how often each address failed since it last answered
+	okForm   map[string]url.Values // by path: the fields of the form that answered first
+	pages    []string              // the last few pages (HTML) in okURL
+	recent   []sentRequest
+	suspect  []sentRequest              // recent, when the failures began
+	next     time.Time                  // no check before
+	gens     map[int]bool               // sessions that were broken
+	blamed   map[string]map[string]bool // parameter: its values in addresses that answered
 }
 
 // paramName is a parameter's name as PHP and Rails take it: list[] is list.
@@ -191,26 +194,39 @@ func (c *Client) checkBroken(ctx context.Context, gs *guardState, ex *Exchange, 
 		return false
 	}
 	ctx = context.WithValue(ctx, guardCtxKey{}, true)
-	// A form that fails says little by itself: pages are asked for.
+	// One address says little by itself (it may fail now and then, or
+	// answer without the session): several are asked for.
 	probes := []string{b.okURL[ex.Request.URL.Path]}
-	if ex.Request.Method != http.MethodGet {
-		probes = append(probes, b.pages...)
+	for _, k := range slices.Sorted(maps.Keys(b.failing)) {
+		if len(probes) <= brokenPages {
+			probes = append(probes, b.okURL[k])
+		}
 	}
+	probes = append(probes, b.pages...)
+	slices.Sort(probes)
+	probes = slices.DeleteFunc(slices.Compact(probes), func(u string) bool { return u == "" })
 	reset := func(d time.Duration) {
 		clear(b.failing)
 		b.next = time.Now().Add(d)
 	}
-	i := slices.IndexFunc(probes, func(u string) bool { return u != "" && c.failsIn(ctx, nil, u) })
-	if i < 0 {
+	probes = slices.DeleteFunc(probes, func(u string) bool { return !c.failsIn(ctx, nil, u) })
+	if len(probes) == 0 {
 		reset(brokenQuiet)
 		return false
 	}
-	probe := probes[i]
 	s, err := gs.g.Restore(ctx)
-	if err != nil || s == nil || c.failsIn(ctx, s, probe) {
-		reset(brokenTrouble) // the target's trouble, not the session's
+	i := -1
+	if err == nil && s != nil {
+		i = slices.IndexFunc(probes, func(u string) bool { return !c.failsIn(ctx, s, u) })
+	}
+	if i < 0 {
+		// The target's trouble, not the session's.
+		b.troubles++
+		reset(min(brokenTrouble, brokenQuiet<<min(b.troubles, 10)))
 		return false
 	}
+	probe := probes[i]
+	b.troubles = 0
 	gs.stats.Broken++
 	if b.gens == nil {
 		b.gens = map[int]bool{}
@@ -327,7 +343,9 @@ func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, suspect 
 			return "", true
 		}
 		for i, one := range tries {
-			if again(fresh, one) {
+			// Twice: the first may only end the session, and the second be
+			// kept in the empty one (OpenEMR's site).
+			if again(fresh, one) || again(fresh, one) {
 				gs.blameOn(paramName(names[i]))
 				return paramName(names[i]), true
 			}
