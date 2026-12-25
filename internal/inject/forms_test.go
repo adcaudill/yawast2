@@ -199,3 +199,37 @@ func TestGeneratedCode(t *testing.T) {
 		t.Errorf("codes: %v", codes)
 	}
 }
+
+// TestUniqueFields: a form that creates a record gets another login and
+// address each time; one that signs in, the same.
+func TestUniqueFields(t *testing.T) {
+	base, _ := url.Parse("https://example.com/users")
+	send := func(form string) url.Values {
+		t.Helper()
+		_, forms := htmlx.Parse(base, []byte(form))
+		for _, p := range FromForm(forms[0], "x") {
+			if p.Name == "note" {
+				req, err := p.Build(context.Background(), "x", Replace)
+				if err != nil {
+					t.Fatal(err)
+				}
+				_ = req.ParseForm()
+				return req.PostForm
+			}
+		}
+		t.Fatal("no note")
+		return nil
+	}
+	create := `<form method="post" action="/users/create"><input type="hidden" name="action" value="add"><input type="text" name="login">
+<input type="email" name="email"><input type="text" name="note"><input type="submit" value="Create user"></form>`
+	a, b := send(create), send(create)
+	if a.Get("login") == b.Get("login") && a.Get("email") == b.Get("email") || !strings.HasPrefix(a.Get("login"), "yawast") ||
+		!strings.HasSuffix(a.Get("email"), "@example.com") {
+		t.Errorf("created with %v, then %v", a, b)
+	}
+	signIn := `<form method="post" action="/login"><input type="text" name="login"><input type="password" name="password"><input type="text" name="note">
+<input type="submit" value="Sign in"></form>`
+	if a, b := send(signIn), send(signIn); a.Get("login") != b.Get("login") {
+		t.Errorf("signed in with %v, then %v", a, b)
+	}
+}

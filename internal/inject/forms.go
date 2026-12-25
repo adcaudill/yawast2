@@ -182,7 +182,10 @@ func FromForm(f htmlx.Form, source string) []Point {
 	var generated []string
 	if restore == nil && f.Method != "GET" {
 		for _, fld := range f.Fields {
-			if fld.Type == "text" && generatedCode.MatchString(fld.Value) {
+			switch {
+			case fld.Type == "text" && generatedCode.MatchString(fld.Value),
+				intent == formintent.Create && fld.Value == "" && uniqueField.MatchString(fld.Name) &&
+					(fld.Type == "text" || fld.Type == "email") && (fld.MaxLength == 0 || fld.MaxLength >= 24) && fld.Rule.Pattern == "":
 				generated = append(generated, fld.Name)
 			}
 		}
@@ -232,8 +235,19 @@ var generatedCode = regexp.MustCompile(`^[A-Za-z]{1,6}[\w-]*?\d{3,8}$`)
 
 var lastDigits = regexp.MustCompile(`\d+$`)
 
-// anotherCode is a code like v, with other digits at its end.
+// uniqueField names a field whose value no other record may have: a new
+// user's login, a product's reference.
+var uniqueField = regexp.MustCompile(`(?i)^(?:login|user_?name|ref|reference|code|slug|sku|e?mail)$|\[(?:login|user_?name|ref|reference|code|slug|sku|e?mail)\]$`)
+
+// anotherCode is a code like v, with other digits at its end (an address's
+// name's).
 func anotherCode(v string) string {
+	if name, domain, ok := strings.Cut(v, "@"); ok {
+		return anotherCode(name) + "@" + domain
+	}
+	if !lastDigits.MatchString(v) {
+		v += "0000"
+	}
 	return lastDigits.ReplaceAllStringFunc(v, func(d string) string {
 		b := []byte(d)
 		for i := max(0, len(b)-4); i < len(b); i++ {

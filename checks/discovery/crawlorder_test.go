@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 
 	"github.com/adcaudill/yawast2/checks/recon"
@@ -68,4 +69,21 @@ func (c pagePaths) Run(_ context.Context, env *engine.Env) error {
 		c.got[p.Request.URL.Path]++
 	}
 	return nil
+}
+
+// TestPageShape: a screen an action picks is a page of its own; records and
+// ways to sort a list aren't.
+func TestPageShape(t *testing.T) {
+	shape := func(s string) string {
+		u, _ := url.Parse("http://x" + s)
+		return pageShape(u)
+	}
+	for _, same := range [][2]string{{"/card.php?id=1", "/card.php?id=2&sortfield=name"}, {"/user/12", "/user/15"}, {"/c?action=1", "/c?action=2"}} {
+		if shape(same[0]) != shape(same[1]) {
+			t.Errorf("%s and %s are told apart", same[0], same[1])
+		}
+	}
+	if shape("/card.php?id=1") == shape("/card.php?id=1&action=add_price") || shape("/c?action=edit") == shape("/c?action=create") {
+		t.Error("an action's screen isn't told apart")
+	}
 }
