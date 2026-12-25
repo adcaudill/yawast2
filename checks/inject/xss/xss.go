@@ -37,6 +37,7 @@ func (Check) Meta() engine.Meta {
 			"confirms that context-appropriate markup is reflected without encoding; where script can't " +
 			"be injected, confirms control of CSS, a link, a form's action, or the base URL.",
 		Phase:         engine.PhaseActive,
+		Priority:      2,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation},
 		Tags:          []string{"injection", "xss"},

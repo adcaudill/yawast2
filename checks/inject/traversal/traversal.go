@@ -105,6 +105,7 @@ func (Check) Meta() engine.Meta {
 			"php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file, or " +
 			"tell whether a file outside the application's directory exists.",
 		Phase:         engine.PhaseActive,
+		Priority:      1,
 		Intrusiveness: engine.Safe,
 		Escalates: []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive,
 			Adds: "Where the application creates the file a parameter names, creates empty files with random names in /tmp through ../."}},

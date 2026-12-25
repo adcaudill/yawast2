@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/url"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -34,11 +35,12 @@ type queueCheck struct {
 	id    string
 	phase engine.Phase
 	after []string
+	prio  int
 	run   func(ctx context.Context, env *engine.Env)
 }
 
 func (c queueCheck) Meta() engine.Meta {
-	return engine.Meta{ID: c.id, Name: c.id, Description: "test fixture", Phase: c.phase, After: c.after}
+	return engine.Meta{ID: c.id, Name: c.id, Description: "test fixture", Phase: c.phase, After: c.after, Priority: c.prio}
 }
 
 func (c queueCheck) Run(ctx context.Context, env *engine.Env) error {
@@ -74,6 +76,27 @@ func TestStartsWhenReady(t *testing.T) {
 		queueCheck{id: "test.loop-b", phase: engine.PhaseActive, after: []string{"test.loop-a"}, run: run("b")})
 	if !s.before("quick ends", "next starts") || !s.before("next ends", "slow ends") || !s.before("a ends", "slow ends") {
 		t.Errorf("%q", s.s)
+	}
+}
+
+// Those that matter most start first, whatever their IDs, and a check they're
+// After still comes before them.
+func TestPriority(t *testing.T) {
+	t.Parallel()
+	var s steps
+	run := step(&s, time.Millisecond)
+	target, _ := url.Parse("http://127.0.0.1:1/")
+	checks := []engine.Check{
+		queueCheck{id: "test.a", phase: engine.PhaseActive, run: run("a")},
+		queueCheck{id: "test.b", phase: engine.PhaseActive, run: run("b")},
+		queueCheck{id: "test.y", phase: engine.PhaseActive, prio: 1, run: run("y")},
+		queueCheck{id: "test.z", phase: engine.PhaseActive, prio: 2, after: []string{"test.b"}, run: run("z")},
+	}
+	if _, err := engine.Run(context.Background(), engine.Config{Target: target, Concurrency: 1, Checks: checks}); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(s.s, ", "); got != "y starts, y ends, a starts, a ends, b starts, b ends, z starts, z ends" {
+		t.Errorf("%s", got)
 	}
 }
 

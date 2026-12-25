@@ -46,6 +46,7 @@ func (Check) Meta() engine.Meta {
 		Description: "Tests parameters for SQL injection using database error messages, boolean " +
 			"(true/false) response differences, and, at the intrusive level, time delays.",
 		Phase:         engine.PhaseActive,
+		Priority:      2,
 		Intrusiveness: engine.Safe,
 		Escalates:     []engine.Escalation{engine.FormsEscalation, {Level: engine.Intrusive, Adds: "Time-based payloads that make the database wait (--time-delay), for blind injection."}},
 		Tags:          []string{"injection", "sqli"},

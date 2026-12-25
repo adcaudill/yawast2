@@ -97,6 +97,7 @@ func (q *queue) has(phase Phase) bool { return len(q.batch(phase)) > 0 }
 // the phase's own, and those running apart.
 func (q *queue) runPhase(ctx context.Context, phase Phase) {
 	batch := q.batch(phase)
+	slices.SortStableFunc(batch, func(a, b Check) int { return b.Meta().Priority - a.Meta().Priority })
 	var leads []string
 	in := map[string]bool{}
 	for _, c := range batch {

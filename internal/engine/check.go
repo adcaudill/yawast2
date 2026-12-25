@@ -139,6 +139,10 @@ type Meta struct {
 	// Leads marks a check the rest of its phase waits for: it adds what
 	// they read (discovery.render's pages, forms, and requests).
 	Leads bool `json:"leads,omitempty"`
+	// Priority starts a check before the others of its phase that can start
+	// too: higher first, then by ID. A scan with a time limit may end before
+	// the last ones have run, so those whose findings matter most go first.
+	Priority int `json:"-"`
 	// Writes marks a check that changes what the site holds other than
 	// through facts.EachPoint (which sees to it by itself): at intrusive,
 	// it runs while no other check of its phase compares pages, or writes
