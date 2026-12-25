@@ -324,3 +324,26 @@ func TestShownWhenRefused(t *testing.T) {
 		t.Errorf("findings: %+v", rep.Findings)
 	}
 }
+
+// TestQuoteEmptiesValue: a page that empties a value with a double quote in
+// it, and otherwise writes it as it is, also links to itself with the value
+// encoded; the link doesn't pass for the only place the value goes.
+func TestQuoteEmptiesValue(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		if r.URL.Path != "/member" {
+			fmt.Fprint(w, `<html><a href="/member?company=a">Member</a>`)
+			return
+		}
+		v := r.URL.Query().Get("company")
+		fmt.Fprintf(w, `<html><a href="/member?company=%s&print=1">Print</a>`, url.QueryEscape(v))
+		if !strings.Contains(v, `"`) {
+			fmt.Fprintf(w, "<table><tr><td>%s</td></tr></table>", v)
+		}
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "company" {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+}

@@ -177,6 +177,17 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 			rs[i].surv = pr.At[rs[i].offset]
 		}
 		add(rs)
+		// Only in links, percent-encoded: a filter that empties a value
+		// with a double quote in it (Dolibarr's) may have kept it out of
+		// the page's text. The one character that needs no quote.
+		if !slices.ContainsFunc(rs, func(r reflection) bool { return r.surv['<'] != inject.URLEncoded }) {
+			bare := inject.Token(10)
+			if ex, err := send(ctx, env, p, bare+"<"+inject.Token(4)); err == nil && isHTML(ex) && bytes.Contains(ex.Body, []byte(bare+"<")) {
+				add(slices.DeleteFunc(findReflections(ex.Body, bare), func(r reflection) bool {
+					return !bytes.HasPrefix(ex.Body[min(len(ex.Body), r.offset):], []byte(bare+"<"))
+				}))
+			}
+		}
 	default:
 		// Not reflected as sent (refused, or cut at the first special
 		// character): a plain marker, with nothing known of the filtering.
