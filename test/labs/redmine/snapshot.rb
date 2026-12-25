@@ -11,6 +11,7 @@ Setting.order(:name).each { |s| puts "#{s.name}=#{s.value.to_s[0, 80]}" }
 puts "## config"
 puts "roles #{Role.count} trackers #{Tracker.count} statuses #{IssueStatus.count} custom_fields #{CustomField.count} enumerations #{Enumeration.count} groups #{Group.count}"
 Role.order(:id).each { |r| puts "role #{r.name} #{r.permissions.size}" }
+puts "workflows #{WorkflowRule.count} " + Digest::SHA256.hexdigest(WorkflowRule.pluck(:role_id, :tracker_id, :old_status_id, :new_status_id, :type, :field_name, :rule).map(&:to_s).sort.join)[0, 12]
 puts "## issues"
 Issue.order(:id).limit(50).each { |i| puts [i.id, i.status.name, i.subject[0, 50]].join(" ") }
 puts "## content"

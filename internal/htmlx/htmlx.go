@@ -53,6 +53,9 @@ type Form struct {
 	// of its submit buttons (named or not), and the form's id, name,
 	// class, title, and aria-label.
 	Labels []string
+	// PlainButtons are the labels of the submit buttons without a name,
+	// which pressing sends nothing of.
+	PlainButtons []string
 	// Confirms says the form, or one of its submit buttons, asks for
 	// confirmation before it is submitted (onsubmit or onclick calling
 	// confirm(), or a data-confirm attribute).
@@ -221,6 +224,9 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 						}
 						if l := strings.TrimSpace(strings.Join(label, " ")); l != "" {
 							cur.Labels = append(cur.Labels, l)
+							if name, _ := attr(n, "name"); name == "" {
+								cur.PlainButtons = append(cur.PlainButtons, l)
+							}
 						}
 						cur.Confirms = cur.Confirms || asksConfirm(n)
 					}

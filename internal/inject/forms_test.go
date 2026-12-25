@@ -91,3 +91,20 @@ func TestFromFormFitsRules(t *testing.T) {
 		t.Errorf("search form: %v", g)
 	}
 }
+
+// TestSafeSubmitPlainButton: Gitea's comment form, whose named button
+// closes the issue, is sent as its other one, without a name, sends it. A
+// form with only the named one is held.
+func TestSafeSubmitPlainButton(t *testing.T) {
+	page, _ := url.Parse("https://example.com/owner/repo/issues/1")
+	const start = `<form class="ui form" action="/owner/repo/issues/1/comments" method="post"><textarea name="content"></textarea>` +
+		`<button name="status" value="close">Close Issue</button>`
+	for body, held := range map[string]bool{start + `<button class="primary">Comment</button></form>`: false, start + `</form>`: true,
+		start + `<button>Delete all</button></form>`: true} {
+		_, forms := htmlx.Parse(page, []byte(body))
+		pts := FromForm(forms[0], "form@"+page.String())
+		if len(pts) != 1 || pts[0].Hazard().Found() != held || (!held && pts[0].Body.Has("status")) {
+			t.Errorf("held, want %v: %+v", held, pts)
+		}
+	}
+}

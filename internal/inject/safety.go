@@ -158,6 +158,9 @@ var submitWords = map[string]string{
 	"config revision": whatAdmin, "config revisions": whatAdmin, "configuration": whatAdmin,
 	"custom field": whatAdmin, "custom fields": whatAdmin, "custom link": whatAdmin, "custom links": whatAdmin,
 	"export template": whatAdmin, "export templates": whatAdmin, "config template": whatAdmin, "config templates": whatAdmin,
+	// Who may move an issue from which status to which (Redmine's
+	// /workflows/update), and automations an app runs.
+	"workflow": whatAdmin, "workflows": whatAdmin,
 	"config context": whatAdmin, "config contexts": whatAdmin, "event rule": whatAdmin, "event rules": whatAdmin,
 	"data source": whatAdmin, "data sources": whatAdmin, "script": whatAdmin, "scripts": whatAdmin,
 	// Notifiers, which then send messages wherever they point (Mealie's
@@ -505,6 +508,10 @@ type Signals struct {
 	Confirms bool
 	// Header holds the request's headers (X-HTTP-Method-Override).
 	Header http.Header
+	// PageForm says the request is a page's form, sent with the values the
+	// page showed: a setting among its fields stays as it was, or takes a
+	// new record's default (heldAlone).
+	PageForm bool
 }
 
 // HazardOf assesses a request: its method, URL, and what else is known
@@ -545,7 +552,7 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		for _, seg := range strings.Split(u.Path, "/") {
 			seg = strings.TrimSuffix(seg, path.Ext(seg))
 			if sw := words(seg); !isSlug(seg, sw) {
-				ws = append(ws, sw...)
+				ws = append(ws, withoutRecordRoles(sw)...)
 			}
 		}
 		if what, w := match(ws, lookup, true); what != "" {
@@ -631,13 +638,23 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 				names = append(names, k)
 			}
 		}
+		var settings []string
+		others := 0
 		for _, n := range names {
-			if what, w := match(words(n), forStateNames, false); what != "" {
+			if what, w := match(words(n), forStateNames, false); what != "" && (!s.PageForm || !heldAlone(w, names)) {
 				return hazard(what, w)
 			}
-			if ws := words(n); len(ws) > 1 && settingFields[ws[0]] {
-				return hazard(whatAdmin, n)
+			switch ws := words(n); {
+			case len(ws) > 1 && settingFields[ws[0]]:
+				settings = append(settings, n)
+			case n != "_method" && !nonceParams[strings.ToLower(n)]:
+				others++
 			}
+		}
+		// One such field among many is a record's (a NetBox device's
+		// config_template), not the site's configuration.
+		if len(settings) > 1 || (len(settings) == 1 && others <= 2) {
+			return hazard(whatAdmin, settings[0])
 		}
 	}
 	keys := make([]string, 0, len(s.Values))
@@ -714,6 +731,44 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 	return Hazard{}
 }
 
+// heldAlone reports whether a field that sets a record's state (named by
+// the words w: stateNameWords) is left alone by itself, the rest of its
+// page's form being tested: who may see the record (Gitea's profile, with
+// its name, biography, and website; Redmine's new project), and a role
+// that isn't a person's (a NetBox device's). A person's roles hold their
+// whole form: unchecked ones aren't sent, and its other fields are the
+// account's.
+func heldAlone(w string, names []string) bool {
+	switch w {
+	case "archived", "visibility", "is public", "enabled module names":
+		return true
+	case "role", "roles", "role id", "role ids":
+		return !slices.ContainsFunc(names, func(n string) bool { return personField.MatchString(fieldLeaf(n)) })
+	}
+	return false
+}
+
+// personField is a field (its last name part, separators removed) of a
+// person's account or membership.
+var personField = regexp.MustCompile(`(?i)^(?:e?mail(?:address)?|login|user(?:name|s|ids?)?|members?|memberids?|pass(?:word|wd)?\d?|pwd)$`)
+
+// personWords, before "role" in a path's segment, say it's a person's.
+var personWords = map[string]bool{"user": true, "users": true, "account": true, "accounts": true, "member": true, "members": true,
+	"group": true, "groups": true, "team": true, "teams": true, "admin": true, "manage": true, "assign": true, "change": true,
+	"set": true, "update": true, "edit": true, "add": true, "new": true, "create": true, "access": true, "security": true,
+	"permission": true, "permissions": true, "org": true, "organization": true, "project": true, "staff": true}
+
+// withoutRecordRoles is a path segment's words without the role in a
+// record's role (NetBox's /dcim/device-roles/, /inventory-item-roles/):
+// what a thing is for, not what someone may do.
+func withoutRecordRoles(ws []string) []string {
+	n := len(ws)
+	if n < 2 || (ws[n-1] != "role" && ws[n-1] != "roles") || slices.ContainsFunc(ws[:n-1], func(w string) bool { return personWords[w] }) {
+		return ws
+	}
+	return ws[:n-1]
+}
+
 // Hazard assesses the request a point sends.
 func (p Point) Hazard() Hazard {
 	// The point's own field locks the account out (Kimai's profile form's
@@ -723,7 +778,15 @@ func (p Point) Hazard() Hazard {
 	if leaf := fieldLeaf(p.Name); lockoutField.MatchString(leaf) {
 		return hazard(whatAccount, "the field "+p.Name+" can lock the account or force a new password")
 	}
-	s := Signals{Labels: p.Context, Confirms: p.Confirms, Header: p.Header, Values: map[string]string{}}
+	kind, raw, fromPage := strings.Cut(p.Source, "@")
+	s := Signals{Labels: p.Context, Confirms: p.Confirms, Header: p.Header, Values: map[string]string{},
+		PageForm: fromPage && (kind == "form" || kind == "rendered-form")}
+	// A setting the form is tested without (heldAlone).
+	if s.PageForm && p.Method != http.MethodGet && p.Method != http.MethodHead {
+		if what, w := match(words(p.Name), forStateNames, false); what != "" {
+			return hazard(what, w)
+		}
+	}
 	for k, vs := range p.Body {
 		s.Names = append(s.Names, k)
 		if len(vs) > 0 && isActionParam(k) {
@@ -738,7 +801,7 @@ func (p Point) Hazard() Hazard {
 		return h
 	}
 	// A form's point: the page it's on (see PageFormHazard).
-	if kind, raw, ok := strings.Cut(p.Source, "@"); ok && (kind == "form" || kind == "rendered-form" || kind == "script-path") {
+	if s.PageForm || (fromPage && kind == "script-path") {
 		if page, err := url.Parse(raw); err == nil {
 			return onSettingsPage(p.Method, page)
 		}
@@ -825,7 +888,7 @@ var passwordField = regexp.MustCompile(`(?i)(?:^|[-_\[]|plain|new|old|current|co
 
 // FormHazard assesses submitting an HTML form with its default values.
 func FormHazard(f htmlx.Form) Hazard {
-	s := Signals{Labels: f.Labels, Confirms: f.Confirms, Values: map[string]string{}}
+	s := Signals{Labels: f.Labels, Confirms: f.Confirms, Values: map[string]string{}, PageForm: true}
 	for _, fld := range f.Fields {
 		if fld.Type == "submit" || fld.Type == "image" || fld.Type == "button" || fld.Type == "reset" {
 			continue // their names and values are in the labels

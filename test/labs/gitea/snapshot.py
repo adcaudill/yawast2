@@ -69,6 +69,14 @@ print("keys", len(get("/user/keys")), "gpg", len(get("/user/gpg_keys")))
 print("emails", sorted(e["email"] for e in get("/user/emails")))
 print("oauth2 apps", len(get("/user/applications/oauth2")))
 print("hooks", len(get("/admin/hooks")) if True else 0)
+me = get("/users/scanadmin")
+print("profile", repr(me.get("full_name")), repr(me.get("description")), repr(me.get("website")), repr(me.get("location")), me.get("visibility"))
+# The records there from the start, which a scan's own push off the lists.
+print("## seeded issues")
+for fn, ns in {"scanadmin/lab-notes": [1, 2, 3], "alice/alice-project": [1, 2]}.items():
+    for n in ns:
+        i = get(f"/repos/{fn}/issues/{n}")
+        print("seeded", fn, n, i["state"], i.get("is_locked"), repr(i["title"]), hashlib.sha256((i.get("body") or "").encode()).hexdigest()[:12], repr(i.get("ref")))
 print("## issues")
 for fn in ["scanadmin/lab-notes", "alice/alice-project"]:
     for i in get(f"/repos/{fn}/issues?state=all&type=issues&limit=50"):

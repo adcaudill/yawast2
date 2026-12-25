@@ -104,7 +104,9 @@ func submitted(f htmlx.Form) url.Values {
 // beside Save) is sent with another that doesn't, alone: its other
 // buttons, and their labels, are left out. A button known only by its text
 // can't be told from the others' labels; the form stays as it is (and is
-// held).
+// held). Where every named button looks destructive, but the form has
+// another without a name, it's sent as that one sends it, with none of them
+// (Gitea's Comment, beside a Close Issue named status).
 func safeSubmit(f htmlx.Form) htmlx.Form {
 	var buttons []int
 	for i, fld := range f.Fields {
@@ -112,10 +114,10 @@ func safeSubmit(f htmlx.Form) htmlx.Form {
 			buttons = append(buttons, i)
 		}
 	}
-	if len(buttons) < 2 || !FormHazard(f).Found() {
+	if len(buttons) == 0 || !FormHazard(f).Found() {
 		return f
 	}
-	for _, keep := range buttons {
+	for _, keep := range append(buttons, -1) {
 		v := f
 		v.Fields, v.Labels = nil, nil
 		var others []string
@@ -139,6 +141,9 @@ func safeSubmit(f htmlx.Form) htmlx.Form {
 			if !drop {
 				v.Labels = append(v.Labels, l)
 			}
+		}
+		if keep == -1 && len(f.PlainButtons) == 0 {
+			break // no other button to press
 		}
 		if !FormHazard(v).Found() {
 			return v

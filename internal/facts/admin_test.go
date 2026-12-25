@@ -90,3 +90,26 @@ func TestAdminAreaSignedInMenu(t *testing.T) {
 		}
 	}
 }
+
+// TestAdminAreaOwnSpace: the space of an administrator named like the
+// administration (Gitea's /scanadmin, linked from the menu) isn't it: its
+// repositories' forms are tested.
+func TestAdminAreaOwnSpace(t *testing.T) {
+	const nav = `<a href="/admin">Site Administration</a><a href="/scanadmin">Profile</a><a href="/site-admin">Setup</a>`
+	for _, menu := range []string{nav, `<a href="/admin">Site Administration</a>`} { // in the home page's menu, or only the hub's
+		root := adminPage(t, "http://gt.test/", `<a href="/user/login">Sign in</a>`)
+		env := &engine.Env{Target: root.Request.URL, KB: engine.NewKB()}
+		engine.Set(env.KB, Root, root)
+		engine.Set(env.KB, Session, SessionInfo{User: "scanadmin"})
+		engine.Append(env.KB, Pages, adminPage(t, "http://gt.test/", menu),
+			adminPage(t, "http://gt.test/admin", nav+`<a href="/admin/users">Accounts</a>`))
+		for u, want := range map[string]bool{
+			"/scanadmin/lab-notes/issues/new": false, "/scanadmin": false, "/admin/users/new": true, "/site-admin": true,
+		} {
+			pu, _ := url.Parse("http://gt.test" + u)
+			if _, in := InAdminArea(env, "POST", pu); in != want {
+				t.Errorf("POST %s: in the admin area %v, want %v (%+v)", u, in, want, AdminArea(env))
+			}
+		}
+	}
+}
