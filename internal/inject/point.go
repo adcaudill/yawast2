@@ -294,6 +294,18 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	for k, vs := range p.Header {
 		req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 	}
+	if method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions && !p.ReadOnly {
+		// As a browser sends: applications refuse a form from another site
+		// by them, and one without them too (Dolibarr with a page that says
+		// 200, Django over HTTPS), and nothing sent would reach the input.
+		page := p.page()
+		if req.Header.Get("Referer") == "" {
+			req.Header.Set("Referer", page.String())
+		}
+		if req.Header.Get("Origin") == "" {
+			req.Header.Set("Origin", page.Scheme+"://"+page.Host)
+		}
+	}
 
 	// Go sends no header with a line break or a NUL in it ("invalid header
 	// field value"): not a request a check can make, nor one that failed
@@ -375,6 +387,21 @@ func (p Point) restoreRequest(ctx context.Context) (*http.Request, error) {
 // comparison against payload responses.
 func (p Point) Baseline(ctx context.Context) (*http.Request, error) {
 	return p.Build(ctx, p.Value, Replace)
+}
+
+// page is the address of the page the point was found on, as Source names
+// it (form@http://...), or its own where that's not a page of the same site.
+func (p Point) page() *url.URL {
+	if _, at, ok := strings.Cut(p.Source, "@"); ok {
+		if u, err := url.Parse(at); err == nil && u.Scheme == p.URL.Scheme && u.Host == p.URL.Host {
+			c := *u
+			c.User, c.Fragment, c.RawFragment = nil, "", ""
+			return &c
+		}
+	}
+	c := *p.URL
+	c.User, c.Fragment, c.RawFragment = nil, "", ""
+	return &c
 }
 
 // PercentEncode writes v as encodeURIComponent does: a space as %20.

@@ -1,6 +1,8 @@
 package inject
 
 import (
+	"context"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -106,5 +108,37 @@ func TestSafeSubmitPlainButton(t *testing.T) {
 		if len(pts) != 1 || pts[0].Hazard().Found() != held || (!held && pts[0].Body.Has("status")) {
 			t.Errorf("held, want %v: %+v", held, pts)
 		}
+	}
+}
+
+// TestSameSiteHeaders: a form is sent with the page it's on as a browser
+// would name it; a captured header, and a payload in it, are kept.
+func TestSameSiteHeaders(t *testing.T) {
+	u, _ := url.Parse("https://shop.example.com/save?id=1")
+	at := func(p Point, payload string) http.Header {
+		t.Helper()
+		req, err := p.Build(context.Background(), payload, Replace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return req.Header
+	}
+	form := Point{Method: "POST", URL: u, Location: LocForm, Name: "a", Body: url.Values{"a": {"1"}}, Source: "form@https://shop.example.com/edit?id=1#top"}
+	if h := at(form, "x"); h.Get("Referer") != "https://shop.example.com/edit?id=1" || h.Get("Origin") != "https://shop.example.com" {
+		t.Errorf("form: %v", h)
+	}
+	form.Source = "form@https://other.example.com/"
+	if h := at(form, "x"); h.Get("Referer") != "https://shop.example.com/save?id=1" {
+		t.Errorf("found elsewhere: %v", h)
+	}
+	form.Header = http.Header{"Origin": {"https://app.example.com"}}
+	if h := at(form, "x"); h.Get("Origin") != "https://app.example.com" {
+		t.Errorf("captured: %v", h)
+	}
+	if h := at(Point{Method: "POST", URL: u, Location: LocHeader, Name: "Referer"}, "payload"); h.Get("Referer") != "payload" {
+		t.Errorf("payload: %v", h)
+	}
+	if h := at(Point{Method: "GET", URL: u, Location: LocQuery, Name: "id"}, "x"); h.Get("Referer")+h.Get("Origin") != "" {
+		t.Errorf("GET: %v", h)
 	}
 }

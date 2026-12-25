@@ -6,6 +6,7 @@ package facts
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -397,6 +398,13 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		// without (a link's empty target= beside a product's known
 		// target=db_sql.php: the value shows what the input takes).
 		old := out[i]
+		if strings.HasPrefix(p.Source, "scripted-form@") {
+			out[i].Body = scriptSet(old, p)
+			if old.Value == "" {
+				out[i].Value = p.Value
+			}
+			continue
+		}
 		if old.Value == "" && p.Value != "" {
 			out[i], old = p, p
 		}
@@ -407,6 +415,29 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		out[i] = others
 	}
 	return perRoute(out)
+}
+
+// scriptSet is a form's body with the fields the page left empty as its
+// script set them on sending it (OpenEMR's reports run only with
+// form_refresh=true, which their Refresh link sets).
+func scriptSet(old, sent inject.Point) url.Values {
+	if old.Restore != nil || old.Location != sent.Location || (old.Location != inject.LocForm && old.Location != inject.LocMultipart) {
+		return old.Body
+	}
+	var body url.Values
+	for k, vs := range sent.Body {
+		if was, ok := old.Body[k]; len(vs) == 0 || vs[0] == "" || !ok || strings.Join(was, "") != "" {
+			continue
+		}
+		if body == nil {
+			body = maps.Clone(old.Body)
+		}
+		body[k] = slices.Clone(vs)
+	}
+	if body == nil {
+		return old.Body
+	}
+	return body
 }
 
 // Records' own paths: a position where five or more paths with the same

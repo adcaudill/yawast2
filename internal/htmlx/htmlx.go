@@ -60,10 +60,13 @@ type Form struct {
 	// confirmation before it is submitted (onsubmit or onclick calling
 	// confirm(), or a data-confirm attribute).
 	Confirms bool
-	// Button says the form has a button that only runs a script; OnSubmit,
-	// that a script runs before it is sent.
+	// Button says the form has a button, or a link, that sends it by a
+	// script; OnSubmit, that a script runs before it is sent.
 	Button, OnSubmit bool
 }
+
+// submits is code that sends a form.
+var submits = regexp.MustCompile(`(?i)submit\b[^;]*\(`)
 
 // Link is a link and what the page says about it.
 type Link struct {
@@ -177,6 +180,12 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 			}
 			switch n.Data {
 			case "a", "area":
+				if cur != nil && n.Data == "a" {
+					// A link in a form that sends it (OpenEMR's reports).
+					click, _ := attr(n, "onclick")
+					href, _ := attr(n, "href")
+					cur.Button = cur.Button || submits.MatchString(click) || submits.MatchString(href) && strings.HasPrefix(strings.ToLower(href), "javascript:")
+				}
 				if v, ok := attr(n, "href"); ok {
 					text := []string{textOf(n)}
 					for _, k := range []string{"title", "aria-label", "alt"} {
