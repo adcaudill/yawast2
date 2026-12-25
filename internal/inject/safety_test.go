@@ -615,3 +615,26 @@ func TestAddsAdminContent(t *testing.T) {
 		t.Error("a content path whose form deletes")
 	}
 }
+
+// TestSignInNamePoints: the name an existing account signs in with isn't a
+// point to vary; its other fields are, and so is a new account's name.
+func TestSignInNamePoints(t *testing.T) {
+	u, _ := url.Parse("https://x.test/en/profile/alice/edit")
+	for _, c := range []struct {
+		name, value string
+		edit, held  bool
+	}{
+		{"user_edit[username]", "alice", true, true}, {"login", "alice", true, true}, {"user[login_name]", "alice", true, true},
+		{"user_edit[username]", "", true, false}, {"user_edit[username]", "alice", false, false},
+		{"user_edit[alias]", "Alice", true, false}, {"user_edit[title]", "Ms", true, false}, {"name", "Alice", true, false},
+	} {
+		p := Point{Method: "POST", URL: u, Location: LocForm, Name: c.name, Value: c.value, Body: url.Values{c.name: {c.value}},
+			Source: "form@https://x.test/en/profile/alice/edit"}
+		if c.edit {
+			p.Restore = url.Values{c.name: {c.value}}
+		}
+		if got := p.Hazard().Found(); got != c.held {
+			t.Errorf("%s=%q edit %v: held %v, want %v", c.name, c.value, c.edit, got, c.held)
+		}
+	}
+}

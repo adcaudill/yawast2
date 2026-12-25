@@ -179,6 +179,9 @@ func Editing(sub *Submission, fields map[string]htmlx.Field) bool {
 		if last := segs[len(segs)-1]; last == "new" || last == "create" || last == "add" {
 			return false
 		}
+		if sub.Points[0].Restore != nil {
+			return true // its fields may all be empty
+		}
 		for _, f := range fields {
 			switch f.Type {
 			case "hidden", "submit", "button", "image", "checkbox", "radio", "file", "password", "select", "select-one", "select-multiple":

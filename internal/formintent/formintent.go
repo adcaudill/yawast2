@@ -39,6 +39,9 @@ var (
 	// editPath is a path that edits an account or a record: its settings,
 	// its profile, its edit page.
 	editPath = regexp.MustCompile(`(?i)setting|preference|profile|account|/edit|/update|/my(?:/|$)|/me(?:/|$)`)
+	// editSegment is an edit page's path, whose record's fields may all be
+	// empty (Kimai's /invoice/edit/1: a payment date, a comment).
+	editSegment = regexp.MustCompile(`(?i)/edit(?:/|$)`)
 	// searchName is a search's field.
 	searchName = regexp.MustCompile(`(?i)^(?:q|query|search|term|s|keywords?|filter)$`)
 	searchPath = regexp.MustCompile(`(?i)search|find|filter|lookup`)
@@ -111,7 +114,7 @@ func Classify(action *url.URL, f htmlx.Form) Intent {
 		return Create
 	case override == "PUT" || override == "PATCH":
 		return Edit
-	case filled && editPath.MatchString(path):
+	case filled && editPath.MatchString(path), passwords == 0 && editSegment.MatchString(path):
 		return Edit
 	case passwords > 0:
 		return Other // a password change, a deletion's confirmation

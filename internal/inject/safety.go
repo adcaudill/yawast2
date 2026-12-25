@@ -837,6 +837,12 @@ func (p Point) Hazard() Hazard {
 	if leaf := fieldLeaf(p.Name); lockoutField.MatchString(leaf) {
 		return hazard(whatAccount, "the field "+p.Name+" can lock the account or force a new password")
 	}
+	// The name someone signs in with, in a form that edits their account:
+	// they couldn't sign in with a payload in it, and where the record's
+	// address has it (Kimai's /profile/alice/edit) it can't be put back.
+	if p.Restore != nil && !p.Idempotent() && strings.TrimSpace(p.Restore.Get(p.Name)) != "" && signInField.MatchString(fieldLeaf(p.Name)) {
+		return hazard(whatAccount, "the field "+p.Name+" is the name an account signs in with")
+	}
 	kind, raw, fromPage := strings.Cut(p.Source, "@")
 	s := Signals{Labels: p.Context, Confirms: p.Confirms, Header: p.Header, Values: map[string]string{},
 		PageForm: fromPage && (kind == "form" || kind == "rendered-form")}
@@ -1017,6 +1023,10 @@ func slugTarget(p string) bool {
 var lockoutField = regexp.MustCompile(`(?i)^(?:requires?passwordreset|requirespasswordchange|requirepasswordchange|` +
 	`mustchangepassword|forcepasswordchange|forcepasswordreset|passwordresetrequired|passwordchangerequired|` +
 	`passwordexpired|pwreset|enabled|active|isactive|locked|islocked|disabled|suspended|banned|blocked)$`)
+
+// signInField is a field (its last name part, separators removed) that
+// holds the name an account signs in with.
+var signInField = regexp.MustCompile(`^(?:user|login|account)name$|^(?:login|userlogin|uname)$`)
 
 // fieldLeaf is a field name's last part, without separators: user_edit[
 // requiresPasswordReset] is requirespasswordreset, must_change_password

@@ -350,7 +350,9 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 				}
 			}
 			tp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)=1")
-			fp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)="+strconv.Itoa(inject.Number(2, 99)))
+			// As long as the true one: a field that takes so many characters
+			// refused only the longer (Kimai's postcode, 20).
+			fp = strings.ReplaceAll(c.tmpl, "{c}", "count(/*)="+strconv.Itoa(inject.Number(2, 9)))
 			// Odd rounds false first: a page whose answer alternates with
 			// the requests answers by turn, not by condition.
 			var te, fe *httpx.Exchange

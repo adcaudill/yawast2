@@ -23,6 +23,7 @@ func TestClassify(t *testing.T) {
 		{"a search posted", `<form method="post" action="/labels/search"><input name="q"></form>`, Search},
 		{"OpenProject's settings, PATCH", `<form method="post" action="/my/settings"><input type="hidden" name="_method" value="patch">` +
 			`<select name="user[language]"><option value="en" selected>English</option></select></form>`, Edit},
+		{"an edit page with nothing filled in", `<form method="post" action="/en/invoice/edit/1"><input type="date" name="paymentDate"><textarea name="comment"></textarea></form>`, Edit},
 		{"a profile filled in", `<form method="post" action="/profile"><input name="name" value="Ann"></form>`, Edit},
 		{"Redmine's news, to its list", `<form method="post" action="/projects/handbook/news"><input name="news[title]"><textarea name="news[description]"></textarea></form>`, Create},
 		{"WordPress's comment", `<form method="post" action="/wp-comments-post.php"><textarea name="comment"></textarea><input name="author"><input name="email"></form>`, Create},
