@@ -174,6 +174,12 @@ func TestSubmitLink(t *testing.T) {
 	defer srv.Close()
 	got := bodies{map[string]string{}}
 	enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, Crawl{MaxPages: 5}, ScriptedForms{}, got)
+	// With --param, the form's other fields still count.
+	one := bodies{map[string]string{}}
+	enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{Params: []string{"code"}}, recon.Root{}, Crawl{MaxPages: 5}, ScriptedForms{}, one)
+	if b := one.got["code"]; len(one.got) != 1 || !strings.Contains(b, "refresh=true") {
+		t.Errorf("with --param: %v", one.got)
+	}
 	if b := got.got["code"]; !strings.Contains(b, "refresh=true") || !strings.Contains(b, "kind=all") {
 		t.Errorf("body %q", b)
 	}

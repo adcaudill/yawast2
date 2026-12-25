@@ -378,6 +378,11 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 	live, _ := engine.Get(env.KB, LivePoints)
 	scripted := map[string]inject.Point{} // forms as their scripts send them, by address
 	for _, p := range append(engine.Slice(env.KB, TargetPoints), engine.Slice(env.KB, Points)...) {
+		if strings.HasPrefix(p.Source, "scripted-form@") {
+			if k := p.Method + " " + p.URL.String(); p.Body != nil && scripted[k].Body == nil {
+				scripted[k] = p
+			}
+		}
 		if len(env.Settings.Params) > 0 && !slices.Contains(env.Settings.Params, p.Name) {
 			continue
 		}
@@ -386,11 +391,6 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		}
 		if q, ok := live[p.Key()]; ok && strings.HasPrefix(p.Source, "openapi@") {
 			p = q
-		}
-		if strings.HasPrefix(p.Source, "scripted-form@") {
-			if k := p.Method + " " + p.URL.String(); p.Body != nil && scripted[k].Body == nil {
-				scripted[k] = p
-			}
 		}
 		p = accepted(forms, p)
 		k := p.Key()
