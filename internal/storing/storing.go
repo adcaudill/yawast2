@@ -447,8 +447,14 @@ func (st *Store) FreshForm(ctx context.Context, sub *Submission) ([]htmlx.Field,
 
 // Submit sends sub with values in place of its fields' own, and returns
 // the response and the page a redirect leads to. A JSON submission is
-// sent field by field: use SendJSON.
+// sent field by field: use SendJSON. A form that edits a record is sent as
+// it's shown: its unticked boxes are the record's (Kimai's profile has one
+// that asks for a new password at the next page, and one filled-in
+// submission ticked it).
 func (st *Store) Submit(ctx context.Context, sub *Submission, values map[string]string) (ex, after *httpx.Exchange) {
+	if sub.Kind == "form" && sub.Points[0].Restore != nil {
+		return st.SubmitAsShown(ctx, sub, values)
+	}
 	return st.submit(ctx, sub, values, inject.Fill)
 }
 
