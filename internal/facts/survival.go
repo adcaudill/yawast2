@@ -3,6 +3,7 @@ package facts
 import (
 	"bytes"
 	"context"
+	"slices"
 	"strings"
 	"sync"
 
@@ -137,32 +138,58 @@ func Survival(ctx context.Context, env *engine.Env, p inject.Point) *Probed {
 	return e.res
 }
 
-// SurvivalRefused sends point p's character-survival probe in a form left
-// incomplete: one that accepts the value redirects or says so, and shows it
-// only where it refuses the rest (Dolibarr's new company). It returns the
-// point that shows the value; nil when none does.
+// SurvivalRefused sends point p's character-survival probe in a form the
+// server refuses: one that accepts the value redirects or says so, and shows
+// it only in the form it gives back (Dolibarr's new company). First with the
+// other fields empty; then, for a record that must differ from the others, a
+// second time with the same code or login, as some forms keep what was entered
+// only past their first checks. It returns the point that shows the value;
+// nil when none does.
 func SurvivalRefused(ctx context.Context, env *engine.Env, p inject.Point) (inject.Point, *Probed) {
-	q, ok := p.Incomplete()
-	if !ok {
-		return p, nil
+	probe := func(q inject.Point) *Probed {
+		pr := inject.NewProbe()
+		req, err := q.Build(ctx, pr.Payload(), inject.Replace)
+		if err != nil {
+			return nil
+		}
+		ex, err := env.HTTP.Do(req)
+		if err != nil {
+			return nil
+		}
+		res := &Probed{Probe: pr, Exchange: ex, At: map[int]inject.Survival{}}
+		for _, off := range pr.Offsets(ex.Body) {
+			res.At[off] = pr.Read(ex.Body, off)
+		}
+		return res
 	}
-	pr := inject.NewProbe()
-	req, err := q.Build(ctx, pr.Payload(), inject.Replace)
-	if err != nil {
-		return p, nil
+	// Shown somewhere other than in links, encoded.
+	shows := func(res *Probed) bool {
+		for _, sv := range res.At {
+			if sv['<'] != inject.URLEncoded {
+				return true
+			}
+		}
+		return false
 	}
-	ex, err := env.HTTP.Do(req)
-	if err != nil {
-		return p, nil
+	var link *Probed
+	var linked inject.Point
+	if q, ok := p.Incomplete(); ok {
+		if res := probe(q); res != nil && res.Reflected() {
+			if shows(res) {
+				return q, res
+			}
+			link, linked = res, q
+		}
 	}
-	res := &Probed{Probe: pr, Exchange: ex, At: map[int]inject.Survival{}}
-	for _, off := range pr.Offsets(ex.Body) {
-		res.At[off] = pr.Read(ex.Body, off)
+	if q := p; len(q.Generated) > 0 && !slices.Contains(q.Generated, q.Name) {
+		q.Generated = nil
+		if first := probe(q); first != nil && ctx.Err() == nil {
+			if res := probe(q); res != nil && shows(res) {
+				return q, res
+			}
+		}
 	}
-	if !res.Reflected() {
-		return p, nil
-	}
-	return q, res
+	return linked, link
 }
 
 // shownIn reports whether s is in ex's body or headers, or on the page a

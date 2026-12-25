@@ -56,7 +56,7 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 * A form is no longer sent with its Cancel button when another button, even one without a name, sends it.
 * Links that change an application's settings when followed (`action=setmod`, `action=setgeneraterule&value=none`), or whose confirmation is already given (`action=reset&confirm=yes`), are left alone unless `--destructive` is given. Before, scans of Dolibarr changed its settings.
 * Reflected cross-site scripting is found where a page writes the value in two similar places and encodes only the first.
-* Reflected cross-site scripting is also looked for in the form an application shows again when a required field is missing: a form with everything filled in is accepted, and redirects without showing the value.
+* Reflected cross-site scripting is also looked for in the form an application shows again when a required field is missing, or when the record exists already: a form with everything filled in is accepted, and redirects without showing the value.
 * Reflected cross-site scripting is found where the application drops any value with a double quote in it, and the value otherwise appears both encoded in a link and unescaped in the page.
 * A request header that an application's layout writes unescaped into every page (`inject.xss.reflected`) is one finding that lists the other pages, not one for each page.
 * JWT forgeries are tested on applications that sign in with a bearer token. The scan's real token was put in their place, so none was tested, and a signature check could be reported as missing.

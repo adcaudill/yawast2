@@ -347,3 +347,38 @@ func TestQuoteEmptiesValue(t *testing.T) {
 		t.Errorf("findings: %+v", rep.Findings)
 	}
 }
+
+// TestShownWhenDuplicate: a form that forgets what was entered when its name
+// is missing, and shows it again, unescaped, when its code is taken.
+func TestShownWhenDuplicate(t *testing.T) {
+	var mu sync.Mutex
+	taken := map[string]bool{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		alias, code := "", "CU2612-0003"
+		if r.Method == http.MethodPost && r.PostFormValue("name") != "" {
+			code = r.PostFormValue("code")
+			mu.Lock()
+			used := taken[code]
+			taken[code] = true
+			mu.Unlock()
+			if !used {
+				http.Redirect(w, r, "/done", http.StatusFound)
+				return
+			}
+			alias = r.PostFormValue("alias")
+		}
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<html><form method="post" action="/company"><input name="name"><input name="code" value="%s"><input name="alias" value="%s"><input type="submit" value="Create"></form>`,
+			html.EscapeString(code), alias)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 5}, xss.Check{})
+	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "alias" {
+		t.Errorf("findings: %+v", rep.Findings)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(taken) > 12 {
+		t.Errorf("%d records made", len(taken))
+	}
+}
