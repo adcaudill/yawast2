@@ -6,6 +6,7 @@ import (
 	"context"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -47,6 +48,23 @@ func (Check) Meta() engine.Meta {
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	var skipped atomic.Int64
+	// A header that every page's layout writes (Dolibarr's stylesheet link,
+	// from Accept-Language) is one flaw: a finding for the first page, with
+	// the others that write it in the same place.
+	var headers []*finding.Finding
+	alsoOn := map[string][]string{}
+	place := func(f *finding.Finding) string {
+		d := f.Evidence.Data
+		return strings.Join([]string{f.RuleID, f.Location.Parameter, d["context"], d["element"], d["attribute"]}, "|")
+	}
+	defer func() {
+		for _, f := range headers {
+			if o := alsoOn[place(f)]; len(o) > 0 {
+				f.Evidence.Data["also_on"] = strings.Join(o, "\n")
+			}
+			env.Emit(*f)
+		}
+	}()
 	for ctx, p := range facts.EachPoint(ctx, env) {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -54,8 +72,15 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		if !env.AllowsPoint(p) {
 			continue
 		}
-		if f := testPoint(ctx, env, p, &skipped); f != nil {
+		f := testPoint(ctx, env, p, &skipped)
+		switch {
+		case f == nil:
+		case p.Location != inject.LocHeader || f.Evidence.Data == nil:
 			env.Emit(*f)
+		case slices.ContainsFunc(headers, func(h *finding.Finding) bool { return place(h) == place(f) }):
+			alsoOn[place(f)] = append(alsoOn[place(f)], f.Location.URL)
+		default:
+			headers = append(headers, f)
 		}
 	}
 	for _, p := range pathInfoPoints(env) {

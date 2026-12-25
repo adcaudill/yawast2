@@ -1,6 +1,7 @@
 package xss_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"html"
@@ -16,6 +17,8 @@ import (
 	"github.com/adcaudill/yawast2/checks/recon"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
+	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/inject"
 )
 
 var jsEscape = strings.NewReplacer(`\`, `\\`, `'`, `\'`, `"`, `\"`)
@@ -263,4 +266,36 @@ func TestSafeThenUnsafe(t *testing.T) {
 	if f := enginetest.Find(rep, "inject.xss.reflected"); len(f) != 1 || f[0].Location.Parameter != "data" {
 		t.Errorf("findings: %+v", rep.Findings)
 	}
+}
+
+// TestHeaderOnEveryPage: a header the layout writes on every page is one
+// finding, naming the other pages.
+func TestHeaderOnEveryPage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<html><link rel="stylesheet" href="/style.css?lang=%s"><a href="/a">a</a><a href="/b">b</a>%s`,
+			r.Header.Get("Accept-Language"), r.URL.Path)
+	}))
+	defer srv.Close()
+	rep := enginetest.Run(t, srv.URL+"/", engine.Safe, recon.Root{}, discovery.Crawl{MaxPages: 5}, headerPoints{}, xss.Check{})
+	f := enginetest.Find(rep, "inject.xss.reflected")
+	if len(f) != 1 || f[0].Location.Parameter != "Accept-Language" || strings.Count(f[0].Evidence.Data["also_on"], "\n") != 1 {
+		t.Errorf("findings: %+v", f)
+	}
+}
+
+// headerPoints gives each page the Accept-Language header to test.
+type headerPoints struct{}
+
+func (headerPoints) Meta() engine.Meta {
+	return engine.Meta{ID: "test.header-points", Name: "Header points", Description: "x", Phase: engine.PhaseDiscovery, Intrusiveness: engine.Passive}
+}
+
+func (headerPoints) Run(_ context.Context, env *engine.Env) error {
+	for _, u := range []string{"/", "/a", "/b"} {
+		at := *env.Target
+		at.Path = u
+		engine.Append(env.KB, facts.Points, inject.Point{Method: "GET", URL: &at, Location: inject.LocHeader, Name: "Accept-Language", Source: "test"})
+	}
+	return nil
 }

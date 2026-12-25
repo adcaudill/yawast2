@@ -60,6 +60,7 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 * A form is no longer sent with its Cancel button when another button, even one without a name, sends it.
 * Links that change an application's settings when followed (`action=setmod`, `action=setgeneraterule&value=none`), or whose confirmation is already given (`action=reset&confirm=yes`), are left alone unless `--destructive` is given. Before, scans of Dolibarr changed its settings.
 * Reflected cross-site scripting is found where a page writes the value in two similar places and encodes only the first.
+* A request header that an application's layout writes unescaped into every page (`inject.xss.reflected`) is one finding that lists the other pages, not one for each page.
 * JWT forgeries are tested on applications that sign in with a bearer token. The scan's real token was put in their place, so none was tested, and a signature check could be reported as missing.
 * Slow regular expressions (`inject.redos`) are confirmed by timing the slow and the plain input in turns, so a server busy for a while isn't reported.
 * Blind SQL injection on Oracle and SQLite, which have no sleep, is confirmed by whether heavy queries take longer than light ones over two rounds, not by exact seconds.
