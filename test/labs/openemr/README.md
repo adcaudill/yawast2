@@ -20,12 +20,15 @@ Prove the flaws and scan on separate, fresh labs: both write to it.
 
 ## Results
 
-With the flawed inputs named by `--param`, which takes about 7 minutes, yawast finds 2 of the 10
-(1 when the lab was made), and 3 with `--destructive`. `usergroup_admin.php` and
-`forms_admin.php` are held by the safety filter without it, and nothing the crawl reaches links
-to `eye_mag/view.php`, `ajax_code.php`, or `patient_select.php`. `controller.php`'s `patient_id` is
-tested and missed. `non_reported.php`'s `form_code` was missed because its form was sent without
-what its script sets; that is fixed, and not yet rescanned here.
+With the flawed inputs named by `--param`, which takes about 7 minutes, yawast finds 4 of the 10
+(1 when the lab was made), and 5 with `--destructive` (December 2026, before 0.17.0). The rest are:
+
+- on pages nothing the crawl reaches links to: `eye_mag/view.php` (two flaws), `ajax_code.php`,
+  and `patient_select.php`;
+- in a form the safety filter holds, `usergroup_admin.php`: `--destructive` tests its `lname`,
+  and misses it, as it is stored.
+
+`forms_admin.php`'s `id` is found only with `--destructive`.
 
 Two things here once kept a scan from seeing the application at all. A registration dialog
 opens over the sign-in form and takes the keys typed into it, and the menu is drawn by a

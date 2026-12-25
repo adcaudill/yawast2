@@ -142,7 +142,10 @@ type Point struct {
 }
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
-// so the same parameter discovered on multiple pages collapses to one point.
+// so the same parameter discovered on multiple pages collapses to one point,
+// except on the screens a front controller picks by bare words in the query
+// (OpenEMR's controller.php?document&view and ?document&list), each a page
+// of its own.
 func (p Point) Key() string {
 	path := p.URL.Path
 	if p.Location == LocPath { // /item/1 and /item/2 are one point: /item/{}
@@ -153,10 +156,55 @@ func (p Point) Key() string {
 	}
 	return strings.Join([]string{
 		strings.ToUpper(p.Method),
-		p.URL.Scheme + "://" + p.URL.Host + path,
+		p.URL.Scheme + "://" + p.URL.Host + path + screen(p.URL.RawQuery, p.Name),
 		string(p.Location),
 		indexedName.ReplaceAllString(p.Name, "[]"),
 	}, "|")
+}
+
+// bareWord is a query's key that names a screen; numbers and long tokens
+// (?1700000000, a cache's version) don't.
+var bareWord = regexp.MustCompile(`^[A-Za-z][A-Za-z_-]{1,30}$`)
+
+// screen is the words a query has without a value, other than name.
+func screen(rawQuery, name string) string {
+	var ws []string
+	for _, kv := range strings.Split(rawQuery, "&") {
+		if bareWord.MatchString(kv) && kv != name {
+			ws = append(ws, kv)
+		}
+	}
+	if len(ws) == 0 {
+		return ""
+	}
+	return "?" + strings.Join(ws, "&")
+}
+
+// withValue is a query with name's value replaced, and all else as it was:
+// some applications read it by position, or tell ?view from ?view= (OpenEMR's
+// controller.php?document&view&patient_id=1).
+func withValue(rawQuery, name, val string) string {
+	pair := url.QueryEscape(name) + "=" + url.QueryEscape(val)
+	var out []string
+	set := false
+	for _, kv := range strings.Split(rawQuery, "&") {
+		if kv == "" {
+			continue
+		}
+		k, _, _ := strings.Cut(kv, "=")
+		if dec, err := url.QueryUnescape(k); err != nil || dec != name {
+			out = append(out, kv)
+			continue
+		}
+		if !set {
+			out = append(out, pair)
+			set = true
+		}
+	}
+	if !set {
+		out = append(out, pair)
+	}
+	return strings.Join(out, "&")
 }
 
 // maxOthers is the most other values kept of a parameter: more are records
@@ -251,9 +299,7 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 
 	switch p.Location {
 	case LocQuery:
-		q := u.Query()
-		q.Set(p.Name, val)
-		u.RawQuery = q.Encode()
+		u.RawQuery = withValue(u.RawQuery, p.Name, val)
 	case LocQueryName:
 		u.RawQuery = renamed(u.Query(), p.Name, val).Encode()
 	case LocPath:

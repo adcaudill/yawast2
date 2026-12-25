@@ -155,14 +155,24 @@ func (t *tester) run(ctx context.Context) *finding.Finding {
 	}
 	t.saw(b1)
 	// The sample value breaks the statement itself (a number where SQL
-	// wants a name: SkyWalking's metricName, a table): a word in its place
-	// may not, and then the input is tested from there.
-	if len(matchAll(b1.Body)) > 0 && t.p.Value != "" {
-		alt := t.p
-		alt.Value = "yw" + strings.ToLower(inject.Letters(6))
-		if req, err := alt.Baseline(ctx); err == nil {
+	// wants a name: SkyWalking's metricName, a table; nothing at all, from a
+	// list without options, in OpenEMR's "IN ()"): another in its place may
+	// not, and then the input is tested from there.
+	if len(matchAll(b1.Body)) > 0 {
+		values := []string{"yw" + strings.ToLower(inject.Letters(6))}
+		if t.p.Value == "" {
+			values = append([]string{"1"}, values...)
+		}
+		for _, v := range values {
+			alt := t.p
+			alt.Value = v
+			req, err := alt.Baseline(ctx)
+			if err != nil {
+				continue
+			}
 			if ex, err := t.env.HTTP.Do(req); err == nil && len(matchAll(ex.Body)) == 0 {
 				t.p, b1 = alt, ex
+				break
 			}
 		}
 	}

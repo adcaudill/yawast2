@@ -383,3 +383,29 @@ func TestOtherValues(t *testing.T) {
 		}
 	}
 }
+
+// TestEmptyListBreaksStatement: a list without options sends nothing, which
+// is an error of its own (IN ()); the input is tested from a number.
+func TestEmptyListBreaksStatement(t *testing.T) {
+	number := regexp.MustCompile(`^\d+( AND \d+=\d+)?$`)
+	for _, safe := range []bool{false, true} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/html")
+			if r.Method != http.MethodPost {
+				fmt.Fprint(w, `<html><form method="post" action="/report"><select name="codes[]" multiple></select><input type="submit" value="Report"></form>`)
+				return
+			}
+			v := r.PostFormValue("codes[]")
+			if v == "" || !safe && !number.MatchString(v) {
+				fmt.Fprint(w, "<html>You have an error in your SQL syntax; check the manual near ') and'")
+				return
+			}
+			fmt.Fprint(w, "<html>No records")
+		}))
+		defer srv.Close()
+		rep := enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, discovery.Crawl{MaxPages: 3}, sqli.Check{})
+		if f := enginetest.Find(rep, "inject.sqli"); (len(f) == 1) == safe {
+			t.Errorf("safe %v: findings %+v", safe, f)
+		}
+	}
+}
