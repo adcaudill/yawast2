@@ -259,3 +259,15 @@ func TestUniqueFieldNames(t *testing.T) {
 		}
 	}
 }
+
+func TestManyUniqueFields(t *testing.T) {
+	seen := map[string]bool{}
+	for _, v := range []string{"yawast", "yawast@example.com"} {
+		for range 1000 {
+			seen[anotherCode(v)] = true
+		}
+	}
+	if len(seen) < 1995 {
+		t.Errorf("%d different of 2000", len(seen))
+	}
+}

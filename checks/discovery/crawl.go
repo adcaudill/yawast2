@@ -302,25 +302,10 @@ func newFirst(queue []item, fetched map[string]int) {
 
 var numbers = regexp.MustCompile(`\d+`)
 
-// screenParam names a parameter that picks what a page does, where its
-// value is a word: card.php?action=create is another page than card.php,
-// with a form of its own.
-var (
-	screenParam = regexp.MustCompile(`(?i)^(?:action|act|do|op|mode|cmd|task|func|method|module|view|tab|route)$`)
-	screenWord  = regexp.MustCompile(`^[A-Za-z][\w-]{1,30}$`)
-)
-
 // pageShape is the URL's path with its numbers masked: /user/12 and /user/15
 // are one page of an application. What picks a screen of it stays.
 func pageShape(u *url.URL) string {
-	shape := numbers.ReplaceAllString(u.Path, "0")
-	q := u.Query()
-	for _, k := range slices.Sorted(maps.Keys(q)) {
-		if v := q.Get(k); screenParam.MatchString(k) && screenWord.MatchString(v) {
-			shape += "|" + strings.ToLower(k) + "=" + v
-		}
-	}
-	return shape
+	return numbers.ReplaceAllString(u.Path, "0") + inject.Screen(u.RawQuery, "")
 }
 
 // requeueReady moves the pages put off whose routes answer again to the

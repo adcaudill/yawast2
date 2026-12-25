@@ -260,17 +260,20 @@ var lastDigits = regexp.MustCompile(`\d+$`)
 var uniqueField = regexp.MustCompile(`(?i)(?:^|\[)(?:ref|reference|code|slug|sku)\]?$|(?:^|[\[_.-])(?:login|user_?name|e?mail|api_?key)\]?$`)
 
 // anotherCode is a code like v, with other digits at its end (an address's
-// name's).
+// name's): the last four, as a code's length is often checked; eight where v
+// has none, as the hundreds of records a scan makes would share some of four.
 func anotherCode(v string) string {
 	if name, domain, ok := strings.Cut(v, "@"); ok {
 		return anotherCode(name) + "@" + domain
 	}
+	n := 4
 	if !lastDigits.MatchString(v) {
-		v += "0000"
+		n = 8
+		v += strings.Repeat("0", n)
 	}
 	return lastDigits.ReplaceAllStringFunc(v, func(d string) string {
 		b := []byte(d)
-		for i := max(0, len(b)-4); i < len(b); i++ {
+		for i := max(0, len(b)-n); i < len(b); i++ {
 			b[i] = byte('0' + rand.IntN(10)) //nolint:gosec // only to differ from the codes used
 		}
 		return string(b)

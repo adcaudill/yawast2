@@ -305,6 +305,15 @@ func setsAction(v string) bool {
 	return ok && !strings.HasPrefix(rest, "ting") && !strings.HasPrefix(rest, "up") && !strings.Contains(rest, "pass")
 }
 
+// gluedDelete is an action that deletes, run together with what it deletes
+// (Dolibarr's action=delrights, action=delline).
+var (
+	gluedDelete = regexp.MustCompile(`(?i)^(?:del|delete|remove|rm)[a-z]{2,}$`)
+	notDelete   = regexp.MustCompile(`(?i)^(?:deliver|delay|delta|deleg|delphi|delux|remover)`)
+	// grants is an action on what an account may do (action=addrights).
+	grants = regexp.MustCompile(`(?i)^(?:add|del|set|give|grant|revoke|remove|delete|drop)[_-]?(?:user[_-]?)?(?:rights?|perms?|permissions?|roles?|privileges?|access)$`)
+)
+
 // confirmParams say, in a link with an action, that the person has already
 // been asked and agreed (action=reset&confirm=yes).
 var (
@@ -672,6 +681,11 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 			nonce, action, confirmed := false, false, false
 			for _, k := range names {
 				confirmed = confirmed || confirmParams[strings.ToLower(k)] && confirmValues[strings.ToLower(q.Get(k))]
+				if v := q.Get(k); isActionParam(k) && grants.MatchString(v) {
+					return hazard(whatAccount, v)
+				} else if isActionParam(k) && gluedDelete.MatchString(v) && !notDelete.MatchString(v) {
+					return hazard(whatDeletes, v)
+				}
 				if isActionParam(k) && setsAction(q.Get(k)) {
 					return hazard(whatAdmin, q.Get(k))
 				}

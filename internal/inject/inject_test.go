@@ -141,7 +141,13 @@ func TestKeyScreens(t *testing.T) {
 	if key("document&view&patient_id=1", "patient_id") == key("document&list&patient_id=1", "patient_id") {
 		t.Error("two screens are one point")
 	}
-	for _, q := range [][2]string{{"document&view&id=1", "document&view&id=2&sort=a"}, {"id=1&q=", "id=1"}, {"id=1&1700000000", "id=1&1700000001"}, {"id", "id=1"}} {
+	if key("id=1&action=view", "id") == key("id=1&action=edit", "id") || key("page=users&q=a", "q") == key("page=news&q=a", "q") {
+		t.Error("an action's screen isn't told apart")
+	}
+	if key("action=view", "action") != key("action=edit", "action") {
+		t.Error("the action itself is a point for each of its values")
+	}
+	for _, q := range [][2]string{{"action=edit&id=1&mode=a1", "mode=a1&id=2&action=edit"}, {"page=1&id=1", "page=2&id=1"}, {"document&view&id=1", "document&view&id=2&sort=a"}, {"id=1&q=", "id=1"}, {"id=1&1700000000", "id=1&1700000001"}, {"id", "id=1"}} {
 		if key(q[0], "id") != key(q[1], "id") {
 			t.Errorf("%s and %s are told apart", q[0], q[1])
 		}
