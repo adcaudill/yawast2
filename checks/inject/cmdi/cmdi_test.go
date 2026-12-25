@@ -187,6 +187,51 @@ func TestOpenPipe(t *testing.T) {
 	}
 }
 
+// TestWholeCommand: a value that is the whole command, split into words and
+// run without a shell (Java's Runtime.exec): its output shown, or only the
+// time it takes, and read from a cookie whose "+" is a space.
+func TestWholeCommand(t *testing.T) {
+	run := func(cmd string) string {
+		w := strings.Fields(cmd)
+		switch {
+		case len(w) == 4 && w[0] == "expr" && w[2] == "-":
+			a, _ := strconv.Atoi(w[1])
+			b, _ := strconv.Atoi(w[3])
+			return strconv.Itoa(a - b)
+		case len(w) == 2 && w[0] == "sleep":
+			n, _ := strconv.Atoi(w[1])
+			time.Sleep(time.Duration(min(n, 5)) * time.Second)
+		}
+		return ""
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("/shown", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "Output: "+run(strings.ReplaceAll(r.Header.Get("Tool"), "+", " ")))
+	})
+	mux.HandleFunc("/hidden", func(w http.ResponseWriter, r *http.Request) {
+		run(r.URL.Query().Get("tool"))
+		fmt.Fprint(w, "Done")
+	})
+	mux.HandleFunc("/named", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "No tool "+html.EscapeString(r.URL.Query().Get("tool")))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	shown := point(t, srv.URL, "GET", "/shown", "Tool", "ls")
+	shown.Location = inject.LocHeader
+	seed := enginetest.Seed{Points: []inject.Point{shown, point(t, srv.URL, "GET", "/hidden", "tool", "ls"),
+		point(t, srv.URL, "GET", "/named", "tool", "ls")}}
+	rep := enginetest.RunWith(t, srv.URL+"/", engine.Intrusive, engine.Settings{TimeDelay: time.Second, Assume: []string{"linux"}}, seed, cmdi.Check{})
+	got := map[string]string{}
+	for _, f := range enginetest.Find(rep, "inject.cmdi") {
+		u, _, _ := strings.Cut(strings.TrimPrefix(f.Location.URL, srv.URL), "?")
+		got[u] = f.Evidence.Data["technique"] + " " + f.Evidence.Data["separator"]
+	}
+	if len(got) != 2 || got["/shown"] != "output-based open-command" || got["/hidden"] != "time-based open-command" {
+		t.Errorf("findings: %v", got)
+	}
+}
+
 // TestArraySanitizerBypass: a service page that strips shell characters
 // from a string, but passes an array's element whole (a sanitizer walking
 // its input by index, as systeminformation's before 5.3.1, CVE-2021-21315):

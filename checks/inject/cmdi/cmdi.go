@@ -85,6 +85,10 @@ var posixWrappers = []wrapper{
 	// (Net::FTP's getbinaryfile, CVE-2017-17405) or Perl's two-argument
 	// open runs a command when it starts with |.
 	{"open-pipe", "|{c}"},
+	// The value is the whole command: run by a shell, or split into words
+	// and run without one (Java's Runtime.exec), where separators are only
+	// more words.
+	{"open-command", "{c}"},
 }
 
 // commonWrapper reports whether w is one of those that between them reach
@@ -115,6 +119,7 @@ var windowsWrappers = []wrapper{
 	{"win-and", "&{c}"},
 	{"win-pipe", "|{c}"},
 	{"win-or", "||{c}"},
+	{"open-win-command", "cmd /c {c}"},
 }
 
 // shells says which shells' payloads to send: both, unless the identified
@@ -271,22 +276,33 @@ const (
 	posixShell shellKind = iota // and PowerShell
 	posixNoSpace
 	cmdShell
+	noShellNeeded // a command that works out its marker itself
 )
 
 // echoCommand returns a command that prints a marker only a shell
-// produces, and the marker.
-func echoCommand(k shellKind) (cmd, marker string) {
+// produces, and the marker. With minus it is a difference, not a sum: a "+"
+// in a header or a cookie becomes a space where the application URL-decodes
+// it.
+func echoCommand(k shellKind, minus bool) (cmd, marker string) {
 	if k == cmdShell {
 		a, b := inject.Token(6), inject.Letters(6)
 		return "echo " + a + "^" + b, a + b
 	}
+	if k == noShellNeeded {
+		x, y := inject.Number(600000000, 999999999), inject.Number(100000000, 499999999)
+		return "expr " + strconv.Itoa(x) + " - " + strconv.Itoa(y), strconv.Itoa(x - y)
+	}
 	prefix := "yw" + strings.ToLower(inject.Letters(4))
-	x, y := inject.Number(100000, 499999), inject.Number(100000, 499999)
-	cmd = "echo " + prefix + "$((" + strconv.Itoa(x) + "+" + strconv.Itoa(y) + "))"
+	x, y, op := inject.Number(600000, 999999), inject.Number(100000, 499999), "+"
+	result := x + y
+	if minus {
+		op, result = "-", x-y
+	}
+	cmd = "echo " + prefix + "$((" + strconv.Itoa(x) + op + strconv.Itoa(y) + "))"
 	if k == posixNoSpace {
 		cmd = strings.ReplaceAll(cmd, " ", "${IFS}")
 	}
-	return cmd, prefix + strconv.Itoa(x+y)
+	return cmd, prefix + strconv.Itoa(result)
 }
 
 // echoed matches the word echo, then up to a few characters (spaces, or
@@ -313,7 +329,10 @@ func shellOutput(body []byte, marker string) bool {
 
 func outputBased(ctx context.Context, env *engine.Env, p inject.Point, sh shells, few bool) *finding.Finding {
 	try := func(w wrapper, k shellKind) (*httpx.Exchange, string, string, bool) {
-		cmd, marker := echoCommand(k)
+		if w.name == "open-command" {
+			k = noShellNeeded
+		}
+		cmd, marker := echoCommand(k, p.Location == inject.LocHeader || p.Location == inject.LocCookie)
 		payload := strings.ReplaceAll(w.tmpl, "{c}", cmd)
 		ex, err := send(ctx, env, p, w, payload)
 		if err != nil {
@@ -371,8 +390,10 @@ var timeWrappers = []struct {
 	{posixWrappers[8], "sleep {d}"},
 	{posixWrappers[9], "sleep {d}"},
 	{posixWrappers[10], "sleep {d}"},
+	{posixWrappers[11], "sleep {d}"},
 	// ping -n N waits about N-1 seconds; {d1} is seconds+1.
 	{windowsWrappers[0], "ping -n {d1} 127.0.0.1"},
+	{wrapper{"open-win-command", "{c}"}, "ping -n {d1} 127.0.0.1"},
 	{proxyCommand, "sleep\t{d}"},
 }
 

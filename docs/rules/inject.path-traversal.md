@@ -4,7 +4,7 @@ title: "Path Traversal"
 permalink: /rules/inject.path-traversal/
 section: reference
 rule: inject.path-traversal
-description: "A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/etc/passwd or win.ini, the site's own PHP source through php://filter, or a Java application's /WEB-INF/web.xml, which the server never serves itself) contains that file."
+description: "A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/proc/version, /etc/passwd, or win.ini, the site's own PHP source through php://filter, or a Java application's /WEB-INF/web.xml, which the server never serves itself) contains that file."
 ---
 <!-- Generated from the rule catalog by scripts/update-site-data.sh; edit internal/rules/catalog instead. -->
 {% raw %}
@@ -12,7 +12,7 @@ description: "A parameter names a file the server reads, and accepts paths outsi
 
 ## What it means
 
-A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/etc/passwd or win.ini, the site's own PHP source through php://filter, or a Java application's /WEB-INF/web.xml, which the server never serves itself) contains that file. An attacker can read any file the application can, such as source code, configuration with credentials, and keys; where the file is included as code (PHP include), it can lead to remote code execution. The evidence names the technique (for example, a filter bypass).
+A parameter names a file the server reads, and accepts paths outside the intended directory: the response to a path to a system file (/proc/version, /etc/passwd, or win.ini, the site's own PHP source through php://filter, or a Java application's /WEB-INF/web.xml, which the server never serves itself) contains that file. An attacker can read any file the application can, such as source code, configuration with credentials, and keys; where the file is included as code (PHP include), it can lead to remote code execution. The evidence names the technique (for example, a filter bypass).
 
 ## Impact
 
@@ -55,13 +55,18 @@ Never pass input to `include`, `require`, or template loaders.
 
 ## How yawast finds it
 
-The [`inject.path-traversal`](/checks/#inject.path-traversal) check (Path traversal): Injects relative and absolute paths to /etc/passwd and win.ini (with filter bypasses), php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file. It runs at the safe level.
+The [`inject.path-traversal`](/checks/#inject.path-traversal) check (Path traversal): Injects relative and absolute paths to /proc/version, /etc/passwd, and win.ini (with filter bypasses), php://filter, and on Java sites /WEB-INF/web.xml, and reports parameters whose responses contain the file, or tell whether a file outside the application's directory exists. It runs at the safe level.
 
 ## References
 
 - [OWASP - Path Traversal](https://owasp.org/www-community/attacks/Path_Traversal)
 - [CWE-22](https://cwe.mitre.org/data/definitions/22.html)
 - [CWE-98](https://cwe.mitre.org/data/definitions/98.html)
+
+## Related findings
+
+- [Path Traversal Showing Which Files Exist](/rules/inject.path-traversal.exists/) (`inject.path-traversal.exists`)
+- [Path Traversal When Writing a File](/rules/inject.path-traversal.write/) (`inject.path-traversal.write`)
 
 [All rules](/rules/) · [Suppressing a finding](/ci/#accepting-findings-ignore-rules)
 {% endraw %}

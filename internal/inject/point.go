@@ -35,6 +35,11 @@ const (
 	LocPath      Location = "path"           // a segment of the URL path (Point.Segment)
 	LocMultipart Location = "body-multipart" // a field of a multipart/form-data body
 	LocXML       Location = "body-xml"       // the text of an XML element, named by its path
+	// The name of a query parameter or form field, where a page puts what
+	// the user typed in the name: Name and Value are the name as sent, and
+	// the parameter's value goes along unchanged.
+	LocQueryName Location = "query-name"
+	LocFormName  Location = "body-form-name"
 )
 
 // Mode controls how a payload is combined with the original value.
@@ -115,6 +120,10 @@ type Point struct {
 	// Rule is what the page, or the API's description, says the parameter
 	// takes.
 	Rule fieldrule.Rule
+	// Escaped says the application URL-decodes the cookie's value: payloads
+	// are sent percent-encoded, since a space, quote, or semicolon as it is
+	// ends the value for many servers (Tomcat).
+	Escaped bool
 	// Field is the form field whose value the parameter carries, when a
 	// script sends it (facts.ClientForm).
 	Field string
@@ -205,6 +214,8 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 		q := u.Query()
 		q.Set(p.Name, val)
 		u.RawQuery = q.Encode()
+	case LocQueryName:
+		u.RawQuery = renamed(u.Query(), p.Name, val).Encode()
 	case LocPath:
 		segs := strings.Split(u.EscapedPath(), "/")
 		if p.Segment <= 0 || p.Segment >= len(segs) {
@@ -220,7 +231,7 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 			return nil, err
 		}
 		u.Path, u.RawPath = dec, raw
-	case LocForm, LocJSON, LocMultipart, LocXML, LocHeader, LocCookie:
+	case LocForm, LocFormName, LocJSON, LocMultipart, LocXML, LocHeader, LocCookie:
 	default:
 		return nil, fmt.Errorf("inject: unsupported location %q", p.Location)
 	}
@@ -254,7 +265,7 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 	// Go sends no header with a line break or a NUL in it ("invalid header
 	// field value"): not a request a check can make, nor one that failed
 	// (81 a scan, counted against the target's health).
-	if (p.Location == LocHeader || p.Location == LocCookie) && strings.ContainsAny(val, "\r\n\x00") {
+	if (p.Location == LocHeader || (p.Location == LocCookie && !p.Escaped)) && strings.ContainsAny(val, "\r\n\x00") {
 		return nil, ErrUnsendable
 	}
 	switch p.Location {
@@ -264,6 +275,9 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 		// Written as is: http.Cookie would quote or drop the spaces and
 		// quotes payloads hold, as browsers don't. Other cookies (the
 		// session's) are merged in by the client.
+		if p.Escaped {
+			val = PercentEncode(val)
+		}
 		c := p.Name + "=" + val
 		if prev := req.Header.Get("Cookie"); prev != "" {
 			c = prev + "; " + c
@@ -292,6 +306,8 @@ func (p Point) body(val string) (string, string, error) {
 		b := cloneValues(p.Body)
 		b.Set(p.Name, val)
 		return b.Encode(), "application/x-www-form-urlencoded", nil
+	case p.Location == LocFormName:
+		return renamed(p.Body, p.Name, val).Encode(), "application/x-www-form-urlencoded", nil
 	case len(p.JSON) > 0:
 		return string(p.JSON), "application/json", nil
 	case len(p.XML) > 0:
@@ -326,6 +342,18 @@ func (p Point) restoreRequest(ctx context.Context) (*http.Request, error) {
 // comparison against payload responses.
 func (p Point) Baseline(ctx context.Context) (*http.Request, error) {
 	return p.Build(ctx, p.Value, Replace)
+}
+
+// PercentEncode writes v as encodeURIComponent does: a space as %20.
+func PercentEncode(v string) string { return strings.ReplaceAll(url.QueryEscape(v), "+", "%20") }
+
+// renamed is v with the parameter named from called to instead.
+func renamed(v url.Values, from, to string) url.Values {
+	out := cloneValues(v)
+	vals := out[from]
+	delete(out, from)
+	out[to] = append(out[to], vals...)
+	return out
 }
 
 func cloneValues(v url.Values) url.Values {

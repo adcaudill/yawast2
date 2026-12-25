@@ -1,0 +1,5 @@
+name: owasp-benchmark
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:10951:8443"]

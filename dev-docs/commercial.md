@@ -138,7 +138,7 @@ account and an API key, and keeps the results there. yawast is a program.
 | SSI and ESI | ✅ both | ✅ | 🟡 ESI | 🟡 SSI | ❔ | ❌ | ❔ | – |
 | Insecure deserialization | ✅ Java, .NET, Python, PHP, Ruby, Node.js, typed JSON | 🟡 passive, and a BApp | ✅ | 🟡 passive | ❔ | 🟡 ViewState | 🟡 PHP | – |
 | CRLF injection | ✅ | ✅ | ✅ | ✅ | ❔ | ✅ | ✅ | – |
-| Path traversal and file inclusion | ✅ LFI, RFI by `data:` URL, static file handlers (a listing of /etc too, Apache's rewrite truncation), and recognized products' own directories | ✅ (RFI by OOB load) | ✅ | ✅ | ✅ | 🟡 no RFI | ✅ | – |
+| Path traversal and file inclusion | ✅ LFI (read, created, or only shown to exist), RFI by `data:` URL, static file handlers (a listing of /etc too, Apache's rewrite truncation), and recognized products' own directories | ✅ (RFI by OOB load) | ✅ | ✅ | ✅ | 🟡 no RFI | ✅ | – |
 | SSRF | ✅ in band, out of band, headers, cloud metadata | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | Out-of-band server | ✅ interactsh, public or self-hosted, opt-in | ✅ Collaborator, self-hostable | ✅ self-hostable on-prem | 🟡 undocumented server | 🟡 undocumented | 🟡 hosted, HTTP only | 🟡 hosted | – |
 | Log4Shell and Text4Shell | ✅ both | 🟡 BApps | ✅ | 🟡 Log4Shell, plan-gated | ❔ | 🟡 Log4Shell | 🟡 Log4Shell | – |
@@ -211,7 +211,7 @@ mostly in their separate AI pentest products.
 | Open redirect | ✅ parameters, the path (`//host`, directory redirects keeping `//host/%2e%2e`), and a redirect back's Referer | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 | File upload | ✅ served, run, hostile, metadata, image processors reading files, running commands, and fetching URLs, malware scanning | 🟡 informational | ✅ | ❌ | ✅ | ✅ | ❔ | – |
 | Open proxy, Host routing SSRF | ✅ | ❔ | ❔ | ❔ | ❔ | ❔ | ❔ | – |
-| Headers and cookies | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
+| Headers and cookies | ✅ with those a form's script sets | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | – |
 
 ## APIs and GraphQL
 

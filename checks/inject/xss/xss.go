@@ -148,7 +148,7 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 		// Not reflected as sent (refused, or cut at the first special
 		// character): a plain marker, with nothing known of the filtering.
 		canary := inject.Token(10)
-		if ex, err := send(ctx, env, p, canary); err == nil && isHTML(ex) && bytes.Contains(ex.Body, []byte(canary)) {
+		if ex, err := send(ctx, env, p, canary+"z"); err == nil && isHTML(ex) && bytes.Contains(ex.Body, []byte(canary)) {
 			add(findReflections(ex.Body, canary))
 		}
 	}
@@ -311,7 +311,10 @@ func confirm(p inject.Point, r reflection, skipped *atomic.Int64, s sender) *fin
 	tag := "yw" + inject.Letters(8)
 
 	var attempts []attempt
+	// A letter more at the end, for an application that drops or replaces
+	// the value's last character.
 	element := func(payload, needs string) attempt {
+		payload += "z"
 		return attempt{payload: payload, verify: func(ex *httpx.Exchange) (string, bool) { return hasElement(ex.Body, tag) },
 			conf: finding.ConfidenceCertain, needs: needs, element: true}
 	}

@@ -71,6 +71,7 @@ const fillFormJS = `((i) => {
       continue;
     }
     if (['hidden', 'submit', 'button', 'reset', 'image', 'password'].includes(t)) continue;
+    if (e.value && e.checkValidity()) continue; // what the page suggests
     const first = {email: 'yawast@example.com', number: '1', range: '1', tel: '5555550100', url: 'https://example.com/',
       date: '2026-01-15'}[t] || (e.maxLength > 0 && e.maxLength < 6 ? '1' : 'yawast');
     // The field's own rules (pattern, type) decide: the first value it takes.
@@ -80,13 +81,26 @@ const fillFormJS = `((i) => {
     }
   }
   // Material's select (mat-select) opens a list: the first option.
-  const b = Array.from(f.querySelectorAll('button, input[type=submit]')).filter(vis).find(b =>
-    (b.type || '').toLowerCase() === 'submit' || /submit|send|save|create|add|continue|next|place|confirm/i.test(b.textContent + ' ' + (b.value || '')));
+  const bs = Array.from(f.querySelectorAll('button, input[type=submit], input[type=image], input[type=button]')).filter(vis);
+  const b = bs.find(b => ['submit', 'image'].includes((b.type || '').toLowerCase())) ||
+    bs.find(b => /submit|send|save|create|add|continue|next|place|confirm|search|login|log in|sign in|\bgo\b|\bok\b|apply|check|test|run|update/i.test(b.textContent + ' ' + (b.value || ''))) ||
+    (bs.length === 1 && !/cancel|close|back|reset|clear|delete|remove/i.test(bs[0].textContent + ' ' + (bs[0].value || '')) ? bs[0] : null);
   if (!b) return '';
   if (b.disabled) return 'disabled';
   b.click();
   return 'pressed';
 })`
+
+// outboundRequest is a held request as the renderer records them.
+func outboundRequest(o browser.Outbound, page string) browser.Request {
+	ct := ""
+	for k, v := range o.Headers {
+		if strings.EqualFold(k, "Content-Type") {
+			ct = v
+		}
+	}
+	return browser.Request{Method: o.Method, URL: o.URL, ContentType: ct, Body: string(o.Body), Headers: o.Headers, Page: page}
+}
 
 // submitForms submits the page's forms with their requests held, and
 // returns what they would have sent.
@@ -125,14 +139,7 @@ func (r *renderRun) submitForms(ctx context.Context, tap *browser.Tap, hold *ato
 			if !o.Blocked || o.WebSocket {
 				continue
 			}
-			ct := ""
-			for k, v := range o.Headers {
-				if strings.EqualFold(k, "Content-Type") {
-					ct = v
-				}
-			}
-			out = append(out, browser.Request{Method: o.Method, URL: o.URL, ContentType: ct, Body: string(o.Body),
-				Headers: o.Headers, Page: page.String()})
+			out = append(out, outboundRequest(o, page.String()))
 		}
 	}
 	return out

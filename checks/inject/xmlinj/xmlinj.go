@@ -358,10 +358,12 @@ func (t *tester) xpathBoolean(ctx context.Context, base *httpx.Exchange) *findin
 			// few) matches the original now and then, and the same text
 			// matched every time.
 			n := inject.Number(10+20*round, 29+20*round)
-			tp = strings.ReplaceAll(c.tmpl, "{c}", fmt.Sprintf("count(/*)+%d=%d", n, n+1))
+			// (Minus, not plus, which becomes a space in a header or a cookie
+			// the application URL-decodes.)
+			tp = strings.ReplaceAll(c.tmpl, "{c}", fmt.Sprintf("%d-count(/*)=%d", n, n-1))
 			// As long as the true one: a field that takes so many characters
 			// refused only the longer (Kimai's postcode, 20).
-			fp = strings.ReplaceAll(c.tmpl, "{c}", fmt.Sprintf("count(/*)+%d=%d", n, n+inject.Number(2, 9)))
+			fp = strings.ReplaceAll(c.tmpl, "{c}", fmt.Sprintf("%d-count(/*)=%d", n, n-inject.Number(2, 9)))
 			// Odd rounds false first: a page whose answer alternates with
 			// the requests answers by turn, not by condition.
 			var te, fe *httpx.Exchange
