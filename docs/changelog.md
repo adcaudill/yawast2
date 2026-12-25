@@ -52,7 +52,7 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 * The checks whose findings matter most (SQL injection, cross-site scripting, then path traversal, command injection, and templates) start first, and with `--max-time` they finish, forms included, before the rest begin.
 * A request that breaks the scan's own session no longer spoils what follows. Some applications keep a parameter's value in the session, and a payload there made every later page an error (OpenEMR's `site`), or ended the session time after time. yawast now notices, signs in again, finds the parameter, and tests its other values signed out. The report names it.
 * A page that takes very long to answer, time after time, is given up on, and the report says so. One such page could hold up the rest of a scan.
-* A parameter is tested on each screen that bare words in the query pick (`controller.php?document&view`, `?document&list`), not only on the first one found.
+* A parameter is tested on each screen that the query picks, by bare words (`controller.php?document&view`, `?document&list`) or an action or page name (`card.php?action=edit`, `index.php?page=users`), not only on the first one found.
 * Tests of a query parameter keep the rest of the query as it was linked, its order and words without a value included. Applications that read the query by position (OpenEMR) answered every test with an error.
 * SQL injection is found in an input whose empty value already breaks the query (a list without options, in `IN ()`): it is tested from a number instead.
 * SQL injection is also looked for from a parameter's other values that the site links to, where the one tested leads to a page without the query (Dolibarr's CVE-2024-5315).
@@ -61,7 +61,7 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 * A list in a form that starts on a blank entry gets its first real option whatever the blank's value (`-1` or `0`, not only an empty one), so the form is accepted. Forms that edit a record keep its choices.
 * A code that a form numbers its record with (a customer's `CU2612-0003`), and an API key it creates, are new in each request, instead of being refused as used after the first.
 * A form is no longer sent with its Cancel button when another button, even one without a name, sends it.
-* Links that change an application's settings when followed (`action=setmod`, `action=setgeneraterule&value=none`), or whose confirmation is already given (`action=reset&confirm=yes`), are left alone unless `--destructive` is given. Before, scans of Dolibarr changed its settings.
+* Links that change an application's settings when followed (`action=setmod`, `action=setgeneraterule&value=none`), that change or remove what an account may do (`action=delrights`), or whose confirmation is already given (`action=reset&confirm=yes`), are left alone unless `--destructive` is given. Before, scans of Dolibarr changed its settings.
 * Reflected cross-site scripting is found where a page writes the value in two similar places and encodes only the first.
 * Reflected cross-site scripting is also looked for in the form an application shows again when a required field is missing, or when the record exists already: a form with everything filled in is accepted, and redirects without showing the value.
 * Reflected cross-site scripting is found where the application drops any value with a double quote in it, and the value otherwise appears both encoded in a link and unescaped in the page.

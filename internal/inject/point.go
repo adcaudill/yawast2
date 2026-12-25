@@ -143,9 +143,9 @@ type Point struct {
 
 // Key uniquely identifies the point for de-duplication. It ignores values,
 // so the same parameter discovered on multiple pages collapses to one point,
-// except on the screens a front controller picks by bare words in the query
-// (OpenEMR's controller.php?document&view and ?document&list), each a page
-// of its own.
+// except on the screens the query picks (OpenEMR's
+// controller.php?document&view and ?document&list, Dolibarr's
+// card.php?action=create), each a page of its own.
 func (p Point) Key() string {
 	path := p.URL.Path
 	if p.Location == LocPath { // /item/1 and /item/2 are one point: /item/{}
@@ -156,7 +156,7 @@ func (p Point) Key() string {
 	}
 	return strings.Join([]string{
 		strings.ToUpper(p.Method),
-		p.URL.Scheme + "://" + p.URL.Host + path + screen(p.URL.RawQuery, p.Name),
+		p.URL.Scheme + "://" + p.URL.Host + path + Screen(p.URL.RawQuery, p.Name),
 		string(p.Location),
 		indexedName.ReplaceAllString(p.Name, "[]"),
 	}, "|")
@@ -166,18 +166,34 @@ func (p Point) Key() string {
 // (?1700000000, a cache's version) don't.
 var bareWord = regexp.MustCompile(`^[A-Za-z][A-Za-z_-]{1,30}$`)
 
-// screen is the words a query has without a value, other than name.
-func screen(rawQuery, name string) string {
-	var ws []string
+// screenParam names a parameter that picks what a page does, where its value
+// is a word: card.php?action=create is another page than card.php, with a
+// form of its own.
+var (
+	screenParam = regexp.MustCompile(`(?i)^(?:action|act|do|op|mode|cmd|task|func|method|module|view|tab|route|page|section|controller|option)$`)
+	screenWord  = regexp.MustCompile(`^[A-Za-z][\w-]{1,30}$`)
+)
+
+// Screen is the part of a query that picks one of a path's pages, as a front
+// controller does: its words without a value, then its parameters that name
+// an action or a page, in order; without name, the parameter under test.
+func Screen(rawQuery, name string) string {
+	var bare, picks []string
 	for _, kv := range strings.Split(rawQuery, "&") {
-		if bareWord.MatchString(kv) && kv != name {
-			ws = append(ws, kv)
+		k, v, valued := strings.Cut(kv, "=")
+		switch {
+		case k == name:
+		case !valued && bareWord.MatchString(k):
+			bare = append(bare, k)
+		case screenParam.MatchString(k) && screenWord.MatchString(v):
+			picks = append(picks, strings.ToLower(k)+"="+v)
 		}
 	}
-	if len(ws) == 0 {
+	if len(bare)+len(picks) == 0 {
 		return ""
 	}
-	return "?" + strings.Join(ws, "&")
+	slices.Sort(picks)
+	return "?" + strings.Join(append(bare, slices.Compact(picks)...), "&")
 }
 
 // withValue is a query with name's value replaced, and all else as it was:
