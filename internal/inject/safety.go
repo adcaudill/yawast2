@@ -295,6 +295,23 @@ func forActionValue(lookup func(string) (string, bool)) func(string) (string, bo
 	}
 }
 
+// setsAction reports whether a link's action sets something (Dolibarr's
+// action=setmod, action=setgeneraterule&value=none): it does so as soon as
+// it's followed. Pages of settings, and those that ask for a new password,
+// are shown.
+func setsAction(v string) bool {
+	v = strings.ToLower(v)
+	rest, ok := strings.CutPrefix(strings.TrimPrefix(v, "un"), "set")
+	return ok && !strings.HasPrefix(rest, "ting") && !strings.HasPrefix(rest, "up") && !strings.Contains(rest, "pass")
+}
+
+// confirmParams say, in a link with an action, that the person has already
+// been asked and agreed (action=reset&confirm=yes).
+var (
+	confirmParams = map[string]bool{"confirm": true, "confirmed": true, "_confirm": true}
+	confirmValues = map[string]bool{"yes": true, "y": true, "1": true, "true": true, "ok": true}
+)
+
 // nonceParams carry a CSRF token: in a link (GET), with an action, they
 // mark one that changes something (WordPress's _wpnonce on its plugin,
 // comment, and post action links).
@@ -652,8 +669,12 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 		}
 		// A link that carries a CSRF token and an action.
 		if method == http.MethodGet || method == http.MethodHead {
-			nonce, action := false, false
+			nonce, action, confirmed := false, false, false
 			for _, k := range names {
+				confirmed = confirmed || confirmParams[strings.ToLower(k)] && confirmValues[strings.ToLower(q.Get(k))]
+				if isActionParam(k) && setsAction(q.Get(k)) {
+					return hazard(whatAdmin, q.Get(k))
+				}
 				nonce = nonce || nonceParams[strings.ToLower(k)]
 				if v := strings.ToLower(q.Get(k)); isActionParam(k) && v != "" && v != "-1" && !viewActions[v] {
 					action = true
@@ -661,6 +682,9 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 			}
 			if nonce && action {
 				return hazard(whatAdmin, "an action link with a CSRF token")
+			}
+			if confirmed && action {
+				return hazard(whatAdmin, "an action link already confirmed")
 			}
 		}
 	}

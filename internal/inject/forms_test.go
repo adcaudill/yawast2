@@ -221,9 +221,9 @@ func TestUniqueFields(t *testing.T) {
 		return nil
 	}
 	create := `<form method="post" action="/users/create"><input type="hidden" name="action" value="add"><input type="text" name="login">
-<input type="email" name="email"><input type="text" name="note"><input type="submit" value="Create user"></form>`
+<input type="email" name="email"><input type="text" name="api_key"><input type="text" name="note"><input type="submit" value="Create user"></form>`
 	a, b := send(create), send(create)
-	if a.Get("login") == b.Get("login") && a.Get("email") == b.Get("email") || !strings.HasPrefix(a.Get("login"), "yawast") ||
+	if a.Get("api_key") == b.Get("api_key") || a.Get("login") == b.Get("login") && a.Get("email") == b.Get("email") || !strings.HasPrefix(a.Get("login"), "yawast") ||
 		!strings.HasSuffix(a.Get("email"), "@example.com") {
 		t.Errorf("created with %v, then %v", a, b)
 	}
@@ -231,5 +231,22 @@ func TestUniqueFields(t *testing.T) {
 <input type="submit" value="Sign in"></form>`
 	if a, b := send(signIn), send(signIn); a.Get("login") != b.Get("login") {
 		t.Errorf("signed in with %v, then %v", a, b)
+	}
+}
+
+// TestCancelButton: a form isn't sent with its Cancel button where it has
+// another, named or not.
+func TestCancelButton(t *testing.T) {
+	base, _ := url.Parse("https://example.com/price")
+	for buttons, want := range map[string]string{
+		`<input type="submit" value="Save"><input type="submit" name="cancel" value="Cancel">`:             "qty=1",
+		`<input type="submit" name="cancel" value="Cancel"><input type="submit" name="save" value="Save">`: "qty=1&save=Save",
+		`<input type="submit" name="cancel" value="Cancel">`:                                               "cancel=Cancel&qty=1",
+	} {
+		_, forms := htmlx.Parse(base, []byte(`<form method="post" action="/price"><input name="qty" value="1">`+buttons+`</form>`))
+		pts := FromForm(forms[0], "x")
+		if len(pts) != 1 || pts[0].Body.Encode() != want {
+			t.Errorf("%s\nsent %v, not %s", buttons, pts, want)
+		}
 	}
 }

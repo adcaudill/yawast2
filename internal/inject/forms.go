@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -100,6 +101,24 @@ func submitted(f htmlx.Form) url.Values {
 	return values
 }
 
+// cancels is a button that leaves a form without sending it.
+var cancels = regexp.MustCompile(`(?i)^\s*(?:cancel|abort|(?:go )?back|annuler|abbrechen|cancelar|annulla)\s*$`)
+
+// withoutCancel drops a form's Cancel buttons where it has another to press,
+// named or not (Dolibarr's nameless Save beside cancel=Cancel): the server
+// ignores all the form says when one is sent.
+func withoutCancel(f htmlx.Form) htmlx.Form {
+	cancel := func(fld htmlx.Field) bool {
+		return fld.Type == "submit" && (cancels.MatchString(fld.Name) || cancels.MatchString(fld.Value))
+	}
+	other := slices.ContainsFunc(f.PlainButtons, func(l string) bool { return !cancels.MatchString(l) }) ||
+		slices.ContainsFunc(f.Fields, func(fld htmlx.Field) bool { return fld.Type == "submit" && !cancel(fld) })
+	if other {
+		f.Fields = slices.DeleteFunc(slices.Clone(f.Fields), cancel)
+	}
+	return f
+}
+
 // safeSubmit picks the submit button a form is sent with. A browser sends
 // only the button pressed, so a form that looks destructive because of one
 // button (DVWA's "Clear Guestbook" beside "Sign Guestbook", a Delete
@@ -110,6 +129,7 @@ func submitted(f htmlx.Form) url.Values {
 // another without a name, it's sent as that one sends it, with none of them
 // (Gitea's Comment, beside a Close Issue named status).
 func safeSubmit(f htmlx.Form) htmlx.Form {
+	f = withoutCancel(f)
 	var buttons []int
 	for i, fld := range f.Fields {
 		if fld.Type == "submit" {
@@ -237,7 +257,7 @@ var lastDigits = regexp.MustCompile(`\d+$`)
 
 // uniqueField names a field whose value no other record may have: a new
 // user's login, a product's reference.
-var uniqueField = regexp.MustCompile(`(?i)^(?:login|user_?name|ref|reference|code|slug|sku|e?mail)$|\[(?:login|user_?name|ref|reference|code|slug|sku|e?mail)\]$`)
+var uniqueField = regexp.MustCompile(`(?i)^(?:login|user_?name|ref|reference|code|slug|sku|e?mail|api_?key)$|\[(?:login|user_?name|ref|reference|code|slug|sku|e?mail|api_?key)\]$`)
 
 // anotherCode is a code like v, with other digits at its end (an address's
 // name's).

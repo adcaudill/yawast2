@@ -52,7 +52,9 @@ Each is proved without harm; the most intrusive only at `--level dangerous`.
 * Form tests are sent with the address of the page the form is on (`Referer` and `Origin`), as a browser sends them. Some applications refuse a form without them, a few with a page that looks like success (Dolibarr), and then no injection check reached the form's fields.
 * Forms sent by a link rather than a button are pressed too (`discovery.scripted-forms`), and the hidden fields that a form's script sets are sent as it sets them (OpenEMR's reports, which do nothing without one).
 * A list in a form that starts on a blank entry gets its first real option whatever the blank's value (`-1` or `0`, not only an empty one), so the form is accepted. Forms that edit a record keep its choices.
-* A code that a form numbers its record with (a customer's `CU2612-0003`) is another in each request, instead of being refused as used after the first.
+* A code that a form numbers its record with (a customer's `CU2612-0003`), and an API key it creates, are new in each request, instead of being refused as used after the first.
+* A form is no longer sent with its Cancel button when another button, even one without a name, sends it.
+* Links that change an application's settings when followed (`action=setmod`, `action=setgeneraterule&value=none`), or whose confirmation is already given (`action=reset&confirm=yes`), are left alone unless `--destructive` is given. Before, scans of Dolibarr changed its settings.
 * Reflected cross-site scripting is found where a page writes the value in two similar places and encodes only the first.
 * JWT forgeries are tested on applications that sign in with a bearer token. The scan's real token was put in their place, so none was tested, and a signature check could be reported as missing.
 * Slow regular expressions (`inject.redos`) are confirmed by timing the slow and the plain input in turns, so a server busy for a while isn't reported.
