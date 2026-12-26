@@ -165,8 +165,13 @@ func (c *Client) restore(ctx context.Context, ex *Exchange) {
 			}
 		}
 	}
-	if err != nil || back.Response.StatusCode >= 400 || refused(back, ex) || kept(ctx, back) {
+	if err != nil || back.Response.StatusCode >= 400 || refused(back, ex) {
 		c.unrestored.add(ctx, ex)
+		return
+	}
+	if kept(ctx, back) {
+		c.unrestored.add(ctx, ex)
+		c.unrestored.keep(ex)
 		return
 	}
 	c.unrestored.remove(ex.Request, back.Response.StatusCode >= 300)
@@ -242,6 +247,18 @@ type unrestored struct {
 	// led are those whose form leads on once it's saved (a redirect): one
 	// that shows a page instead hasn't been.
 	led map[string]bool
+	// stays are those that keep a field's value whatever is sent since:
+	// putting back another field doesn't undo it.
+	stays map[string]bool
+}
+
+func (r *unrestored) keep(ex *Exchange) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.stays == nil {
+		r.stays = map[string]bool{}
+	}
+	r.stays[ex.Request.Method+" "+ex.Request.URL.Path] = true
 }
 
 func (r *unrestored) add(ctx context.Context, ex *Exchange) {
@@ -262,7 +279,7 @@ func (r *unrestored) remove(req *http.Request, led bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	k := req.Method + " " + req.URL.Path
-	if r.led[k] && !led {
+	if r.stays[k] || (r.led[k] && !led) {
 		return
 	}
 	delete(r.by, k)

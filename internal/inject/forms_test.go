@@ -350,6 +350,10 @@ func TestPutBackAccepted(t *testing.T) {
 	if send(p); len(c.Unrestored()) != 1 {
 		t.Errorf("a value still shown passed for put back: %v", c.Unrestored())
 	}
+	note, keeps = "", false
+	if send(p); len(c.Unrestored()) != 1 { // another field's, put back since
+		t.Errorf("a value kept was forgotten: %v", c.Unrestored())
+	}
 }
 
 // TestFillForm: a form that edits a record is sent with the record's own
