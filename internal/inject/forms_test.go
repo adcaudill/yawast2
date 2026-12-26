@@ -352,6 +352,22 @@ func TestPutBackAccepted(t *testing.T) {
 	}
 }
 
+// TestFillForm: a form that edits a record is sent with the record's own
+// values, a ticked box without a value as "on"; one that adds is filled in.
+func TestFillForm(t *testing.T) {
+	page := mustParse(t, "http://lab.test/dcim/device-types/1/edit/")
+	for action, want := range map[string]string{
+		"/dcim/device-types/1/edit/": "comments=&full=on&model=X1",
+		"/dcim/device-types/add/":    "comments=yawast&full=on&model=X1&unused=on",
+	} {
+		_, forms := htmlx.Parse(page, []byte(`<form method="post" action="`+action+`"><input name="model" value="X1"><input type="checkbox" name="full" checked>
+			<input type="checkbox" name="unused"><textarea name="comments"></textarea></form>`))
+		if got := FillForm(forms[0]).Encode(); got != want {
+			t.Errorf("%s: %s, want %s", action, got, want)
+		}
+	}
+}
+
 // TestMultipleList: an edit form's list that takes several values is sent
 // with all that are selected, or not at all (NetBox refuses an empty tags=);
 // a new record's gets one.

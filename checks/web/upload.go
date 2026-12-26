@@ -524,7 +524,7 @@ func (u *uploader) send(ctx context.Context, up upload) (ex, after *httpx.Exchan
 			break
 		}
 	}
-	values := inject.Fill(fields)
+	values := inject.FillForm(htmlx.Form{Method: http.MethodPost, Action: u.form.action, Fields: fields})
 	// A text field holding a file name (as a default: "evil.php",
 	// "photo.jpg") names the stored file: it gets the upload's name too.
 	named := false

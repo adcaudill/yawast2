@@ -86,7 +86,7 @@ func uploads(env *engine.Env) []upload {
 		}
 		for _, fld := range f.Form.Fields {
 			if fld.Type == "file" && fld.Name != "" {
-				add(upload{method: strings.ToUpper(f.Form.Method), url: f.Form.Action, fields: inject.Fill(f.Form.Fields), file: fld.Name})
+				add(upload{method: strings.ToUpper(f.Form.Method), url: f.Form.Action, fields: inject.FillForm(f.Form), file: fld.Name})
 				break
 			}
 		}

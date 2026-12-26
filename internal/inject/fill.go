@@ -40,6 +40,16 @@ func Fill(fields []htmlx.Field) url.Values {
 	return v
 }
 
+// FillForm is Fill for a whole form: one that edits a record is sent with
+// the record's own values, its empty fields and unticked boxes as they are,
+// since nothing puts them back (NetBox's preferences, left in Danish).
+func FillForm(f htmlx.Form) url.Values {
+	if editForm(f) {
+		return AsShown(f, true)
+	}
+	return Fill(f.Fields)
+}
+
 // PlausibleValue is a value for an empty field: PlausibleFor's, changed to
 // fit what the page says the field takes (its range, length, pattern, and
 // choices), so that the form isn't refused before the code under test

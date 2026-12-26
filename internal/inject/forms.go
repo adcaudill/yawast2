@@ -190,7 +190,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 	values := submitted(f)
 	intent := formintent.Classify(f.Action, f)
 	var restore url.Values
-	if intent == formintent.Edit || formintent.EditsRecord(f) {
+	if editForm(f) {
 		restore = cloneValues(values)
 	}
 	// Empty visible fields get a plausible value, as a person fills them:
@@ -345,8 +345,10 @@ func complete(f htmlx.Form, values url.Values, edit bool) {
 }
 
 // editForm reports whether a form edits a record that exists, so sending
-// it again with its own values puts the record back (formintent.Edit).
-func editForm(f htmlx.Form) bool { return formintent.Classify(f.Action, f) == formintent.Edit }
+// it again with its own values puts the record back.
+func editForm(f htmlx.Form) bool {
+	return formintent.Classify(f.Action, f) == formintent.Edit || formintent.EditsRecord(f)
+}
 
 // choiceField are the field types a person picks a value from.
 var choiceField = map[string]bool{"select": true, "select-one": true, "select-multiple": true, "radio": true, "checkbox": true}

@@ -249,7 +249,10 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 					if n.Data == "input" && !inputTypes[typ] {
 						typ = "text" // as a browser takes it (OpenEMR's type=entry)
 					}
-					val, _ := attr(n, "value")
+					val, valued := attr(n, "value")
+					if !valued && (typ == "checkbox" || typ == "radio") {
+						val = "on" // what a browser sends for one without a value
+					}
 					cur.Button = cur.Button || typ == "button"
 					if typ == "submit" || typ == "image" {
 						label := []string{val}
