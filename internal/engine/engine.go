@@ -947,6 +947,15 @@ func budgetStats(rep *finding.Report, c *httpx.Client) {
 }
 
 func sessionNotes(rep *finding.Report, c *httpx.Client) {
+	if n, why := c.Lanes(); n > 0 || why != "" {
+		note := fmt.Sprintf("%d more sessions of the account were opened, for tests that only read to go on side by side", n)
+		if why != "" {
+			note = "tests that only read weren't sent side by side in sessions of their own: " + why
+		}
+		if i := slices.IndexFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "auth.login" }); i >= 0 {
+			rep.Checks[i].Notes = append(rep.Checks[i].Notes, note)
+		}
+	}
 	st, ok := c.SessionStats()
 	if !ok || (st.Lost == 0 && st.Renewed == 0 && st.Broken == 0) {
 		return

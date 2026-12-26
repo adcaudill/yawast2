@@ -196,7 +196,7 @@ func (c *Client) exchangeOn(ctx context.Context, conn net.Conn, br *bufio.Reader
 		body = body[:c.opts.MaxBodyBytes]
 	}
 	secrets := slices.Clone(c.secrets)
-	if s := c.session.Load(); s != nil {
+	if s := c.sessionOf(ctx); s != nil {
 		secrets = append(secrets, s.Secrets...)
 	}
 	ex := &Exchange{secrets: secrets, Request: req, Response: resp, Body: body, Truncated: truncated, Duration: time.Since(start)}

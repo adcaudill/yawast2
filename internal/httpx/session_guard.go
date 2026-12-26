@@ -41,6 +41,10 @@ type SessionGuard struct {
 	LoggedIn    *regexp.Regexp
 	// Restore signs in again, returning the new session.
 	Restore func(context.Context) (*Session, error)
+	// Another signs in beside the session, leaving it as it is, for tests
+	// to go on side by side (Client.Lane); nil when that isn't possible.
+	// It needs CheckURL, which shows whether both work.
+	Another func(context.Context) (*Session, error)
 	// MaxRestores bounds the sign-ins in a minute (default 10): more says
 	// signing in doesn't keep the session. A scan may sign in again any
 	// number of times further apart (a token that expires every few
@@ -78,10 +82,12 @@ type guardState struct {
 	renewFailed time.Time
 	// tokens are the anti-forgery tokens pages served, by session.
 	tokens formTokens
-	// broken is what tells a session a request broke (session_broken.go);
-	// blameMu guards its blamed, which a request being sent reads.
-	broken  brokenState
-	blameMu sync.RWMutex
+	// broken is what tells a session a request broke (session_broken.go),
+	// and blame the parameters that did, whichever of the scan's sessions.
+	broken brokenState
+	blame  *blameState
+	// lane is the lane this guards; nil for the scan's own session.
+	lane *lane
 }
 
 // maxOKPaths bounds the paths remembered as answering in the session.
@@ -99,7 +105,7 @@ func (c *Client) SetSessionGuard(g *SessionGuard) {
 		g.MaxRestores = 10
 	}
 	c.guardMu.Lock()
-	c.guard = &guardState{g: g, okPaths: map[string]bool{}}
+	c.guard = &guardState{g: g, okPaths: map[string]bool{}, blame: &blameState{}}
 	c.guardMu.Unlock()
 }
 
@@ -113,8 +119,24 @@ func (c *Client) SessionStats() (SessionStats, bool) {
 		return SessionStats{}, false
 	}
 	gs.mu.Lock()
-	defer gs.mu.Unlock()
-	return gs.stats, true
+	st := gs.stats
+	st.BrokenBy = slices.Clone(st.BrokenBy)
+	gs.mu.Unlock()
+	c.lanes.mu.Lock()
+	all := slices.Clone(c.lanes.all)
+	c.lanes.mu.Unlock()
+	for _, l := range all {
+		l.guard.mu.Lock()
+		o := l.guard.stats
+		st.Lost, st.Restored, st.Broken = st.Lost+o.Lost, st.Restored+o.Restored, st.Broken+o.Broken
+		for _, p := range o.BrokenBy {
+			if !slices.Contains(st.BrokenBy, p) {
+				st.BrokenBy = append(st.BrokenBy, p)
+			}
+		}
+		l.guard.mu.Unlock()
+	}
+	return st, true
 }
 
 func (c *Client) guardState() *guardState {
@@ -127,7 +149,7 @@ func (c *Client) guardState() *guardState {
 // whether the request should be sent again: the session was lost and has
 // been restored.
 func (c *Client) observe(ctx context.Context, ex *Exchange, gen int) bool {
-	gs := c.guardState()
+	gs := c.guardOf(ctx)
 	if gs == nil || ctx.Value(guardCtxKey{}) != nil {
 		return false
 	}
@@ -249,8 +271,7 @@ func (c *Client) recover(ctx context.Context, gs *guardState, u *url.URL, gen in
 	}
 	gs.restored = recent
 	if len(gs.restored) >= gs.g.MaxRestores {
-		gs.fail(at, fmt.Sprintf("signed in again %d times in a minute: signing in doesn't keep the session", len(gs.restored)))
-		return false
+		return gs.fail(at, fmt.Sprintf("signed in again %d times in a minute: signing in doesn't keep the session", len(gs.restored)))
 	}
 	s, err := gs.g.Restore(guardCtx(ctx))
 	if err != nil || s == nil {
@@ -258,19 +279,17 @@ func (c *Client) recover(ctx context.Context, gs *guardState, u *url.URL, gen in
 		if err != nil {
 			msg += ": " + err.Error()
 		}
-		gs.fail(at, msg)
-		return false
+		return gs.fail(at, msg)
 	}
 	if len(gs.restored) > 0 {
 		// Twice within a minute: a request may be what ends it (a value the
 		// application keeps in the session). Its parameter goes without
 		// the session from then on.
 		if s = c.traced(guardCtx(ctx), gs, s, slices.Clone(gs.broken.recent), gs.broken.okURL[u.Path], gen); s == nil {
-			gs.fail(at, "the sign-in failed")
-			return false
+			return gs.fail(at, "the sign-in failed")
 		}
 	}
-	c.SetSession(s)
+	c.setSessionOf(ctx, s)
 	gs.gen++
 	gs.tokens.newSession(gs.gen)
 	gs.stats.Restored++
@@ -294,13 +313,13 @@ const renewRetry = 30 * time.Second
 // renewal isn't a lost session: the current one serves until it expires,
 // when a request's 401 shows it lost and recover signs in again.
 func (c *Client) renewIfDue(ctx context.Context, gs *guardState) {
-	s := c.session.Load()
+	s := c.sessionOf(ctx)
 	if s == nil || s.RenewAt.IsZero() || time.Now().Before(s.RenewAt) {
 		return
 	}
 	gs.mu.Lock()
 	defer gs.mu.Unlock()
-	if gs.disabled || c.session.Load() != s || time.Since(gs.renewFailed) < renewRetry {
+	if gs.disabled || c.sessionOf(ctx) != s || time.Since(gs.renewFailed) < renewRetry {
 		return // another request renewed it, or a renewal just failed
 	}
 	fresh, err := gs.g.Restore(guardCtx(ctx))
@@ -308,15 +327,22 @@ func (c *Client) renewIfDue(ctx context.Context, gs *guardState) {
 		gs.renewFailed = time.Now()
 		return
 	}
-	c.SetSession(fresh)
+	c.setSessionOf(ctx, fresh)
 	gs.gen++
 	gs.tokens.newSession(gs.gen)
 	gs.stats.Renewed++
 }
 
-func (gs *guardState) fail(at, msg string) {
+// fail gives the session up, and reports whether the request that showed
+// it lost should be sent again: a lane's are, in the scan's own session.
+func (gs *guardState) fail(at, msg string) bool {
 	gs.stats.Failed, gs.stats.FailedAt, gs.stats.Err = true, at, msg
 	gs.disabled = true
+	if gs.lane == nil {
+		return false
+	}
+	gs.lane.session.Store(nil)
+	return true
 }
 
 // learnTokens fetches the check URL in the session just signed in, for

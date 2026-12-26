@@ -121,7 +121,5 @@ func (q *queue) readsDone(id string) bool {
 			return false
 		}
 	}
-	return !slices.ContainsFunc(q.left, func(c Check) bool {
-		return !slices.ContainsFunc(q.deps[c.Meta().ID], func(d string) bool { return !q.done[d] })
-	})
+	return !q.startable()
 }

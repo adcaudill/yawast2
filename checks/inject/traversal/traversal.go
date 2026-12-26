@@ -131,12 +131,9 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		skip["java"] = true
 	}
 	short := facts.Shorten(env)
-	for ctx, p := range facts.EachPoint(ctx, env) {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+	return facts.TestPoints(ctx, env, func(ctx context.Context, p inject.Point) {
 		if !env.AllowsPoint(p) {
-			continue
+			return
 		}
 		// An input holding a file or a path, by its value or its name, gets
 		// every payload; another (?item=lamp) may still end up in a file's
@@ -144,13 +141,12 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 		// an address that refuses every value shows nothing.
 		full := inject.LooksLikePath(p)
 		if !full && (skip["unix"] || number.MatchString(p.Value) || short.Is(ctx, p)) {
-			continue
+			return
 		}
 		if f := test(ctx, env, p, skip, full); f != nil {
 			env.Emit(*f)
 		}
-	}
-	return nil
+	})
 }
 
 var number = regexp.MustCompile(`^-?\d+$`)

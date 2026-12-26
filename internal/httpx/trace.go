@@ -107,7 +107,7 @@ func (c *Client) record(req *http.Request, ex *Exchange, err error, start time.T
 		DurationMS: time.Since(start).Milliseconds(), Guard: ctx.Value(guardCtxKey{}) != nil,
 		Anonymous: ctx.Value(anonymousCtxKey{}) != nil}
 	secrets := slices.Clone(c.secrets)
-	if s := c.session.Load(); s != nil {
+	if s := c.sessionOf(ctx); s != nil {
 		secrets = append(secrets, s.Secrets...)
 	}
 	e.URL = redactWith(secrets, ShownURL(req.URL))

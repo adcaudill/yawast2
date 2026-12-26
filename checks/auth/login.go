@@ -209,6 +209,16 @@ func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *
 		guard.CheckURL = inferCheckURL(ctx, env, in)
 		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
 	}
+	// Without a second factor, whose codes are each good for one sign-in.
+	if acct.Browser() && acct.Renewable() && !in.codeSent && guard.CheckURL != "" {
+		guard.Another = func(ctx context.Context) (*httpx.Session, error) {
+			other, problem := signInAccount(ctx, env, acct, signInApart)
+			if problem != "" {
+				return nil, errors.New(problem)
+			}
+			return other.session, nil
+		}
+	}
 	return guard
 }
 

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -14,7 +15,10 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/engine/enginetest"
 	"github.com/adcaudill/yawast2/internal/facts"
+	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/rules"
+	"github.com/adcaudill/yawast2/pkg/finding"
 )
 
 // pointsRun records the order its points were tested in, and their answers.
@@ -199,5 +203,108 @@ func TestEachPointWritesApart(t *testing.T) {
 	}
 	if len(seen) != 16 {
 		t.Errorf("requests: %v", seen)
+	}
+}
+
+// pages are different ones: /read/1 and /read/2 would be taken for one
+// page's records.
+var pages = strings.Fields("about books cart depots events files groups help items jobs keys lists")
+
+// togetherRun tests its points with TestPoints.
+type togetherRun struct{ panics bool }
+
+func (togetherRun) Meta() engine.Meta {
+	return engine.Meta{ID: "test.together", Name: "together", Description: "test fixture", Phase: engine.PhaseActive, Intrusiveness: engine.Safe,
+		Escalates: []engine.Escalation{engine.FormsEscalation}}
+}
+
+func (r togetherRun) Run(ctx context.Context, env *engine.Env) error {
+	return facts.TestPoints(ctx, env, func(ctx context.Context, p inject.Point) {
+		if r.panics && p.URL.Path == "/readhelp" {
+			panic("a check's fault")
+		}
+		if req, err := p.Build(ctx, "x", inject.Replace); err == nil {
+			_, _ = env.HTTP.Do(req)
+		}
+	})
+}
+
+// TestPointsTogether: points that only read are tested several at once, no
+// more than the scan's concurrency; those that write one at a time, after
+// them; and each once.
+func TestPointsTogether(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	under, most, seen := map[string]int{}, map[string]int{}, map[string]int{}
+	mixed := false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			return
+		}
+		mu.Lock()
+		seen[r.Method+" "+r.URL.Path]++
+		under[r.Method]++
+		most[r.Method] = max(most[r.Method], under[r.Method])
+		mixed = mixed || under["GET"] > 0 && under["POST"] > 0
+		mu.Unlock()
+		time.Sleep(20 * time.Millisecond)
+		mu.Lock()
+		under[r.Method]--
+		mu.Unlock()
+	}))
+	defer srv.Close()
+	var seed enginetest.Seed
+	for i := range pages {
+		r, _ := url.Parse(srv.URL + "/read" + pages[i])
+		w, _ := url.Parse(srv.URL + "/write" + pages[i])
+		seed.Points = append(seed.Points,
+			inject.Point{Method: "POST", URL: w, Name: "name", Value: "a", Location: inject.LocForm, Body: url.Values{"name": {"a"}}},
+			inject.Point{Method: "GET", URL: r, Name: "q", Value: "a", Location: inject.LocQuery})
+	}
+	enginetest.Run(t, srv.URL+"/", engine.Intrusive, recon.Root{}, seed, togetherRun{})
+	mu.Lock()
+	defer mu.Unlock()
+	if most["GET"] < 3 || most["GET"] > 4 || most["POST"] != 1 || mixed {
+		t.Errorf("at once: %v, reads and writes together: %v", most, mixed)
+	}
+	if len(seen) != 24 {
+		t.Errorf("%d points tested, want 24", len(seen))
+	}
+	for k, n := range seen {
+		if n != 1 {
+			t.Errorf("%s tested %d times", k, n)
+		}
+	}
+}
+
+// TestPointsTogetherPanic: a check that panics in one of its helpers is
+// recorded as failed, and the scan goes on.
+func TestPointsTogetherPanic(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { time.Sleep(5 * time.Millisecond) }))
+	defer srv.Close()
+	var seed enginetest.Seed
+	for i := range pages {
+		u, _ := url.Parse(srv.URL + "/read" + pages[i])
+		seed.Points = append(seed.Points, inject.Point{Method: "GET", URL: u, Name: "q", Value: "a", Location: inject.LocQuery})
+	}
+	// Not enginetest's Run, which fails the test when a check does.
+	target, _ := url.Parse(srv.URL + "/")
+	cat, err := rules.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	client, err := httpx.New(httpx.DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := engine.Run(t.Context(), engine.Config{Target: target, Checks: []engine.Check{recon.Root{}, seed, togetherRun{panics: true}},
+		HTTP: client, Catalog: cat, Tool: finding.Tool{Name: "yawast", Version: "test"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(rep.Checks, func(c finding.CheckResult) bool { return c.ID == "test.together" })
+	if i < 0 || rep.Checks[i].Status != finding.CheckError || !strings.Contains(rep.Checks[i].Reason, "a check's fault") {
+		t.Errorf("checks: %+v", rep.Checks)
 	}
 }

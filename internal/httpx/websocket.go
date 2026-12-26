@@ -140,7 +140,7 @@ func (c *Client) WebSocket(ctx context.Context, u *url.URL, o WSOptions) (*WebSo
 		}
 	}
 	secrets := slices.Clone(c.secrets)
-	if s := c.session.Load(); s != nil {
+	if s := c.sessionOf(ctx); s != nil {
 		secrets = append(secrets, s.Secrets...)
 	}
 	// The connection outlives the request: its context is cancelled only

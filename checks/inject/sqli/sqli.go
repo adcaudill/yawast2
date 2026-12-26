@@ -57,19 +57,15 @@ func (Check) Meta() engine.Meta {
 func (Check) Run(ctx context.Context, env *engine.Env) error {
 	short := facts.Shorten(env)
 	defer short.Note()
-	for ctx, p := range facts.EachPoint(ctx, env) {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+	return facts.TestPoints(ctx, env, func(ctx context.Context, p inject.Point) {
 		if !env.AllowsPoint(p) {
-			continue
+			return
 		}
 		t := &tester{env: env, p: p, short: short.Is(ctx, p), probe: facts.Survival(ctx, env, p)}
 		if f := t.run(ctx); f != nil {
 			env.Emit(*f)
 		}
-	}
-	return nil
+	})
 }
 
 type tester struct {

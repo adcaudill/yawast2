@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/adcaudill/yawast2/internal/engine"
@@ -143,48 +144,41 @@ func shellsFor(env *engine.Env) shells {
 }
 
 func (Check) Run(ctx context.Context, env *engine.Env) error {
-	var sh *shells
+	shellsOnce := sync.OnceValue(func() shells { return shellsFor(env) }) // which it notes, with points to test
 	short := facts.Shorten(env)
 	defer short.Note()
-	for ctx, p := range facts.EachPoint(ctx, env) {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+	return facts.TestPoints(ctx, env, func(ctx context.Context, p inject.Point) {
 		if !env.AllowsPoint(p) {
-			continue
+			return
 		}
-		if sh == nil {
-			s := shellsFor(env)
-			sh = &s
-		}
+		sh := shellsOnce()
 		few := short.Is(ctx, p)
-		if f := outputBased(ctx, env, p, *sh, few); f != nil {
+		if f := outputBased(ctx, env, p, sh, few); f != nil {
 			env.Emit(*f)
-			continue
+			return
 		}
 		// A shell command the server can't run, its image having no shell:
 		// the delay and the lookup can't show anything, and aren't sent.
 		if f := noShell(ctx, env, p); f != nil {
 			env.Emit(*f)
-			continue
+			return
 		}
 		// Out of band (--oob): reported when the target looks the host up,
 		// whenever that is.
-		oobBased(ctx, env, p, *sh)
+		oobBased(ctx, env, p, sh)
 		if env.Allows(engine.Intrusive) {
-			f := timeBased(ctx, env, p, *sh, false, few)
+			f := timeBased(ctx, env, p, sh, false, few)
 			// The parameter as an array: a sanitizer written for strings
 			// that walks its input by index passes an array's element
 			// whole (systeminformation before 5.3.1, CVE-2021-21315).
 			if f == nil && !few && arrayable(p) {
-				f = timeBased(ctx, env, p, *sh, true, false)
+				f = timeBased(ctx, env, p, sh, true, false)
 			}
 			if f != nil {
 				env.Emit(*f)
 			}
 		}
-	}
-	return nil
+	})
 }
 
 func send(ctx context.Context, env *engine.Env, p inject.Point, w wrapper, payload string) (*httpx.Exchange, error) {
