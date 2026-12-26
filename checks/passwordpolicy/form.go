@@ -343,9 +343,24 @@ func try(ctx context.Context, w worker, page string, index int, fl filler, pw st
 	if confirm != nil {
 		_ = typeInto(confirm.ID, pw)
 	}
-	if n, err := call(tab, valueLenJS, pwf.ID); err == nil {
-		if f, ok := n.(float64); ok && int(f) < len([]rune(pw)) {
-			a.kept = int(f)
+	// Fewer characters than typed is a limit when typing again keeps as
+	// many: a busy page loses keys too (Kimai's 53 of 64, once).
+	keptLen := func() (int, bool) {
+		n, err := call(tab, valueLenJS, pwf.ID)
+		f, ok := n.(float64)
+		return int(f), err == nil && ok
+	}
+	if n, ok := keptLen(); ok && n < len([]rune(pw)) {
+		_, _ = call(tab, setJS, pwf.ID, "")
+		if err := typeInto(pwf.ID, pw); err != nil {
+			return a, false
+		}
+		again, ok := keptLen()
+		switch {
+		case !ok || again != n && again < len([]rune(pw)):
+			return a, false // what was typed isn't known
+		case again == n:
+			a.kept = n
 		}
 	}
 	_ = tap.Drain() // what typing sent (checks as you type)

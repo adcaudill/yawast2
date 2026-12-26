@@ -207,6 +207,7 @@ This release adds a large number of new checks, makes signed-in scans work
 with nearly any sign-in, frames reports by compliance standards, and makes
 scans safer to run against real applications. It also adds an HTML report
 and SSH scanning.
+* Password rules (`auth.password-policy`): a page that loses some of the keys typed into its password field is no longer reported as limiting the password's length.
 
 **Reports and compliance**
 
