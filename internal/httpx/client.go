@@ -169,7 +169,8 @@ type Client struct {
 	// guard watches a signed-in session (SetSessionGuard).
 	guardMu sync.Mutex
 	guard   *guardState
-	lanes   lanes // more sessions of the account (lanes.go)
+	beside  sync.RWMutex // held for writing while a test times the target (Quiet)
+	lanes   lanes        // more sessions of the account (lanes.go)
 	// secrets are the credentials given in options (--cookie values and
 	// sensitive --header values), redacted from evidence like the session's.
 	secretsMu sync.RWMutex
@@ -1033,6 +1034,8 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if o, ok := ctx.Value(certOverrideKey{}).(certOverride); ok {
 		hc = c.overrideClient(o, hc)
 	}
+	answered := besideOthers(ctx)
+	defer answered()
 	c.count.Add(1)
 	start := time.Now()
 	// Whether the request went on a keep-alive connection that had sat idle:
@@ -1126,6 +1129,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	answered() // what follows may send more
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return nil, fmt.Errorf("reading response body: %w", err)
 	}

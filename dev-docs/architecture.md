@@ -160,6 +160,12 @@ the scan as a whole. What keeps it busy:
   read. The function is called from several goroutines: guard what it keeps
   between points, and don't let the report depend on which point came
   first. Points that write are still tested one by one.
+- **What times the target has it quiet.** `inject.ConfirmDelay` and
+  `ConfirmWork` run one at a time, and hold the requests of the tests
+  beside them (`httpx.Quiet`). Measuring something first, to size what's
+  sent, belongs inside `inject.Quietly` too: Oracle's delays are work, and
+  a calibration slowed by other tests made them too short to tell. Send
+  with the context these give, or the request waits for itself.
 - **Tests that only read get a session each.** PHP and others hold a
   session's lock while they answer. Both loops send a point's requests
   through `httpx.Client.Lane`: the scan's session when it's free, or another

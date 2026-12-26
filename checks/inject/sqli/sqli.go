@@ -691,62 +691,83 @@ func (t *tester) timeBased(ctx context.Context, base time.Duration) *finding.Fin
 			continue
 		}
 		sent[tt.dbms]++
-		var last *httpx.Exchange
-		var lastPayload string
-		fill := func(secs int) string { return strings.ReplaceAll(tt.tmpl, "{d}", strconv.Itoa(secs)) }
-		if tt.count > 0 {
-			// Calibrate: how many iterations make a second on this server.
-			// A template that doesn't slow the response is dropped after
-			// this one request.
-			cal, err := t.send(ctx, tt.counted(tt.count))
-			if err != nil || cal.Duration-base < countedMinGain {
-				continue
-			}
-			perSec := float64(tt.count) / (cal.Duration - base).Seconds()
-			fill = func(secs int) string {
-				if secs == 0 {
-					return tt.counted(1)
-				}
-				return tt.counted(int(perSec * float64(secs) * 1.3))
-			}
+		if f := t.timed(ctx, tt, base); f != nil {
+			return f
 		}
-		send := func(ctx context.Context, secs int) (time.Duration, error) {
-			p := fill(secs)
-			ex, err := t.send(ctx, p)
-			if err != nil {
-				return 0, err
-			}
-			if secs > 0 && last == nil {
-				last, lastPayload = ex, p
-			}
-			return ex.Duration, nil // excludes rate-limiter waits
-		}
-		var res *inject.DelayResult
-		var ok bool
-		var err error
-		if tt.count > 0 {
-			res, ok, err = inject.ConfirmWork(ctx, send)
-		} else {
-			res, ok, err = inject.ConfirmDelay(ctx, t.env.Settings.TimeDelay, send)
-		}
-		if err != nil || !ok {
-			continue
-		}
-		data := map[string]string{
-			"dbms":     tt.dbms,
-			"timings":  formatTimings(res.Observed),
-			"delay_s":  strconv.Itoa(res.Seconds),
-			"template": tt.tmpl,
-		}
-		if tt.count > 0 {
-			data["delay"] = "counted: a query counting rows, calibrated to the server (no sleep function is available)"
-		}
-		if res.Multiple > 1 {
-			data["delay_multiple"] = strconv.Itoa(res.Multiple) + ": each sleep ran that many times (the input reached several queries)"
-		}
-		return t.finding("time-based", lastPayload, finding.ConfidenceFirm, last, data)
 	}
 	return nil
+}
+
+// timed tests one template; nil when the input doesn't make the database
+// wait.
+func (t *tester) timed(ctx context.Context, tt timeTemplate, base time.Duration) *finding.Finding {
+	var last *httpx.Exchange
+	var lastPayload string
+	fill := func(secs int) string { return strings.ReplaceAll(tt.tmpl, "{d}", strconv.Itoa(secs)) }
+	if tt.count > 0 {
+		// Calibrate: how many iterations make a second on this server.
+		// A template that doesn't slow the response is dropped after
+		// this one request.
+		cal, err := t.send(ctx, tt.counted(tt.count))
+		if err != nil || cal.Duration-base < countedMinGain {
+			return nil
+		}
+		// Again while the tests beside this one wait: slowed by theirs, it
+		// shows a slower server than there is, and the work sent after it
+		// is too little to tell.
+		var done func()
+		ctx, done = inject.Quietly(ctx)
+		defer done()
+		none, err := t.send(ctx, tt.counted(1))
+		if err != nil {
+			return nil
+		}
+		if cal, err = t.send(ctx, tt.counted(tt.count)); err != nil || cal.Duration-none.Duration < countedMinGain {
+			return nil
+		}
+		perSec := float64(tt.count) / (cal.Duration - none.Duration).Seconds()
+		fill = func(secs int) string {
+			if secs == 0 {
+				return tt.counted(1)
+			}
+			return tt.counted(int(perSec * float64(secs) * 1.3))
+		}
+	}
+	send := func(ctx context.Context, secs int) (time.Duration, error) {
+		p := fill(secs)
+		ex, err := t.send(ctx, p)
+		if err != nil {
+			return 0, err
+		}
+		if secs > 0 && last == nil {
+			last, lastPayload = ex, p
+		}
+		return ex.Duration, nil // excludes rate-limiter waits
+	}
+	var res *inject.DelayResult
+	var ok bool
+	var err error
+	if tt.count > 0 {
+		res, ok, err = inject.ConfirmWork(ctx, send)
+	} else {
+		res, ok, err = inject.ConfirmDelay(ctx, t.env.Settings.TimeDelay, send)
+	}
+	if err != nil || !ok {
+		return nil
+	}
+	data := map[string]string{
+		"dbms":     tt.dbms,
+		"timings":  formatTimings(res.Observed),
+		"delay_s":  strconv.Itoa(res.Seconds),
+		"template": tt.tmpl,
+	}
+	if tt.count > 0 {
+		data["delay"] = "counted: a query counting rows, calibrated to the server (no sleep function is available)"
+	}
+	if res.Multiple > 1 {
+		data["delay_multiple"] = strconv.Itoa(res.Multiple) + ": each sleep ran that many times (the input reached several queries)"
+	}
+	return t.finding("time-based", lastPayload, finding.ConfidenceFirm, last, data)
 }
 
 func formatTimings(ds []time.Duration) string {

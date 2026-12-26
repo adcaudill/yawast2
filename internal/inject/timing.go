@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
 // DelayFunc sends a request whose payload asks the target to wait for
@@ -13,6 +15,23 @@ type DelayFunc func(ctx context.Context, seconds int) (time.Duration, error)
 
 // delayMu serializes delay confirmations (see ConfirmDelay).
 var delayMu sync.Mutex
+
+type timingKey struct{}
+
+// Quietly returns ctx to time the target with, when no other confirmation
+// runs, and the tests beside this one wait (httpx.Quiet), until the function
+// it returns is called. Confirmations made with that context belong to it.
+func Quietly(ctx context.Context) (context.Context, func()) {
+	if ctx.Value(timingKey{}) != nil {
+		return ctx, func() {}
+	}
+	delayMu.Lock()
+	ctx, others := httpx.Quiet(ctx)
+	return context.WithValue(ctx, timingKey{}, true), func() {
+		others()
+		delayMu.Unlock()
+	}
+}
 
 // DelayResult describes a confirmed time-based detection.
 type DelayResult struct {
@@ -45,8 +64,10 @@ type DelayResult struct {
 // makes a request wait while another check's probe sleeps, and the two
 // probes' timings would match.
 func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayResult, bool, error) {
-	delayMu.Lock()
-	defer delayMu.Unlock()
+	if ctx.Value(timingKey{}) == nil {
+		delayMu.Lock()
+		defer delayMu.Unlock()
+	}
 	secs := int(d.Round(time.Second) / time.Second)
 	if secs < 1 {
 		secs = 1
@@ -64,6 +85,10 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 	if err != nil || t1 < want(secs)*95/100 {
 		return nil, false, err
 	}
+	// It took that long: from here on, with the tests beside this one held.
+	// (Not for the first probe, which nearly every input gets.)
+	ctx, others := httpx.Quiet(ctx)
+	defer others()
 	// Far longer than asked for: over a control (the endpoint may be slow
 	// by its own work), the sleep may have run several times. Then ask
 	// for less (the total within what was asked for at first), and hold
@@ -135,8 +160,8 @@ func ConfirmDelay(ctx context.Context, d time.Duration, send DelayFunc) (*DelayR
 // of a second, and each to twice the work slower than every one to the work.
 // An endpoint slow at random would have to fall into that order eight times.
 func ConfirmWork(ctx context.Context, send DelayFunc) (*DelayResult, bool, error) {
-	delayMu.Lock()
-	defer delayMu.Unlock()
+	ctx, done := Quietly(ctx)
+	defer done()
 	res := &DelayResult{Seconds: 1, Multiple: 1}
 	var controls, single, double []time.Duration
 	measure := func(s int) (time.Duration, error) {

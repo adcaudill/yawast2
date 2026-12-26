@@ -112,7 +112,7 @@ func eachPass(ctx context.Context, env *engine.Env, pts []inject.Point, begin fu
 			defer putBack()
 			if reads {
 				var leave func()
-				pctx, leave = env.HTTP.Lane(pctx, env.Concurrency())
+				pctx, leave = env.HTTP.Lane(env.HTTP.Beside(pctx), env.Concurrency())
 				defer leave()
 			}
 		}
