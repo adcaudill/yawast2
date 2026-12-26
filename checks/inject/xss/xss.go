@@ -136,6 +136,28 @@ func isHTML(ex *httpx.Exchange) bool {
 }
 
 func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *atomic.Int64) *finding.Finding {
+	// The character-survival probe: where the value lands, and what each
+	// character becomes there, from one request.
+	pr := facts.Survival(ctx, env, p)
+	if pr.Reflected() {
+		// A form given new codes may have shown the probe only because its
+		// code happened to be taken: the payloads, with others, are saved,
+		// and shown nowhere (Dolibarr's new company).
+		if f := testProbed(ctx, env, p, pr, skipped); f != nil || len(p.Generated) == 0 || ctx.Err() != nil {
+			return f
+		}
+	}
+	if q, again := facts.SurvivalRefused(ctx, env, p); again != nil {
+		return testProbed(ctx, env, q, again, skipped)
+	}
+	if pr.Reflected() {
+		return nil
+	}
+	return testProbed(ctx, env, p, pr, skipped)
+}
+
+// testProbed tests p, whose character-survival probe came back as pr says.
+func testProbed(ctx context.Context, env *engine.Env, p inject.Point, pr *facts.Probed, skipped *atomic.Int64) *finding.Finding {
 	seen := map[string]bool{}
 	var refs []reflection
 	add := func(rs []reflection) {
@@ -149,17 +171,9 @@ func testPoint(ctx context.Context, env *engine.Env, p inject.Point, skipped *at
 			}
 		}
 	}
-	// The character-survival probe: where the value lands, and what each
-	// character becomes there, from one request.
-	pr := facts.Survival(ctx, env, p)
 	// JSON whose fields the page writes as HTML (see jsonhtml.go): the
 	// fields that hold the value, read as a page.
 	var jsonFields []string
-	if !pr.Reflected() {
-		if q, again := facts.SurvivalRefused(ctx, env, p); again != nil {
-			p, pr = q, again
-		}
-	}
 	reflected := pr.Reflected() && pr.Exchange != nil
 	switch {
 	case reflected && isJSON(pr.Exchange):
