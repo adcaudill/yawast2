@@ -344,6 +344,18 @@ func complete(f htmlx.Form, values url.Values, edit bool) {
 	}
 }
 
+// EditPoint is what each input of a form that edits a record has in common:
+// where it's sent, and how the record is put back. It's for a form with no
+// input of its own to test (NetBox's preferences, all lists), which a
+// browser may still be seen sending. False if the form edits none.
+func EditPoint(f htmlx.Form) (Point, bool) {
+	if f.Action == nil || f.Method == http.MethodGet || !editForm(f) {
+		return Point{}, false
+	}
+	return Point{Method: f.Method, URL: f.Action, Restore: AsShown(f, true),
+		Intent: formintent.Classify(f.Action, f), SavesMany: formintent.SavesMany(f)}, true
+}
+
 // editForm reports whether a form edits a record that exists, so sending
 // it again with its own values puts the record back.
 func editForm(f htmlx.Form) bool {

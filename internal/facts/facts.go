@@ -420,13 +420,13 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		}
 		out[i].Body = p.Body
 	}
-	return perRoute(asEdits(out))
+	return perRoute(asEdits(out, engine.Slice(env.KB, Forms)))
 }
 
 // asEdits gives the inputs of an edit form that a browser was seen sending
 // what the form on its page says: how to put the record back, and which of
 // its fields aren't tested (BookStack's language, kept as a payload).
-func asEdits(pts []inject.Point) []inject.Point {
+func asEdits(pts []inject.Point, onPages []Form) []inject.Point {
 	isForm := func(p inject.Point) bool { return p.Location == inject.LocForm || p.Location == inject.LocMultipart }
 	forms, tested := map[string][]inject.Point{}, map[string]bool{}
 	at := func(p inject.Point) string { return strings.ToUpper(p.Method) + " " + p.URL.Path }
@@ -434,6 +434,11 @@ func asEdits(pts []inject.Point) []inject.Point {
 		if isForm(p) && p.Restore != nil {
 			forms[at(p)] = append(forms[at(p)], p)
 			tested[at(p)+" "+p.Name] = true
+		}
+	}
+	for _, f := range onPages {
+		if p, ok := inject.EditPoint(f.Form); ok {
+			forms[at(p)] = append(forms[at(p)], p)
 		}
 	}
 	if len(forms) == 0 {

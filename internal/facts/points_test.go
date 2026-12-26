@@ -85,3 +85,24 @@ func TestCapturedEditForm(t *testing.T) {
 		t.Errorf("tested, and put back: %v, want %v", got, want)
 	}
 }
+
+// TestCapturedChoices: an edit form with only lists has no input to test,
+// but the request a browser sent for it is still an edit, put back
+// (NetBox's preferences, left in Czech).
+func TestCapturedChoices(t *testing.T) {
+	t.Parallel()
+	page, _ := url.Parse("http://lab.test/user/preferences/")
+	env := &engine.Env{Target: page, KB: engine.NewKB()}
+	_, forms := htmlx.Parse(page, []byte(`<form method="post" action="/user/preferences/"><select name="language"><option value="" selected>Auto</option><option value="cs">Czech</option></select>
+		<select name="per_page"><option>25</option></select></form>`))
+	engine.Append(env.KB, Forms, Form{Page: page, Form: forms[0]})
+	engine.Append(env.KB, Points, inject.FromForm(forms[0], "form@"+page.String())...)
+	hdr := inject.FromRequest("POST", page, "application/x-www-form-urlencoded", "language=cs&per_page=25", nil, "api@"+page.String())
+	q := hdr[0]
+	q.Name, q.Location = "Hx-Request", inject.LocHeader
+	engine.Append(env.KB, Points, append(hdr, q)...)
+	pts := InjectionPoints(env)
+	if len(pts) != 1 || pts[0].Name != "Hx-Request" || pts[0].Restore.Encode() != "language=&per_page=25" {
+		t.Errorf("%+v", pts)
+	}
+}
