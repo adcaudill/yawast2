@@ -13,6 +13,7 @@ import sqlite3
 import threading
 import time
 
+import waitress
 from flask import Flask, Response, abort, jsonify, redirect, render_template_string, request
 from markupsafe import escape
 
@@ -618,4 +619,7 @@ def is_ready(db):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8000, threaded=True)
+    # Not Flask's own server, which closes the connection after each answer:
+    # Docker runs out of them after some 10,000 in a minute, and drops
+    # requests of every scan under way.
+    waitress.serve(app, host="0.0.0.0", port=8000, threads=64)
