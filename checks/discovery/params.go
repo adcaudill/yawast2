@@ -199,7 +199,7 @@ func paramTargets(env *engine.Env) []paramTarget {
 		seen["POST "+a.Path] = true
 		forms++
 		out = append(out, paramTarget{method: http.MethodPost, url: a, page: f.Page, form: f.Form,
-			base: inject.Fill(f.Form.Fields)})
+			base: inject.FillForm(f.Form)})
 	}
 	return out
 }

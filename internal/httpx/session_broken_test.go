@@ -8,7 +8,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // brokenApp keeps the site parameter in the session, and fails on every
@@ -263,6 +265,59 @@ func TestBrokenByForm(t *testing.T) {
 	}
 	if _, body := post("name=z&lang=2"); body != "sign in" {
 		t.Errorf("another value went in the session: %s", body)
+	}
+}
+
+// TestBrokenWhileEditing: the session breaks during the tests of an edit
+// form, whose record is still to be put back. The scan goes on, and the
+// record is, also after the edits sent again to find which one broke it.
+func TestBrokenWhileEditing(t *testing.T) {
+	t.Parallel()
+	a := &brokenApp{}
+	c, base := a.client(t)
+	for _, p := range []string{"/a", "/b", "/c", "/d", "/edit"} {
+		if _, err := c.Get(context.Background(), base+p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	form := func(ctx context.Context, lang string) *http.Request {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, base+"/edit", strings.NewReader("name=x&lang="+lang))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		return req
+	}
+	var restored atomic.Int32
+	ctx, putBack := c.DeferRestore(WithRestore(context.Background(), func(ctx context.Context) (*http.Request, error) {
+		restored.Add(1)
+		return form(ctx, "1"), nil
+	}))
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_, _ = c.Do(form(WithEditValue(ctx, "1", true), "1"))
+		_, _ = c.Do(form(WithEditValue(ctx, "ywx", false), "ywx"))
+		for _, p := range []string{"/a", "/b"} {
+			_, _ = c.Get(context.Background(), base+p)
+		}
+		// The third address to fail: the session is checked, with the last
+		// edit not put back yet.
+		_, _ = c.Do(form(WithEditValue(ctx, "ywy", false), "ywy"))
+	}()
+	select {
+	case <-done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("the scan stands still")
+	}
+	st, _ := c.SessionStats()
+	before := restored.Load()
+	putBack()
+	if st.Broken != 1 || !slices.Equal(st.BrokenBy, []string{"lang"}) || before == 0 || restored.Load() != before+1 {
+		t.Errorf("%+v; put back %d times, then %d", st, before, restored.Load())
+	}
+	if ex, err := c.Get(context.Background(), base+"/a"); err != nil || ex.Response.StatusCode != 200 {
+		t.Errorf("afterwards: %v %v", ex, err)
 	}
 }
 

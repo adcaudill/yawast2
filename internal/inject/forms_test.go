@@ -2,13 +2,18 @@ package inject
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/htmlx"
+	"github.com/adcaudill/yawast2/internal/httpx"
 )
 
 // TestSafeSubmit: a form sent with its safe button, when another button
@@ -269,5 +274,172 @@ func TestManyUniqueFields(t *testing.T) {
 	}
 	if len(seen) < 1995 {
 		t.Errorf("%d different of 2000", len(seen))
+	}
+}
+
+// TestPutsBackRecord: Dolibarr's note form, whose address doesn't say it
+// edits: the note is put back as empty as it was, and a list's choice is
+// still tested.
+func TestPutsBackRecord(t *testing.T) {
+	page := mustParse(t, "http://lab.test/projet/note.php?id=1")
+	_, forms := htmlx.Parse(page, []byte(`<form method="post" action="/projet/note.php"><input type="hidden" name="action" value="setnote_private">
+		<input type="hidden" name="id" value="1"><textarea name="note_private"></textarea><select name="kind"><option value="a">A</option></select></form>`))
+	tested := map[string]bool{}
+	for _, p := range FromForm(forms[0], "form@"+page.String()) {
+		tested[p.Name] = true
+		if p.Restore == nil || !p.Restore.Has("note_private") || p.Restore.Get("note_private") != "" || p.Body.Get("note_private") == "" {
+			t.Errorf("%s: put back as %v, sent as %v", p.Name, p.Restore, p.Body)
+		}
+	}
+	if !tested["note_private"] || !tested["kind"] {
+		t.Errorf("tested %v", tested)
+	}
+}
+
+// TestPutBackAccepted: a site that refuses a form without its page's
+// Referer, saying so with a 200 (Dolibarr): the put-back is taken as the
+// edit was, a header's test puts back the form it sends too, and one that's
+// refused is known not to have been put back.
+func TestPutBackAccepted(t *testing.T) {
+	var note string
+	refuse, keeps := false, false
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Referer") == "" || (refuse && r.FormValue("note") == "") {
+			fmt.Fprint(w, "Access refused by CSRF protection in main.inc.php.")
+			return
+		}
+		if v := r.FormValue("note"); v != "" || !keeps {
+			note = v
+		}
+		fmt.Fprint(w, "saved: "+note)
+	}))
+	defer srv.Close()
+	page := mustParse(t, srv.URL+"/note.php?id=1")
+	_, forms := htmlx.Parse(page, []byte(`<form method="post" action="/note.php"><input type="hidden" name="action" value="setnote">
+		<input type="hidden" name="id" value="1"><textarea name="note"></textarea></form>`))
+	p := FromForm(forms[0], "form@"+page.String())[2]
+	header := p
+	header.Location, header.Name, header.Value = LocHeader, "X-Forwarded-For", ""
+	c, err := httpx.New(httpx.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	send := func(p Point) {
+		req, err := p.Build(context.Background(), "ywpayload", Replace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Do(req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range []Point{p, header} {
+		if send(p); note != "" || len(c.Unrestored()) != 0 {
+			t.Errorf("%s: the note is %q, not put back: %v", p.Name, note, c.Unrestored())
+		}
+	}
+	refuse = true
+	if send(p); len(c.Unrestored()) != 1 {
+		t.Errorf("a refused put-back passed for done: %v", c.Unrestored())
+	}
+	refuse = false
+	if send(p); len(c.Unrestored()) != 0 {
+		t.Errorf("put back since: %v", c.Unrestored())
+	}
+	keeps = true // an empty value is ignored
+	if send(p); len(c.Unrestored()) != 1 {
+		t.Errorf("a value still shown passed for put back: %v", c.Unrestored())
+	}
+	note, keeps = "", false
+	if send(p); len(c.Unrestored()) != 1 { // another field's, put back since
+		t.Errorf("a value kept was forgotten: %v", c.Unrestored())
+	}
+}
+
+// TestFillForm: a form that edits a record is sent with the record's own
+// values, a ticked box without a value as "on"; one that adds is filled in.
+func TestFillForm(t *testing.T) {
+	page := mustParse(t, "http://lab.test/dcim/device-types/1/edit/")
+	for action, want := range map[string]string{
+		"/dcim/device-types/1/edit/": "comments=&full=on&model=X1",
+		"/dcim/device-types/add/":    "comments=yawast&full=on&model=X1&unused=on",
+	} {
+		_, forms := htmlx.Parse(page, []byte(`<form method="post" action="`+action+`"><input name="model" value="X1"><input type="checkbox" name="full" checked>
+			<input type="checkbox" name="unused"><textarea name="comments"></textarea></form>`))
+		if got := FillForm(forms[0]).Encode(); got != want {
+			t.Errorf("%s: %s, want %s", action, got, want)
+		}
+	}
+}
+
+// TestMultipleList: an edit form's list that takes several values is sent
+// with all that are selected, or not at all (NetBox refuses an empty tags=);
+// a new record's gets one.
+func TestMultipleList(t *testing.T) {
+	page := mustParse(t, "http://lab.test/dcim/sites/1/edit/")
+	html := `<form method="post"><input name="name" value="HQ"><select multiple name="tags"><option value="1" selected>a</option><option value="2">b</option>
+		<option value="3" selected>c</option></select><select multiple name="asns"></select><select multiple name="roles"><option value="9">x</option></select></form>`
+	_, forms := htmlx.Parse(page, []byte(html))
+	p := FromForm(forms[0], "form@"+page.String())[0]
+	for what, v := range map[string]url.Values{"sent": p.Body, "put back": p.Restore, "as shown": AsShown(forms[0], true)} {
+		if v.Encode() != "name=HQ&tags=1&tags=3" {
+			t.Errorf("%s: %s", what, v.Encode())
+		}
+	}
+	if v := AsShown(forms[0], false); v.Get("roles") != "9" || v.Has("asns") {
+		t.Errorf("a new record: %s", v.Encode())
+	}
+}
+
+// TestStampedForm: a site that refuses to save a record changed since its
+// form was made, showing the form again (NetBox's _init_time): each test is
+// taken, and put back.
+func TestStampedForm(t *testing.T) {
+	name, saved, refused := "HQ", time.Now().Add(-time.Hour), 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		at, _ := strconv.ParseFloat(r.FormValue("_init_time"), 64)
+		if at < float64(saved.UnixMicro())/1e6 {
+			refused++
+			fmt.Fprint(w, "This object has been modified since the form was rendered.")
+			return
+		}
+		name, saved = r.FormValue("name"), time.Now()
+		http.Redirect(w, r, "/sites/1/", http.StatusFound)
+	}))
+	defer srv.Close()
+	page := mustParse(t, srv.URL+"/sites/1/edit/")
+	_, forms := htmlx.Parse(page, fmt.Appendf(nil, `<form method="post"><input type="hidden" name="_init_time" value="%d.5"><input name="name" value="HQ"></form>`, time.Now().Unix()-1))
+	pts := FromForm(forms[0], "form@"+page.String())
+	p := pts[len(pts)-1]
+	c, err := httpx.New(httpx.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		req, err := p.Build(context.Background(), "ywpayload", Replace)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Do(req); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if name != "HQ" || refused > 0 || len(c.Unrestored()) > 0 {
+		t.Errorf("the name is %q; %d refused; not put back: %v", name, refused, c.Unrestored())
+	}
+	// Without the time, the put-back is refused, and known to be.
+	p.Restore = url.Values{"name": {"HQ"}}
+	p.Seen = p.Seen.Add(-time.Minute)
+	for i := range 2 {
+		if i == 1 {
+			p.Seen = time.Now().Add(time.Hour) // refused itself, as is its put-back
+		}
+		req, _ := p.Build(context.Background(), "ywpayload", Replace)
+		if _, err := c.Do(req); err != nil {
+			t.Fatal(err)
+		}
+		if len(c.Unrestored()) != 1 {
+			t.Errorf("%d: a put-back answered with the form again passed for done", i)
+		}
 	}
 }

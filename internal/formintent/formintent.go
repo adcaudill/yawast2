@@ -38,10 +38,11 @@ var (
 	ResetPath = regexp.MustCompile(`(?i)forgot|lost|reset|recover|password`)
 	// editPath is a path that edits an account or a record: its settings,
 	// its profile, its edit page.
-	editPath = regexp.MustCompile(`(?i)setting|preference|profile|account|/edit|/update|/my(?:/|$)|/me(?:/|$)`)
+	editPath = regexp.MustCompile(`(?i)setting|preference|profile|account|/edit|/update|/my(?:/|$)|/me(?:/|$)|/(?:info|details)/?$`)
 	// editSegment is an edit page's path, whose record's fields may all be
 	// empty (Kimai's /invoice/edit/1: a payment date, a comment).
-	editSegment = regexp.MustCompile(`(?i)/edit(?:/|$)`)
+	editSegment  = regexp.MustCompile(`(?i)/edit(?:/|$)`)
+	settingsPath = regexp.MustCompile(`(?i)setting|preference`)
 	// searchName is a search's field.
 	searchName = regexp.MustCompile(`(?i)^(?:q|query|search|term|s|keywords?|filter)$`)
 	searchPath = regexp.MustCompile(`(?i)search|find|filter|lookup`)
@@ -76,7 +77,7 @@ func Classify(action *url.URL, f htmlx.Form) Intent {
 		path = action.Path
 	}
 	text := strings.Join(f.Labels, " ") + " " + path
-	passwords, identity, visible, filled := 0, false, 0, false
+	passwords, identity, visible, filled, choices := 0, false, 0, false, 0
 	override := ""
 	for _, fld := range f.Fields {
 		if decoyField.MatchString(fld.Name) {
@@ -87,6 +88,8 @@ func Classify(action *url.URL, f htmlx.Form) Intent {
 			passwords++
 		case fld.Type == "hidden" && strings.EqualFold(fld.Name, "_method"):
 			override = strings.ToUpper(fld.Value)
+		case fld.Type == "select" || fld.Type == "radio" || fld.Type == "checkbox":
+			choices++
 		case textLike[fld.Type]:
 			visible++
 			if identityField.MatchString(fld.Name) {
@@ -116,6 +119,8 @@ func Classify(action *url.URL, f htmlx.Form) Intent {
 		return Edit
 	case filled && editPath.MatchString(path), passwords == 0 && editSegment.MatchString(path):
 		return Edit
+	case passwords == 0 && visible == 0 && choices > 0 && settingsPath.MatchString(path):
+		return Edit // nothing but choices, each what's set now
 	case passwords > 0:
 		return Other // a password change, a deletion's confirmation
 	case visible > 0 && searchPath.MatchString(path) && hasSearchField(f):
@@ -124,6 +129,142 @@ func Classify(action *url.URL, f htmlx.Form) Intent {
 		return Create
 	}
 	return Other
+}
+
+var (
+	// setsRecord is an action that changes the record it names (Dolibarr's
+	// action=setnote_public; action=builddoc, which keeps the template
+	// chosen), but not one that names a part of it, which may be a new one
+	// (action=updateprice, from its page to add a price); addsRecord one
+	// that makes another, if only a line of it.
+	setsRecord = regexp.MustCompile(`(?i)^(?:set|(?:update|edit|save|modify|change|builddoc)$)`)
+	addsRecord = regexp.MustCompile(`(?i)^(?:add|create|new|insert|clone|copy|import|upload|send)|(?:add|create|new)$`)
+	actionName = regexp.MustCompile(`(?i)^(?:action|act|do|op|operation|cmd|task|mode|func)$`)
+	// recordID is a record's number or UUID, not the 0 of one not made yet.
+	recordID = regexp.MustCompile(`(?i)^(?:0*[1-9]\d*|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$`)
+	ownID    = regexp.MustCompile(`(?i)^(?:row_?|record_?|item_?|object_?)?id$`)
+)
+
+// EditsRecord reports whether f names, in a hidden field or its address, a
+// record that exists and changes it: its action sets something of the
+// record's (Dolibarr's id=1 and action=setnote_public, the note empty until
+// then), or its fields hold the record's values (OpenEMR's facility, fid=3).
+// Classify goes by the address, which may say neither.
+func EditsRecord(f htmlx.Form) bool {
+	if f.Action == nil || strings.EqualFold(f.Method, "GET") || f.Method == "" || CreatesPath(f.Action.Path) {
+		return false
+	}
+	names, sets, filled := false, false, false
+	see := func(name, value string) bool {
+		switch {
+		case actionName.MatchString(name) && addsRecord.MatchString(value):
+			return false
+		case actionName.MatchString(name):
+			sets = sets || setsRecord.MatchString(value)
+		case recordID.MatchString(value):
+			names = names || namesRecord(name, f.Action.Path)
+		}
+		return true
+	}
+	for k, vs := range f.Action.Query() {
+		if len(vs) > 0 && !see(k, vs[0]) {
+			return false
+		}
+	}
+	for _, fld := range f.Fields {
+		switch {
+		case fld.Type == "password":
+			return false
+		case fld.Type == "hidden":
+			if !see(fld.Name, fld.Value) {
+				return false
+			}
+		case textLike[fld.Type]:
+			filled = filled || (fld.Value != "" && !fld.ReadOnly && fld.Type != "date" && fld.Type != "number" && !recordID.MatchString(fld.Value))
+		}
+	}
+	return names && (sets || filled)
+}
+
+// namesRecord reports whether a parameter holds the ID of the record a page
+// is about (id, rowid; facility_id or fid on facilities.php, facid on
+// /facture/card.php), not of one it belongs to (a new note's patient, pid).
+func namesRecord(name, path string) bool {
+	if i := strings.LastIndexAny(strings.TrimSuffix(name, "]"), ".["); i >= 0 {
+		name = strings.TrimSuffix(name[i+1:], "]") // Address.Id, user[id]
+	}
+	if ownID.MatchString(name) {
+		return true
+	}
+	stem, ok := strings.CutSuffix(strings.ToLower(name), "id")
+	stem = strings.TrimSuffix(strings.TrimRight(stem, "_-"), "y") // facility, facilities
+	if !ok || stem == "" {
+		return false
+	}
+	segs := strings.Split(strings.ToLower(path), "/")
+	for i, seg := range segs {
+		if strings.HasPrefix(seg, stem) && (i == len(segs)-1 || len(stem) > 2) {
+			return true
+		}
+	}
+	return false
+}
+
+// rowField is a field of one row of many: opt[3][title], nickname_18.
+var rowField = regexp.MustCompile(`^([A-Za-z][\w-]*?)(?:\[(\d+)\]\]?(.*)|_(\d+))$`)
+
+// bulkRows is how many records' rows make a form one that saves many.
+const bulkRows = 3
+
+// SavesMany reports whether f shows many records that exist, a row of
+// fields for each, and saves them all each time it's sent (OpenEMR's list
+// editor, which deletes the list first; its registered forms). A row is a
+// record's when a field of it holds a value; those for new ones are empty.
+func SavesMany(f htmlx.Form) bool {
+	if strings.EqualFold(f.Method, "GET") || f.Method == "" || asksFirst(f.Action) {
+		return false
+	}
+	columns, held := map[string]map[string]bool{}, map[string]bool{}
+	for _, fld := range f.Fields {
+		m := rowField.FindStringSubmatch(fld.Name)
+		if m == nil {
+			continue
+		}
+		row := m[2] + m[4]
+		if columns[row] == nil {
+			columns[row] = map[string]bool{}
+		}
+		columns[row][m[1]+m[3]] = true
+		if (textLike[fld.Type] || fld.Type == "hidden") && fld.Value != "" && !fld.ReadOnly {
+			held[row] = true
+		}
+	}
+	n := 0
+	for row := range held {
+		if len(columns[row]) > 1 {
+			n++
+		}
+	}
+	return n >= bulkRows
+}
+
+// firstPage is an address that shows what will be saved and asks before
+// doing it (OpenEMR's func=categoriesConfirm).
+var firstPage = regexp.MustCompile(`(?:^|[a-z0-9_-])(?:[Cc]onfirm(?:ation)?|[Pp]review)(?:\.\w+)?$`)
+
+func asksFirst(u *url.URL) bool {
+	if u == nil {
+		return false
+	}
+	if firstPage.MatchString(u.Path) {
+		return true
+	}
+	for k, vs := range u.Query() {
+		if (actionName.MatchString(k) || k == "page") && len(vs) > 0 && firstPage.MatchString(vs[0]) {
+			return true
+		}
+	}
+	return false
 }
 
 func hasSearchField(f htmlx.Form) bool {

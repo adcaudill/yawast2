@@ -252,7 +252,7 @@ func (c *Client) recover(ctx context.Context, gs *guardState, u *url.URL, gen in
 		gs.fail(at, fmt.Sprintf("signed in again %d times in a minute: signing in doesn't keep the session", len(gs.restored)))
 		return false
 	}
-	s, err := gs.g.Restore(context.WithValue(ctx, guardCtxKey{}, true))
+	s, err := gs.g.Restore(guardCtx(ctx))
 	if err != nil || s == nil {
 		msg := "the sign-in failed"
 		if err != nil {
@@ -265,7 +265,7 @@ func (c *Client) recover(ctx context.Context, gs *guardState, u *url.URL, gen in
 		// Twice within a minute: a request may be what ends it (a value the
 		// application keeps in the session). Its parameter goes without
 		// the session from then on.
-		if s = c.traced(context.WithValue(ctx, guardCtxKey{}, true), gs, s, slices.Clone(gs.broken.recent), gs.broken.okURL[u.Path], gen); s == nil {
+		if s = c.traced(guardCtx(ctx), gs, s, slices.Clone(gs.broken.recent), gs.broken.okURL[u.Path], gen); s == nil {
 			gs.fail(at, "the sign-in failed")
 			return false
 		}
@@ -277,6 +277,14 @@ func (c *Client) recover(ctx context.Context, gs *guardState, u *url.URL, gen in
 	gs.restored = append(gs.restored, time.Now())
 	c.learnTokens(ctx, gs)
 	return true
+}
+
+// guardCtx is the context of a request the guard makes for itself, with
+// gs.mu held, where ctx is a test's. The test's edit isn't its to put back:
+// that waits for gs.mu too, and the scan would stand still for good.
+func guardCtx(ctx context.Context) context.Context {
+	ctx = context.WithValue(ctx, guardCtxKey{}, true)
+	return context.WithValue(context.WithValue(ctx, restoreKey{}, nil), editsKey{}, nil)
 }
 
 // renewRetry is how long after a failed renewal the next is tried.
@@ -295,7 +303,7 @@ func (c *Client) renewIfDue(ctx context.Context, gs *guardState) {
 	if gs.disabled || c.session.Load() != s || time.Since(gs.renewFailed) < renewRetry {
 		return // another request renewed it, or a renewal just failed
 	}
-	fresh, err := gs.g.Restore(context.WithValue(ctx, guardCtxKey{}, true))
+	fresh, err := gs.g.Restore(guardCtx(ctx))
 	if err != nil || fresh == nil {
 		gs.renewFailed = time.Now()
 		return
@@ -318,7 +326,7 @@ func (c *Client) learnTokens(ctx context.Context, gs *guardState) {
 	if gs.g.CheckURL == "" {
 		return
 	}
-	req, err := http.NewRequestWithContext(context.WithValue(ctx, guardCtxKey{}, true), http.MethodGet, gs.g.CheckURL, nil)
+	req, err := http.NewRequestWithContext(guardCtx(ctx), http.MethodGet, gs.g.CheckURL, nil)
 	if err != nil {
 		return
 	}
@@ -341,7 +349,7 @@ func isHTML(ex *Exchange) bool {
 // lostAt requests the check URL and reports whether it shows the session
 // lost. Called with gs.mu held.
 func (c *Client) lostAt(ctx context.Context, gs *guardState) bool {
-	req, err := http.NewRequestWithContext(context.WithValue(ctx, guardCtxKey{}, true), http.MethodGet, gs.g.CheckURL, nil)
+	req, err := http.NewRequestWithContext(guardCtx(ctx), http.MethodGet, gs.g.CheckURL, nil)
 	if err != nil {
 		return false
 	}

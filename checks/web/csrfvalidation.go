@@ -259,7 +259,7 @@ func submit(ctx context.Context, env *engine.Env, f csrfForm, replace func(strin
 	if !ok {
 		return nil, "", false
 	}
-	values := inject.Fill(fields)
+	values := inject.FillForm(htmlx.Form{Method: http.MethodPost, Action: f.action, Fields: fields})
 	real := values.Get(f.token)
 	if real == "" {
 		return nil, "", false

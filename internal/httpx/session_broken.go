@@ -54,6 +54,8 @@ type sentRequest struct {
 	header http.Header
 	gen    int
 	form   url.Values // a form's fields; nil for a page asked for
+	// restore puts back the record it edits (WithRestore's), if any.
+	restore any
 }
 
 type brokenState struct {
@@ -98,7 +100,7 @@ func (gs *guardState) sending(req *http.Request, header http.Header, body []byte
 	gs.mu.Lock()
 	defer gs.mu.Unlock()
 	b := &gs.broken
-	b.recent = append(b.recent, sentRequest{req.URL.String(), header, gen, form})
+	b.recent = append(b.recent, sentRequest{req.URL.String(), header, gen, form, req.Context().Value(restoreKey{})})
 	if n := len(b.recent) - brokenRecent; n > 0 {
 		b.recent = slices.Delete(b.recent, 0, n)
 	}
@@ -193,7 +195,7 @@ func (c *Client) checkBroken(ctx context.Context, gs *guardState, ex *Exchange, 
 	if time.Now().Before(b.next) {
 		return false
 	}
-	ctx = context.WithValue(ctx, guardCtxKey{}, true)
+	ctx = guardCtx(ctx)
 	// One address says little by itself (it may fail now and then, or
 	// answer without the session): several are asked for.
 	probes := []string{b.okURL[ex.Request.URL.Path]}
@@ -252,7 +254,8 @@ func (c *Client) traced(ctx context.Context, gs *guardState, s *Session, suspect
 	if gs.broken.fruitless >= maxFruitless || probe == "" {
 		return s
 	}
-	name, used := c.blame(ctx, gs, s, suspect, probe, gen)
+	edited := map[string]func(context.Context){} // by form: what puts back the last edit sent again
+	name, used := c.blame(ctx, gs, s, suspect, probe, gen, edited)
 	if name != "" {
 		gs.stats.BrokenBy = append(gs.stats.BrokenBy, name)
 	} else {
@@ -264,6 +267,11 @@ func (c *Client) traced(ctx context.Context, gs *guardState, s *Session, suspect
 	again, err := gs.g.Restore(ctx)
 	if err != nil {
 		return nil
+	}
+	// Only now, in a session that works: put back sooner, an edit might
+	// mend the session it broke, and not be found.
+	for _, form := range slices.Sorted(maps.Keys(edited)) {
+		edited[form](WithSession(ctx, again))
 	}
 	return again
 }
@@ -289,7 +297,7 @@ func (c *Client) failsIn(ctx context.Context, s *Session, u string) bool {
 // blame sends the requests that came before the failures again, in s, the
 // last first, until probe fails: used says one broke it, and name is the
 // parameter that does so alone, if any does. Called with gs.mu held.
-func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, suspect []sentRequest, probe string, gen int) (name string, used bool) {
+func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, suspect []sentRequest, probe string, gen int, edited map[string]func(context.Context)) (name string, used bool) {
 	again := func(s *Session, r sentRequest) bool {
 		method, body := http.MethodGet, io.Reader(nil)
 		if r.form != nil {
@@ -300,7 +308,10 @@ func (c *Client) blame(ctx context.Context, gs *guardState, s *Session, suspect 
 			return false
 		}
 		req.Header = r.header.Clone()
-		_, err = c.Do(req)
+		ex, err := c.Do(req)
+		if err == nil && r.restore != nil && r.form != nil {
+			edited[r.url] = func(ctx context.Context) { c.restore(context.WithValue(ctx, restoreKey{}, r.restore), ex) }
+		}
 		return err == nil && c.failsIn(ctx, s, probe)
 	}
 	for _, r := range slices.Backward(suspect) {

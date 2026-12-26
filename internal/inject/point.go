@@ -17,7 +17,9 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/fieldrule"
 	"github.com/adcaudill/yawast2/internal/formintent"
@@ -126,6 +128,12 @@ type Point struct {
 	// reads on every page (OpenProject's language, "en')") doesn't break
 	// the account for the rest of the scan.
 	Restore url.Values
+	// Seen is when the page's form was read, which moves the time in its
+	// Stamped fields on.
+	Seen time.Time
+	// SavesMany says the point's form saves many records each time it's sent
+	// (formintent.SavesMany).
+	SavesMany bool
 	// Intent is what the point's form is for (formintent.Classify): its
 	// requests carry it, for the creation budget.
 	Intent formintent.Intent
@@ -281,13 +289,27 @@ var ErrUnsendable = errors.New("inject: a header can't carry a line break")
 // its record back.
 func (p Point) context(ctx context.Context) context.Context {
 	ctx = httpx.WithPoint(ctx, string(p.Location)+":"+p.Name)
-	if p.Restore != nil && (p.Location == LocForm || p.Location == LocMultipart) {
+	if p.Restore != nil && len(p.Body) > 0 { // a header's test sends the form too
 		ctx = httpx.WithRestore(ctx, p.restoreRequest)
 	}
 	if p.Intent != formintent.Unknown {
 		ctx = httpx.WithFormIntent(ctx, string(p.Intent))
 	}
 	return ctx
+}
+
+// fromPage gives a request that writes the headers a browser sends with it:
+// applications refuse a form from another site by them, and one without them
+// too (Dolibarr with a page that says 200, Django over HTTPS), and nothing
+// sent would reach the input, or put its record back.
+func (p Point) fromPage(req *http.Request) {
+	page := p.page()
+	if req.Header.Get("Referer") == "" {
+		req.Header.Set("Referer", page.String())
+	}
+	if req.Header.Get("Origin") == "" {
+		req.Header.Set("Origin", page.Scheme+"://"+page.Host)
+	}
 }
 
 // Build creates a request with payload placed at this point.
@@ -364,16 +386,7 @@ func (p Point) Build(ctx context.Context, payload string, mode Mode) (*http.Requ
 		req.Header[http.CanonicalHeaderKey(k)] = append([]string(nil), vs...)
 	}
 	if method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions && !p.ReadOnly {
-		// As a browser sends: applications refuse a form from another site
-		// by them, and one without them too (Dolibarr with a page that says
-		// 200, Django over HTTPS), and nothing sent would reach the input.
-		page := p.page()
-		if req.Header.Get("Referer") == "" {
-			req.Header.Set("Referer", page.String())
-		}
-		if req.Header.Get("Origin") == "" {
-			req.Header.Set("Origin", page.Scheme+"://"+page.Host)
-		}
+		p.fromPage(req)
 	}
 
 	// Go sends no header with a line break or a NUL in it ("invalid header
@@ -427,9 +440,9 @@ func (p Point) body(val string) (string, string, error) {
 	case len(p.XML) > 0:
 		return string(p.XML), p.xmlType(), nil
 	case p.Multipart:
-		return multipartBody(p.Body, p.Files)
+		return multipartBody(p.restamped(p.Body), p.Files)
 	case len(p.Body) > 0:
-		return p.Body.Encode(), "application/x-www-form-urlencoded", nil
+		return p.restamped(p.Body).Encode(), "application/x-www-form-urlencoded", nil
 	}
 	return "", "", nil
 }
@@ -456,7 +469,7 @@ func (p Point) Incomplete() (Point, bool) {
 // renewed is a copy of the form's fields, each Generated one with a code
 // not used before.
 func (p Point) renewed() url.Values {
-	b := cloneValues(p.Body)
+	b := p.restamped(p.Body)
 	for _, k := range p.Generated {
 		if k != p.Name {
 			b.Set(k, anotherCode(b.Get(k)))
@@ -465,12 +478,41 @@ func (p Point) renewed() url.Values {
 	return b
 }
 
+// stampField is a hidden field that says when the page was made, and
+// stampValue its value, in seconds. A site refuses to save a record that was
+// changed after that (NetBox's _init_time), as each test's edit does.
+var (
+	stampField = regexp.MustCompile(`(?i)^_?(?:init|form|render(?:ed)?|load(?:ed)?|page|open(?:ed)?)_?(?:time|at|stamp|timestamp)$|^_?(?:timestamp|ts)$`)
+	stampValue = regexp.MustCompile(`^1\d{9}(\.\d+)?$`)
+)
+
+// restamped is a copy of a form's values with the time its page was made
+// moved on by the time since, as if the page had just been opened.
+func (p Point) restamped(v url.Values) url.Values {
+	out := cloneValues(v)
+	for k := range out {
+		m := stampValue.FindStringSubmatch(out.Get(k))
+		if m == nil || k == p.Name || !stampField.MatchString(k) {
+			continue
+		}
+		at := float64(time.Now().UnixMicro()) / 1e6
+		if was, err := strconv.ParseFloat(out.Get(k), 64); err == nil && !p.Seen.IsZero() {
+			// By the site's own clock, and a little more: the form was read
+			// some time after it was made.
+			at = was + time.Since(p.Seen).Seconds() + 5
+		}
+		out.Set(k, strconv.FormatFloat(at, 'f', max(0, len(m[1])-1), 64))
+	}
+	return out
+}
+
 // restoreRequest sends the edit form's own values again.
 func (p Point) restoreRequest(ctx context.Context) (*http.Request, error) {
-	body, ctype := p.Restore.Encode(), "application/x-www-form-urlencoded"
+	own := p.restamped(p.Restore)
+	body, ctype := own.Encode(), "application/x-www-form-urlencoded"
 	if p.Multipart {
 		var err error
-		if body, ctype, err = multipartBody(p.Restore, p.Files); err != nil { // its files, none chosen
+		if body, ctype, err = multipartBody(own, p.Files); err != nil { // its files, none chosen
 			return nil, err
 		}
 	}
@@ -480,6 +522,7 @@ func (p Point) restoreRequest(ctx context.Context) (*http.Request, error) {
 	}
 	p.copyHeaders(req)
 	req.Header.Set("Content-Type", ctype)
+	p.fromPage(req)
 	return req, nil
 }
 

@@ -400,10 +400,17 @@ func (st *Store) formFields(ctx context.Context, sub *Submission) map[string]htm
 		return out
 	}
 	if fields, _, ok := st.FreshForm(ctx, sub); ok {
-		for _, f := range fields {
-			if _, seen := out[f.Name]; !seen {
-				out[f.Name] = f
-			}
+		return fieldsByName(fields)
+	}
+	return out
+}
+
+// fieldsByName is a form's fields by name, the first of each.
+func fieldsByName(fields []htmlx.Field) map[string]htmlx.Field {
+	out := map[string]htmlx.Field{}
+	for _, f := range fields {
+		if _, seen := out[f.Name]; !seen {
+			out[f.Name] = f
 		}
 	}
 	return out
@@ -463,10 +470,22 @@ func (st *Store) Submit(ctx context.Context, sub *Submission, values map[string]
 
 // SubmitAsShown is Submit with the form's other fields as a browser would
 // send them: unchecked boxes left out, and, in a form that edits a record,
-// empty fields left empty, so that only values changes.
+// empty fields left empty, so that only values changes. Its text is the
+// record's own, as the crawl found it, not the page's: that may show what
+// another submission stored since (BookStack's shows the draft its API
+// keeps, and saving the page took the draft's name, and moved it).
 func (st *Store) SubmitAsShown(ctx context.Context, sub *Submission, values map[string]string) (ex, after *httpx.Exchange) {
 	return st.submit(ctx, sub, values, func(fields []htmlx.Field) url.Values {
-		return inject.AsShown(htmlx.Form{Method: sub.Method, Action: sub.Action, Fields: fields}, sub.Points[0].Restore != nil)
+		edit := sub.Points[0].Restore != nil
+		v := inject.AsShown(htmlx.Form{Method: sub.Method, Action: sub.Action, Fields: fields}, edit)
+		if edit {
+			for name, own := range OwnValues(sub, fieldsByName(fields)) {
+				if v.Has(name) {
+					v.Set(name, own)
+				}
+			}
+		}
+		return v
 	})
 }
 

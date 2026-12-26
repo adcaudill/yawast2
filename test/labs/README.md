@@ -14,6 +14,12 @@ CI (`.github/workflows/tls-labs.yml`) runs only the TLS labs. The rest are
 run by hand: `docker compose up -d` in the lab, then its `validate.py`
 with yawast's path.
 
+`dbchanges.py` shows what a scan changed in a lab's database (MySQL,
+MariaDB, or PostgreSQL): `save` before the scan, `diff` after it. A scan
+at the intrusive level adds records; it should change or remove none but
+those the application changes itself. Run it after changing the safety filter
+or how forms are sent, on applications as well as the labs of one check.
+
 | Lab | Check | Services |
 |---|---|---|
 | [artifactory](artifactory/) | `apps.artifactory` | JFrog Artifactory OSS 7.133.10, 7.133.27 (CVE-2026-42018 anonymous token; CVE-2026-42016 and CVE-2026-82329 by version) and 7.133.29, on PostgreSQL; checked by `validate.py`, one server at a time |
