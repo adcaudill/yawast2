@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -278,7 +279,7 @@ func (r *soRun) seed(ctx context.Context, sub *storing.Submission) (*soSub, []*h
 		}
 		sd.sub, sd.point, sd.maxLen = sub, p, f.MaxLength
 		if known {
-			sd.original = f.Value
+			sd.original = storing.Original(sub, f)
 		} else {
 			sd.original = p.Value
 		}
@@ -362,7 +363,9 @@ func (r *soRun) restore(ctx context.Context) {
 	r.restored = true
 	ctx = context.WithoutCancel(ctx)
 	var failed []string
-	for _, ss := range r.subs {
+	// Last first: one may edit the same record as another before it (a
+	// page, and its draft).
+	for _, ss := range slices.Backward(r.subs) {
 		if ss.edit && !r.set(ctx, ss, func(sd *soSeed) string { return sd.original }) {
 			failed = append(failed, ss.sub.String())
 		}

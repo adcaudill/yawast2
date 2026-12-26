@@ -59,3 +59,36 @@ func TestSubmitMoved(t *testing.T) {
 		t.Errorf("left at %q", slug)
 	}
 }
+
+// TestSubmitOverDraft: a page's form shows its draft, which holds what the
+// scan stored through the draft's own API. Saving another field keeps the
+// page's own title (BookStack: the page took the draft's, and moved).
+func TestSubmitOverDraft(t *testing.T) {
+	t.Parallel()
+	var mu sync.Mutex
+	title, draft := "Lab page", "ywdraft'ywdraft"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if r.Method == http.MethodPost {
+			title = r.FormValue("title") + "/" + r.FormValue("summary") + "/" + r.FormValue("token")
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<form method="post" action="/page/1"><input type="hidden" name="_method" value="PUT"><input type="hidden" name="token" value="new"><input name="title" value="%s"><input name="summary"></form>`, draft)
+	}))
+	defer srv.Close()
+	client, err := httpx.New(httpx.DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	target, _ := url.Parse(srv.URL + "/")
+	st := New(&engine.Env{Target: target, HTTP: client, KB: engine.NewKB(), Log: slog.New(slog.DiscardHandler)})
+	page, _ := url.Parse(srv.URL + "/page/1/edit")
+	_, forms := htmlx.Parse(page, []byte(`<form method="post" action="/page/1"><input type="hidden" name="_method" value="PUT"><input type="hidden" name="token" value="old"><input name="title" value="Lab page"><input name="summary"></form>`))
+	sub := &Submission{Kind: "form", Method: http.MethodPost, Action: forms[0].Action, Page: page, Points: inject.FromForm(forms[0], "form@"+page.String())}
+	st.Submit(t.Context(), sub, map[string]string{"summary": "yws"})
+	if title != "Lab page/yws/new" {
+		t.Errorf("saved %q", title)
+	}
+}

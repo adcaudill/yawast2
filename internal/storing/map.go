@@ -226,7 +226,7 @@ func (b *mapper) plant(ctx context.Context, sub *Submission) {
 		p.fields[pt.Name] = value
 		p.original[pt.Name] = pt.Value
 		if known {
-			p.original[pt.Name] = f.Value
+			p.original[pt.Name] = Original(sub, f)
 		}
 		b.fieldOf[tok] = fieldKey(sub, pt.Name)
 		b.marks = append(b.marks, tok)
