@@ -41,6 +41,10 @@ type Field struct {
 	// on one that doesn't (a blank, or "Choose..."), whatever its value:
 	// Dolibarr's required lists start on a blank -1.
 	Choice string
+	// Multiple says a select takes several options, and Chosen holds the
+	// values of those selected: with none, a browser sends nothing for it.
+	Multiple bool
+	Chosen   []string
 }
 
 // Form is an HTML form resolved against the page URL.
@@ -241,7 +245,10 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 							typ = map[string]string{"input": "text", "button": "submit"}[n.Data]
 						}
 					}
-					typ = strings.ToLower(typ)
+					typ = strings.ToLower(strings.TrimSpace(typ))
+					if n.Data == "input" && !inputTypes[typ] {
+						typ = "text" // as a browser takes it (OpenEMR's type=entry)
+					}
 					val, _ := attr(n, "value")
 					cur.Button = cur.Button || typ == "button"
 					if typ == "submit" || typ == "image" {
@@ -277,14 +284,17 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 						ml, _ := attr(n, "maxlength")
 						maxLen, _ := strconv.Atoi(strings.TrimSpace(ml))
 						rule := fieldrule.FromAttrs(typ, func(k string) (string, bool) { return attr(n, k) })
-						choice := ""
+						choice, multiple, chosen := "", false, []string(nil)
 						if n.Data == "select" {
+							if _, multiple = attr(n, "multiple"); multiple {
+								chosen = allSelected(n)
+							}
 							rule.Options = options(n)
 							choice = realChoice(n)
 						}
 						cur.Fields = append(cur.Fields, Field{Name: name, Type: typ, Value: val, Checked: checked, Accept: accept,
 							Autocomplete: strings.ToLower(strings.TrimSpace(auto)), Label: fieldLabel(n, labelFor), ReadOnly: ro || dis,
-							MaxLength: maxLen, Rule: rule, Choice: choice})
+							MaxLength: maxLen, Rule: rule, Choice: choice, Multiple: multiple, Chosen: chosen})
 					}
 				}
 			}
@@ -296,6 +306,11 @@ func ParseLinks(base *url.URL, body []byte) (links []Link, forms []Form) {
 	walk(doc)
 	return links, forms
 }
+
+// inputTypes are the types an input may have: any other is text.
+var inputTypes = map[string]bool{"button": true, "checkbox": true, "color": true, "date": true, "datetime-local": true, "email": true,
+	"file": true, "hidden": true, "image": true, "month": true, "number": true, "password": true, "radio": true, "range": true,
+	"reset": true, "search": true, "submit": true, "tel": true, "text": true, "time": true, "url": true, "week": true}
 
 // fieldLabel joins what the page says a field is: its id, its label (by
 // for= or around it), placeholder, aria-label, and title.
@@ -409,6 +424,28 @@ func selected(n *html.Node) string {
 		return v
 	}
 	return strings.TrimSpace(rawText(sel))
+}
+
+// allSelected returns the values of every selected option of a select.
+func allSelected(n *html.Node) []string {
+	var out []string
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		switch {
+		case c.Type != html.ElementNode:
+		case c.Data != "option":
+			out = append(out, allSelected(c)...) // optgroup
+		default:
+			if _, ok := attr(c, "selected"); !ok {
+				continue
+			}
+			v, ok := attr(c, "value")
+			if !ok {
+				v = strings.TrimSpace(rawText(c))
+			}
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func selectedOption(n *html.Node) *html.Node {

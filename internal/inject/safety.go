@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/adcaudill/yawast2/internal/formintent"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 )
 
@@ -53,6 +54,7 @@ const (
 	whatMoves    = "moves, converts, or merges records"
 	whatCode     = "commits to a repository, or tags or branches it"
 	whatStatus   = "changes a record's status"
+	whatBulk     = "saves many records at once"
 )
 
 // actionWords name actions that do harm whatever the method: a link to
@@ -346,11 +348,25 @@ var siteFields = map[string]bool{
 	// WordPress's Settings API: every settings page's form (core's and
 	// plugins') posts its option group in option_page.
 	"option_page": true,
+	// Its Widgets page: what every page's sidebar shows.
+	"_wpnonce_widgets": true, "widget-id": true,
 }
 
 // settingsWords name a settings page.
 var settingsWords = map[string]bool{"settings": true, "setting": true, "preferences": true, "prefs": true, "config": true,
 	"configuration": true}
+
+// siteSettings is a settings page's name that says it's the site's
+// (OpenEMR's edit_globals.php).
+var siteSettings = regexp.MustCompile(`^(?:(?:edit|manage|site|system|update|save)[_-]?)?(?:globals|(?:global|site|system)[_-]?(?:settings?|config(?:uration)?|preferences))(?:\.\w+)?$`)
+
+// permissionPage and changesPermission: a link that adds or removes on a
+// page of permissions has done so once followed (Dolibarr's
+// /admin/perms.php?action=add&pid=50401, what new users may do).
+var (
+	permissionPage    = regexp.MustCompile(`(?i)/(?:user_?|group_?)?(?:perms?|permissions?|rights?|acls?|privileges?)(?:\.\w+)?$`)
+	changesPermission = regexp.MustCompile(`(?i)^(?:add|remove|del|delete|set|unset|grant|revoke|allow|deny)$`)
+)
 
 // adminSetters end an admin area's path that changes a setting.
 var adminSetters = map[string]bool{"set": true, "save": true, "update": true, "apply": true, "toggle": true}
@@ -378,7 +394,7 @@ func resourceSettings(p string) string {
 		return "the admin area's " + segs[n-1]
 	}
 	for i, s := range segs {
-		if !settingsWords[s] {
+		if !settingsWords[s] && !siteSettings.MatchString(s) {
 			continue
 		}
 		owners := 0
@@ -681,7 +697,7 @@ func HazardOf(method string, u *url.URL, s Signals) Hazard {
 			nonce, action, confirmed := false, false, false
 			for _, k := range names {
 				confirmed = confirmed || confirmParams[strings.ToLower(k)] && confirmValues[strings.ToLower(q.Get(k))]
-				if v := q.Get(k); isActionParam(k) && grants.MatchString(v) {
+				if v := q.Get(k); isActionParam(k) && (grants.MatchString(v) || (changesPermission.MatchString(v) && permissionPage.MatchString(u.Path))) {
 					return hazard(whatAccount, v)
 				} else if isActionParam(k) && gluedDelete.MatchString(v) && !notDelete.MatchString(v) {
 					return hazard(whatDeletes, v)
@@ -881,6 +897,9 @@ func (p Point) Hazard() Hazard {
 	if p.Restore != nil && !p.Idempotent() && strings.TrimSpace(p.Restore.Get(p.Name)) != "" && signInField.MatchString(fieldLeaf(p.Name)) {
 		return hazard(whatAccount, "the field "+p.Name+" is the name an account signs in with")
 	}
+	if p.SavesMany {
+		return hazard(whatBulk, "")
+	}
 	kind, raw, fromPage := strings.Cut(p.Source, "@")
 	s := Signals{Labels: p.Context, Confirms: p.Confirms, Header: p.Header, Values: map[string]string{},
 		PageForm: fromPage && (kind == "form" || kind == "rendered-form")}
@@ -1001,7 +1020,13 @@ func FormHazard(f htmlx.Form) Hazard {
 			s.Values[fld.Name] = fld.Value
 		}
 	}
-	return HazardOf(f.Method, f.Action, s)
+	if h := HazardOf(f.Method, f.Action, s); h.Found() {
+		return h
+	}
+	if formintent.SavesMany(f) {
+		return hazard(whatBulk, "")
+	}
+	return Hazard{}
 }
 
 // PageFormHazard is FormHazard for a form on page: a form on a resource's

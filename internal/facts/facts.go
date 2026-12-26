@@ -17,6 +17,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/browser"
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/fieldrule"
+	"github.com/adcaudill/yawast2/internal/formintent"
 	"github.com/adcaudill/yawast2/internal/htmlx"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
@@ -419,8 +420,61 @@ func InjectionPoints(env *engine.Env) []inject.Point {
 		}
 		out[i].Body = p.Body
 	}
-	return perRoute(out)
+	return perRoute(asEdits(out))
 }
+
+// asEdits gives the inputs of an edit form that a browser was seen sending
+// what the form on its page says: how to put the record back, and which of
+// its fields aren't tested (BookStack's language, kept as a payload).
+func asEdits(pts []inject.Point) []inject.Point {
+	isForm := func(p inject.Point) bool { return p.Location == inject.LocForm || p.Location == inject.LocMultipart }
+	forms, tested := map[string][]inject.Point{}, map[string]bool{}
+	at := func(p inject.Point) string { return strings.ToUpper(p.Method) + " " + p.URL.Path }
+	for _, p := range pts {
+		if isForm(p) && p.Restore != nil {
+			forms[at(p)] = append(forms[at(p)], p)
+			tested[at(p)+" "+p.Name] = true
+		}
+	}
+	if len(forms) == 0 {
+		return pts
+	}
+	var out []inject.Point
+	for _, p := range pts {
+		// Any input of the request: one in its address sends the form too.
+		if len(p.Body) > 0 && p.Restore == nil {
+			i := slices.IndexFunc(forms[at(p)], func(f inject.Point) bool { return sentWhole(f, p) })
+			if i >= 0 {
+				f := forms[at(p)][i]
+				if isForm(p) && f.Intent == formintent.Edit && f.Restore.Has(p.Name) && !tested[at(p)+" "+p.Name] {
+					continue
+				}
+				p.Restore, p.Intent, p.SavesMany = f.Restore, f.Intent, f.SavesMany
+				p.Seen = f.Seen
+			}
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+// sentWhole reports whether p's body is that of the edit form f: nearly all
+// its fields (a browser sends no list with nothing chosen), and the same
+// action on the same record.
+func sentWhole(f, p inject.Point) bool {
+	missing := 0
+	for k := range f.Restore {
+		if !p.Body.Has(k) {
+			missing++
+		} else if sameForm.MatchString(k) && f.Restore.Get(k) != p.Body.Get(k) {
+			return false
+		}
+	}
+	return missing*4 <= len(f.Restore)
+}
+
+// sameForm names the fields that tell a page's forms apart.
+var sameForm = regexp.MustCompile(`(?i)^(?:action|act|do|op|task|mode|cmd|_method)$|(?:^|[_.\[a-z])id\]?$`)
 
 // scriptSet is a form's body with the fields the page left empty as its
 // script set them on sending it (OpenEMR's reports run only with

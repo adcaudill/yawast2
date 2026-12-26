@@ -195,3 +195,17 @@ var t = "text/x.php y", mime = "application/json", v = "1.2.php.x", re = "^a|b.p
 		t.Errorf("pages %q, want %q", got, want)
 	}
 }
+
+// TestUnknownInputType: a type that isn't one is text, as browsers take it
+// (OpenEMR's type=entry).
+func TestUnknownInputType(t *testing.T) {
+	page, _ := url.Parse("http://lab.test/")
+	_, forms := htmlx.Parse(page, []byte(`<form method="post"><input type="entry" name="city"><input type="email" name="mail"><input type="hidden" name="id"></form>`))
+	var got []string
+	for _, f := range forms[0].Fields {
+		got = append(got, f.Type)
+	}
+	if want := []string{"text", "email", "hidden"}; !slices.Equal(got, want) {
+		t.Errorf("%v, want %v", got, want)
+	}
+}

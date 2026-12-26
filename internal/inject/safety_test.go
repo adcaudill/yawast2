@@ -669,3 +669,41 @@ func TestDolibarrSettingLinks(t *testing.T) {
 		}
 	}
 }
+
+// TestSiteWideForms: OpenEMR's settings and its forms that save many
+// records at once, and Dolibarr's page of new users' permissions.
+func TestSiteWideForms(t *testing.T) {
+	for _, tt := range []struct {
+		page, html string
+		held       bool
+	}{
+		{"http://lab.test/interface/super/edit_globals.php", `<form method="post" action="edit_globals.php"><input name="form_0" value="x"></form>`, true},
+		{"http://lab.test/wp-admin/widgets.php", `<form method="post" action="widgets.php"><input type="hidden" name="_wpnonce_widgets" value="ab"><input name="title"></form>`, true},
+		{"http://lab.test/wp-admin/widgets.php?addnew=1", `<form method="post" action="widgets.php"><input type="hidden" name="widget-id" value="archives-3"><input name="title"></form>`, true},
+		{"http://lab.test/my/edit_settings.php", `<form method="post" action="edit_settings.php"><input name="tz" value="x"></form>`, false},
+		{"http://lab.test/forms_admin.php", `<form method="post" action="forms_admin.php"><input name="n_1"><input name="p_1" value="0">
+			<input name="n_2"><input name="p_2" value="0"><input name="n_3"><input name="p_3" value="0"></form>`, true},
+		{"http://lab.test/forms_admin.php", `<form method="post" action="forms_admin.php"><input name="n_1"><input name="p_1" value="0"></form>`, false},
+	} {
+		page := mustParse(t, tt.page)
+		_, forms := htmlx.Parse(page, []byte(tt.html))
+		if h := PageFormHazard(page, forms[0]); h.Found() != tt.held {
+			t.Errorf("%s: form %q, want held %v", tt.page, h, tt.held)
+		}
+		for _, p := range FromForm(forms[0], "form@"+tt.page) {
+			if h := p.Hazard(); h.Found() != tt.held {
+				t.Errorf("%s: %s %q, want held %v", tt.page, p.Name, h, tt.held)
+			}
+		}
+	}
+	for u, held := range map[string]bool{
+		"http://lab.test/admin/perms.php?action=add&pid=50401":    true,
+		"http://lab.test/admin/perms.php?action=remove&pid=50401": true,
+		"http://lab.test/admin/perms.php":                         false,
+		"http://lab.test/roles?action=add":                        false,
+	} {
+		if h := HazardOf(http.MethodGet, mustParse(t, u), Signals{}); h.Found() != held {
+			t.Errorf("%s: %q, want held %v", u, h, held)
+		}
+	}
+}

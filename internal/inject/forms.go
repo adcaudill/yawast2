@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/adcaudill/yawast2/internal/formintent"
 	"github.com/adcaudill/yawast2/internal/htmlx"
@@ -75,6 +76,13 @@ func submitted(f htmlx.Form) url.Values {
 		case excludedTypes[fld.Type]:
 			continue
 		case fld.Type == "checkbox" && !fld.Checked:
+			continue
+		case fld.Multiple:
+			// All that's selected, or nothing: one of a record's tags would
+			// take the others off it, and an empty one is refused (NetBox).
+			for _, v := range fld.Chosen {
+				values.Add(fld.Name, v)
+			}
 			continue
 		case fld.Type == "radio":
 			if radio[fld.Name] {
@@ -182,7 +190,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 	values := submitted(f)
 	intent := formintent.Classify(f.Action, f)
 	var restore url.Values
-	if intent == formintent.Edit {
+	if intent == formintent.Edit || formintent.EditsRecord(f) {
 		restore = cloneValues(values)
 	}
 	// Empty visible fields get a plausible value, as a person fills them:
@@ -210,6 +218,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 			}
 		}
 	}
+	many, now := formintent.SavesMany(f), time.Now()
 	var pts []Point
 	seen := map[string]bool{}
 	for _, fld := range f.Fields {
@@ -221,7 +230,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 		// it serves the account: a payload kept there (OpenProject's
 		// language "en')", a regex built from it) breaks every page, and
 		// the request that would put it back with them. Not tested.
-		if restore != nil && choiceField[fld.Type] {
+		if intent == formintent.Edit && choiceField[fld.Type] {
 			continue
 		}
 		seen[fld.Name] = true // one point per name (radio groups, repeated names)
@@ -230,7 +239,7 @@ func FromForm(f htmlx.Form, source string) []Point {
 			value = fld.Value
 		}
 		p := Point{Method: f.Method, Name: fld.Name, Value: value, Source: source, Context: f.Labels, Confirms: f.Confirms, Restore: restore,
-			Intent: intent, Rule: fld.Rule, Generated: generated, Filled: filled}
+			Intent: intent, Rule: fld.Rule, Generated: generated, Filled: filled, SavesMany: many, Seen: now}
 		if f.Method == "GET" {
 			u := *f.Action
 			u.RawQuery = values.Encode()
@@ -313,6 +322,10 @@ func complete(f htmlx.Form, values url.Values, edit bool) {
 		return
 	}
 	for _, fld := range f.Fields {
+		// Something from a list that takes several, as a person picks.
+		if fld.Multiple && fld.Name != "" && fld.Value != "" && !values.Has(fld.Name) {
+			values.Set(fld.Name, fld.Value)
+		}
 		if fld.Name == "" || fld.ReadOnly || (f.Method == http.MethodGet && !fld.Rule.Required) {
 			continue
 		}

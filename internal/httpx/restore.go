@@ -1,9 +1,11 @@
 package httpx
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -148,7 +150,7 @@ func (c *Client) restore(ctx context.Context, ex *Exchange) {
 	}
 	back, err := c.Do(req)
 	if err != nil {
-		c.unrestored.add(ctx, ex.Request)
+		c.unrestored.add(ctx, ex)
 		return
 	}
 	if st := back.Response.StatusCode; st == http.StatusNotFound || st == http.StatusGone || st == http.StatusMethodNotAllowed {
@@ -163,11 +165,38 @@ func (c *Client) restore(ctx context.Context, ex *Exchange) {
 			}
 		}
 	}
-	if err != nil || back.Response.StatusCode >= 400 {
-		c.unrestored.add(ctx, ex.Request)
+	if err != nil || back.Response.StatusCode >= 400 || refused(back, ex) || kept(ctx, back) {
+		c.unrestored.add(ctx, ex)
 		return
 	}
-	c.unrestored.remove(ex.Request)
+	c.unrestored.remove(ex.Request, back.Response.StatusCode >= 300)
+}
+
+// refusalPage is what a short page says that turns a request down with a 200
+// (Dolibarr's "Access refused by CSRF protection").
+var refusalPage = regexp.MustCompile(`(?i)csrf|cross-site request|forgery|access (?:refused|denied)|invalid (?:security )?token|not (?:allowed|authori[sz]ed)`)
+
+// refused reports whether a site turned down the request that puts a record
+// back, having taken the edit.
+func refused(back, edit *Exchange) bool {
+	// The edit led on, and the put-back shows a page: the form again, with
+	// what's wrong with it (NetBox).
+	if edit.Response.StatusCode >= 300 && edit.Response.StatusCode < 400 && back.Response.StatusCode == http.StatusOK {
+		return true
+	}
+	return len(back.Body) < 2048 && refusalPage.Match(back.Body) && !refusalPage.Match(edit.Body)
+}
+
+// marker begins a value the scan sent, letters and digits of its own making.
+var marker = regexp.MustCompile(`^yw[a-z0-9]{6,}`)
+
+// kept reports whether the page that answers a put-back still shows the
+// value tested: some sites take a new value for a field but not an empty one
+// (Dolibarr's payment number).
+func kept(ctx context.Context, back *Exchange) bool {
+	v, _ := ctx.Value(editValueKey{}).(editValue)
+	m := marker.FindString(v.value)
+	return m != "" && bytes.Contains(back.Body, []byte(m))
 }
 
 // MovedTo is where the answer to an edit says its record is now: an
@@ -210,24 +239,34 @@ func MovedTo(ex *Exchange) *url.URL {
 type unrestored struct {
 	mu sync.Mutex
 	by map[string]string
+	// led are those whose form leads on once it's saved (a redirect): one
+	// that shows a page instead hasn't been.
+	led map[string]bool
 }
 
-func (r *unrestored) add(ctx context.Context, req *http.Request) {
+func (r *unrestored) add(ctx context.Context, ex *Exchange) {
 	if ctx.Err() != nil {
 		return // the scan was stopped
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.by == nil {
-		r.by = map[string]string{}
+		r.by, r.led = map[string]string{}, map[string]bool{}
 	}
-	r.by[req.Method+" "+req.URL.Path] = CheckOf(ctx)
+	k := ex.Request.Method + " " + ex.Request.URL.Path
+	r.by[k] = CheckOf(ctx)
+	r.led[k] = r.led[k] || (ex.Response.StatusCode >= 300 && ex.Response.StatusCode < 400)
 }
 
-func (r *unrestored) remove(req *http.Request) {
+func (r *unrestored) remove(req *http.Request, led bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	delete(r.by, req.Method+" "+req.URL.Path)
+	k := req.Method + " " + req.URL.Path
+	if r.led[k] && !led {
+		return
+	}
+	delete(r.by, k)
+	delete(r.led, k)
 }
 
 // Unrestored lists, for each check, the edit forms (method and path) whose
