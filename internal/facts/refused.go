@@ -138,6 +138,7 @@ func abs(n int) int { return max(n, -n) }
 // its report.
 type Shortened struct {
 	env    *engine.Env
+	mu     sync.Mutex
 	routes []string
 	n      int
 }
@@ -150,6 +151,8 @@ func (s *Shortened) Is(ctx context.Context, p inject.Point) bool {
 	if !Refused(ctx, s.env, p) {
 		return false
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.n++
 	if r := p.Method + " " + p.URL.Path; !slices.Contains(s.routes, r) {
 		s.routes = append(s.routes, r)

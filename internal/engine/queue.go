@@ -437,6 +437,52 @@ func (q *queue) park(id string) func() {
 // wait for another.
 func (e *Env) Parallel() bool { return e.queue == nil || e.queue.limit > 1 }
 
+// Spare lends a check that has several tests to make at once a place among
+// those at work, when no check needs it: none is ready to start, and fewer
+// than --concurrency are at work. ok is false when there's none; done gives
+// it back, which a check does after each test, for another to start.
+func (e *Env) Spare(ctx context.Context) (done func(), ok bool) {
+	q := e.queue
+	if q == nil {
+		return nil, false
+	}
+	q.mu.Lock()
+	if ctx.Err() != nil || q.apart[e.meta.ID] || q.working >= q.limit || q.startable() {
+		q.mu.Unlock()
+		return nil, false
+	}
+	q.working++
+	q.busy++
+	q.account()
+	q.mu.Unlock()
+	left := idle.Join(ctx) // not with mu held: it may tell the queue
+	return sync.OnceFunc(func() {
+		left()
+		q.mu.Lock()
+		defer q.mu.Unlock()
+		q.working--
+		q.busy--
+		q.account()
+		q.tell()
+	}), true
+}
+
+// Concurrency is how many checks, or tests of one, may be at work at once.
+func (e *Env) Concurrency() int {
+	if e.queue == nil {
+		return 1
+	}
+	return e.queue.limit
+}
+
+// startable reports whether a check of the phase waits only for a place
+// (mu held).
+func (q *queue) startable() bool {
+	return slices.ContainsFunc(q.left, func(c Check) bool {
+		return !slices.ContainsFunc(q.deps[c.Meta().ID], func(d string) bool { return !q.done[d] })
+	})
+}
+
 // Together runs parts of a check at once, each on accounts and tabs of its
 // own, and waits for them; one after the other when the scan runs one
 // check at a time (--concurrency 1).

@@ -194,15 +194,15 @@ func (c *Comparer) Same(x, y *httpx.Exchange, extra ...string) bool {
 func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 	body := PlainEntities(string(ex.Body))
 	for _, v := range append(append([]string{}, c.strip...), extra...) {
-		if v == "" {
+		// Letters and digits are left as they are by every encoding: a page
+		// without v's has v in none.
+		if v == "" || !strings.Contains(body, longestWord(v)) {
 			continue
 		}
 		// Encoded twice too: a page's return URL carrying the query
 		// (Gitea's /user/login?redirect_to=...%26q%3de%252A), in either
 		// case of hex digit.
-		twice := url.QueryEscape(url.QueryEscape(v))
-		for _, enc := range append(htmlEscapings(v), v, url.QueryEscape(v), url.PathEscape(v), quotesDropped.Replace(v),
-			quotesSlashed.Replace(v), twice, lowerHex(url.QueryEscape(v)), lowerHex(twice)) {
+		for _, enc := range encodings(v) {
 			body = strings.ReplaceAll(body, enc, "")
 		}
 	}
@@ -219,6 +219,29 @@ func (c *Comparer) ordered(ex *httpx.Exchange, extra []string) []string {
 		}
 	}
 	return out
+}
+
+// encodings are v as pages write it, v itself among them.
+func encodings(v string) []string {
+	once := url.QueryEscape(v)
+	twice := url.QueryEscape(once)
+	return append(htmlEscapings(v), v, once, url.PathEscape(v), quotesDropped.Replace(v),
+		quotesSlashed.Replace(v), twice, lowerHex(once), lowerHex(twice))
+}
+
+// longestWord is the longest run of letters and digits in v, "" for none.
+func longestWord(v string) string {
+	best, start := "", 0
+	for i := 0; i <= len(v); i++ {
+		if i < len(v) && (v[i] >= '0' && v[i] <= '9' || v[i] >= 'A' && v[i] <= 'Z' || v[i] >= 'a' && v[i] <= 'z') {
+			continue
+		}
+		if i-start > len(best) {
+			best = v[start:i]
+		}
+		start = i + 1
+	}
+	return best
 }
 
 // plainEntity is a letter, digit, or an address's punctuation written as a

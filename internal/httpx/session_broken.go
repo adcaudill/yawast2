@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -69,10 +70,16 @@ type brokenState struct {
 	okForm   map[string]url.Values // by path: the fields of the form that answered first
 	pages    []string              // the last few pages (HTML) in okURL
 	recent   []sentRequest
-	suspect  []sentRequest              // recent, when the failures began
-	next     time.Time                  // no check before
-	gens     map[int]bool               // sessions that were broken
-	blamed   map[string]map[string]bool // parameter: its values in addresses that answered
+	suspect  []sentRequest // recent, when the failures began
+	next     time.Time     // no check before
+	gens     map[int]bool  // sessions that were broken
+}
+
+// blameState is the parameters that broke a session, each with its values
+// in addresses that answered. A request being sent reads it.
+type blameState struct {
+	mu     sync.RWMutex
+	params map[string]map[string]bool
 }
 
 // paramName is a parameter's name as PHP and Rails take it: list[] is list.
@@ -109,14 +116,14 @@ func (gs *guardState) sending(req *http.Request, header http.Header, body []byte
 // poisons reports whether a request gives a parameter that broke a session
 // another value than pages do.
 func (gs *guardState) poisons(req *http.Request, body []byte) bool {
-	gs.blameMu.RLock()
-	defer gs.blameMu.RUnlock()
-	if len(gs.broken.blamed) == 0 {
+	gs.blame.mu.RLock()
+	defer gs.blame.mu.RUnlock()
+	if len(gs.blame.params) == 0 {
 		return false
 	}
 	bad := func(q url.Values) bool {
 		for k, vs := range q {
-			ok, blamed := gs.broken.blamed[paramName(k)]
+			ok, blamed := gs.blame.params[paramName(k)]
 			if blamed && (k != paramName(k) || slices.ContainsFunc(vs, func(v string) bool { return !ok[v] }) || len(vs) > 1) {
 				return true
 			}
@@ -235,10 +242,9 @@ func (c *Client) checkBroken(ctx context.Context, gs *guardState, ex *Exchange, 
 	}
 	b.gens[gen] = true
 	if s = c.traced(ctx, gs, s, b.suspect, probe, gen); s == nil {
-		gs.fail(ex.Request.URL.String(), "a request broke the session, and the sign-in failed")
-		return false
+		return gs.fail(ex.Request.URL.String(), "a request broke the session, and the sign-in failed")
 	}
-	c.SetSession(s)
+	c.setSessionOf(ctx, s)
 	gs.gen++
 	gs.tokens.newSession(gs.gen)
 	c.learnTokens(ctx, gs)
@@ -290,7 +296,7 @@ func (c *Client) failsIn(ctx context.Context, s *Session, u string) bool {
 	if err != nil {
 		return false
 	}
-	gs := c.guardState()
+	gs := c.guardOf(ctx)
 	return ex.Response.StatusCode >= 500 || ex.Response.StatusCode == http.StatusUnauthorized || gs != nil && gs.toLogin(ex)
 }
 
@@ -415,12 +421,12 @@ func (gs *guardState) blameOn(name string) {
 			ok[v] = true
 		}
 	}
-	gs.blameMu.Lock()
-	defer gs.blameMu.Unlock()
-	if gs.broken.blamed == nil {
-		gs.broken.blamed = map[string]map[string]bool{}
+	gs.blame.mu.Lock()
+	defer gs.blame.mu.Unlock()
+	if gs.blame.params == nil {
+		gs.blame.params = map[string]map[string]bool{}
 	}
-	gs.broken.blamed[name] = ok
+	gs.blame.params[name] = ok
 }
 
 // withoutCookies is a Cookie header without the named cookies.

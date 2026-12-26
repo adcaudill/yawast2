@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"golang.org/x/net/html"
@@ -51,37 +52,55 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	// A header that every page's layout writes (Dolibarr's stylesheet link,
 	// from Accept-Language) is one flaw: a finding for the first page, with
 	// the others that write it in the same place.
-	var headers []*finding.Finding
-	alsoOn := map[string][]string{}
+	type headerXSS struct {
+		p inject.Point
+		f *finding.Finding
+	}
+	var mu sync.Mutex // guards headers
+	var headers []headerXSS
 	place := func(f *finding.Finding) string {
 		d := f.Evidence.Data
 		return strings.Join([]string{f.RuleID, f.Location.Parameter, d["context"], d["element"], d["attribute"]}, "|")
 	}
 	defer func() {
-		for _, f := range headers {
+		// In the points' order, whichever was tested first.
+		order := map[string]int{}
+		for i, p := range facts.InjectionPoints(env) {
+			order[p.Key()] = i
+		}
+		slices.SortStableFunc(headers, func(a, b headerXSS) int { return order[a.p.Key()] - order[b.p.Key()] })
+		var first []*finding.Finding
+		alsoOn := map[string][]string{}
+		for _, h := range headers {
+			if at := place(h.f); slices.ContainsFunc(first, func(f *finding.Finding) bool { return place(f) == at }) {
+				alsoOn[at] = append(alsoOn[at], h.f.Location.URL)
+			} else {
+				first = append(first, h.f)
+			}
+		}
+		for _, f := range first {
 			if o := alsoOn[place(f)]; len(o) > 0 {
 				f.Evidence.Data["also_on"] = strings.Join(o, "\n")
 			}
 			env.Emit(*f)
 		}
 	}()
-	for ctx, p := range facts.EachPoint(ctx, env) {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+	if err := facts.TestPoints(ctx, env, func(ctx context.Context, p inject.Point) {
 		if !env.AllowsPoint(p) {
-			continue
+			return
 		}
 		f := testPoint(ctx, env, p, &skipped)
 		switch {
 		case f == nil:
 		case p.Location != inject.LocHeader || f.Evidence.Data == nil:
 			env.Emit(*f)
-		case slices.ContainsFunc(headers, func(h *finding.Finding) bool { return place(h) == place(f) }):
-			alsoOn[place(f)] = append(alsoOn[place(f)], f.Location.URL)
 		default:
-			headers = append(headers, f)
+			mu.Lock()
+			headers = append(headers, headerXSS{p, f})
+			mu.Unlock()
 		}
+	}); err != nil {
+		return err
 	}
 	for _, p := range pathInfoPoints(env) {
 		if err := ctx.Err(); err != nil {

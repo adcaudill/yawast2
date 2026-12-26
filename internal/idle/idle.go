@@ -77,6 +77,17 @@ func Sleep(ctx context.Context, d time.Duration, reason string) error {
 	}
 }
 
+// Join counts another worker of the check's, until the function it returns
+// is called: the check waits only when each of its workers does.
+func Join(ctx context.Context) (leave func()) {
+	s, ok := ctx.Value(stateKey{}).(*state)
+	if !ok {
+		return func() {}
+	}
+	s.update("", 1, 0)
+	return sync.OnceFunc(func() { s.update("its other parts", -1, 0) })
+}
+
 // Together runs fns at once and waits for them all; the check waits only
 // when each that's still running does.
 func Together(ctx context.Context, fns ...func()) {

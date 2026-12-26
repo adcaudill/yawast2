@@ -86,27 +86,23 @@ func (Check) Run(ctx context.Context, env *engine.Env) error {
 	// Express pages that render with the query as their data: the
 	// engine's options come from it too (EJS, Pug).
 	renderOptionsTest(ctx, env)
-	for ctx, p := range facts.EachPoint(ctx, env) {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+	return facts.TestPoints(ctx, env, func(ctx context.Context, p inject.Point) {
 		if !env.AllowsPoint(p) {
-			continue
+			return
 		}
 		if f := test(ctx, env, p); f != nil {
 			env.Emit(*f)
-			continue
+			return
 		}
 		// Out of band (--oob): a template rendered where nothing shows.
 		oobTest(ctx, env, p, profile)
 		if noEL {
-			continue
+			return
 		}
 		if f := elTest(ctx, env, p); f != nil {
 			env.Emit(*f)
 		}
-	}
-	return nil
+	})
 }
 
 // factors returns two random numbers whose product has seven digits.

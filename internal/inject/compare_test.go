@@ -1,7 +1,9 @@
 package inject
 
 import (
+	"math/rand/v2"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/adcaudill/yawast2/internal/httpx"
@@ -38,6 +40,32 @@ func TestPlainEntities(t *testing.T) {
 	} {
 		if got := PlainEntities(in); got != want {
 			t.Errorf("PlainEntities(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// TestLongestWord: whatever way a page writes a value, its longest run of
+// letters and digits is in it, so a page without that holds none of them.
+func TestLongestWord(t *testing.T) {
+	t.Parallel()
+	const chars = `abzAFZ019'"<>&%#;/\ +=()é`
+	rs := []rune(chars)
+	for range 20000 {
+		var b strings.Builder
+		for range 1 + rand.IntN(12) { //nolint:gosec // test data
+			b.WriteRune(rs[rand.IntN(len(rs))]) //nolint:gosec // as above
+		}
+		v := b.String()
+		w := longestWord(v)
+		for _, enc := range encodings(v) {
+			if !strings.Contains(enc, w) {
+				t.Fatalf("%q has no %q, in %q", enc, w, v)
+			}
+		}
+	}
+	for v, want := range map[string]string{"yw1'yw22\"x": "yw22", "'--": "", "abc": "abc", "": ""} {
+		if got := longestWord(v); got != want {
+			t.Errorf("%q: %q, want %q", v, got, want)
 		}
 	}
 }

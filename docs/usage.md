@@ -115,7 +115,7 @@ yawast scan https://app.example.com/api/search --data '{"q":"x","limit":10}' --c
 | `--max-records` | 0 (no limit) | About how many records to make through each form or API endpoint. Tests past it aren't sent; the report notes which. |
 | `--max-time` | none | Abort the scan after this long, keeping what was found. |
 | `--timeout` | 15s | Per-request timeout. |
-| `--concurrency` | 4 | Checks run in parallel. One that waits (for an email, or the next one-time code) gives its place up, and those that test accounts of their own run beside the rest. With 1, checks run one at a time. |
+| `--concurrency` | 4 | Checks run in parallel; when fewer are left, those that remain test several inputs at once. One that waits (for an email, or the next one-time code) gives its place up, and those that test accounts of their own run beside the rest. With 1, checks run one at a time. |
 | `--proxy` | | Send HTTP traffic through a proxy such as Burp (`http://127.0.0.1:8080`) or SOCKS5. |
 | `-H`, `--cookie`, `--user-agent` | | Extra headers, a session cookie, and the User-Agent. The default User-Agent is a current Chrome one with `yawast/<version> (like YAWAST/0.11.0/PY)` in it, the pattern every YAWAST release has used. |
 

@@ -169,6 +169,8 @@ type Client struct {
 	// guard watches a signed-in session (SetSessionGuard).
 	guardMu sync.Mutex
 	guard   *guardState
+	beside  sync.RWMutex // held for writing while a test times the target (Quiet)
+	lanes   lanes        // more sessions of the account (lanes.go)
 	// secrets are the credentials given in options (--cookie values and
 	// sensitive --header values), redacted from evidence like the session's.
 	secretsMu sync.RWMutex
@@ -879,7 +881,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 		return nil, ErrOutOfScope
 	}
 	ctx := req.Context()
-	if c.opts.SignsOut != nil && c.session.Load() != nil && ctx.Value(sessionCtxKey{}) == nil &&
+	if c.opts.SignsOut != nil && c.sessionOf(ctx) != nil && ctx.Value(sessionCtxKey{}) == nil &&
 		ctx.Value(anonymousCtxKey{}) == nil && c.opts.SignsOut(req.Method, req.URL) {
 		return nil, ErrSignsOut
 	}
@@ -943,7 +945,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	// Requests the guard makes itself (a check, a retry) are not watched;
 	// others wait while the guard signs in again.
 	gen := -1
-	if gs := c.guardState(); gs != nil && ctx.Value(guardCtxKey{}) == nil {
+	if gs := c.guardOf(ctx); gs != nil && ctx.Value(guardCtxKey{}) == nil {
 		c.renewIfDue(ctx, gs)
 		gs.mu.Lock()
 		gen = gs.gen
@@ -951,7 +953,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	}
 	// A value that would break the session goes without it.
 	apart := false
-	if gs := c.guardState(); gs != nil && !anonymous && gs.poisons(req, reqBody) && ctx.Value(sessionCtxKey{}) == nil {
+	if gs := c.guardOf(ctx); gs != nil && !anonymous && gs.poisons(req, reqBody) && ctx.Value(sessionCtxKey{}) == nil {
 		apart, gen = true, -1
 		if h := withoutCookies(req.Header.Get("Cookie"), gs.g.CookieNames); h != "" {
 			req.Header.Set("Cookie", h)
@@ -964,7 +966,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	c.secretsMu.RLock()
 	secrets := slices.Clone(c.secrets)
 	c.secretsMu.RUnlock()
-	s := c.session.Load()
+	s := c.sessionOf(ctx)
 	if override, ok := ctx.Value(sessionCtxKey{}).(**Session); ok {
 		if cur := s; cur != nil {
 			secrets = append(secrets, cur.Secrets...) // still redacted, though not sent
@@ -974,7 +976,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	// A form collected in an earlier session carries that session's
 	// anti-forgery token: the current one goes in its place.
 	// (A retry after signing in again too: the guard's own requests.)
-	if gs := c.guardState(); gs != nil && len(reqBody) > 0 && !anonymous && ctx.Value(sessionCtxKey{}) == nil {
+	if gs := c.guardOf(ctx); gs != nil && len(reqBody) > 0 && !anonymous && ctx.Value(sessionCtxKey{}) == nil {
 		if fresh := gs.freshTokens(reqBody, req.Header.Get("Content-Type")); !bytes.Equal(fresh, reqBody) {
 			reqBody = fresh
 			req.Body = io.NopCloser(bytes.NewReader(fresh))
@@ -1032,6 +1034,8 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	if o, ok := ctx.Value(certOverrideKey{}).(certOverride); ok {
 		hc = c.overrideClient(o, hc)
 	}
+	answered := besideOthers(ctx)
+	defer answered()
 	c.count.Add(1)
 	start := time.Now()
 	// Whether the request went on a keep-alive connection that had sat idle:
@@ -1125,6 +1129,7 @@ func (c *Client) send(req *http.Request, limit int64) (*Exchange, error) {
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	answered() // what follows may send more
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return nil, fmt.Errorf("reading response body: %w", err)
 	}
