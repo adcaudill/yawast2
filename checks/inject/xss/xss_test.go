@@ -349,8 +349,14 @@ func TestQuoteEmptiesValue(t *testing.T) {
 }
 
 // TestShownWhenDuplicate: a form that forgets what was entered when its name
-// is missing, and shows it again, unescaped, when its code is taken.
+// is missing, and shows it again, unescaped, when its code is taken. By
+// chance, the first code the scan makes up may be.
 func TestShownWhenDuplicate(t *testing.T) {
+	t.Run("free", func(t *testing.T) { shownWhenDuplicate(t, false) })
+	t.Run("first code taken", func(t *testing.T) { shownWhenDuplicate(t, true) })
+}
+
+func shownWhenDuplicate(t *testing.T, chance bool) {
 	var mu sync.Mutex
 	taken := map[string]bool{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -359,6 +365,9 @@ func TestShownWhenDuplicate(t *testing.T) {
 			code = r.PostFormValue("code")
 			mu.Lock()
 			used := taken[code]
+			if chance && strings.Contains(r.PostFormValue("alias"), "<") {
+				used, chance = true, false
+			}
 			taken[code] = true
 			mu.Unlock()
 			if !used {
