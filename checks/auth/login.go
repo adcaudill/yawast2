@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -206,7 +207,7 @@ func sessionGuard(ctx context.Context, env *engine.Env, acct *auth.Account, in *
 		// it, and a 401 anywhere (an API path not yet seen) is checked.
 		guard.CheckURL = env.Target.String()
 	case in.page != nil:
-		guard.CheckURL = inferCheckURL(ctx, env, in)
+		guard.CheckURL, guard.SignedOut = inferCheckURL(ctx, env, in)
 		env.Log.Debug("a lost session is confirmed at", "url", guard.CheckURL)
 	}
 	// Without a second factor, whose codes are each good for one sign-in.
@@ -324,11 +325,25 @@ func sendsTo(env *engine.Env, acct *auth.Account, seen []string) func(host strin
 // scan's session ending): the page signing in led to, or one of the API
 // requests the app made once signed in (a single-page app lands on a page
 // anyone may see), that answers with the session and, without it, sends
-// the browser to sign in (or is a 401 or 403). "" when none does.
-func inferCheckURL(ctx context.Context, env *engine.Env, in *signedIn) string {
-	for _, raw := range append([]string{in.landing}, in.gets...) {
-		if u := checkCandidate(ctx, env, in, raw); u != "" {
+// the browser to sign in (or is a 401 or 403). Where none does, one that
+// answers something else without the session, and what tells that answer
+// (see signedOutAnswer). "" when there's none of either.
+func inferCheckURL(ctx context.Context, env *engine.Env, in *signedIn) (string, func(*httpx.Exchange) bool) {
+	var other string
+	var told func(*httpx.Exchange) bool
+	try := func(raw string) string {
+		u, tell := checkCandidate(ctx, env, in, raw)
+		if tell == nil {
 			return u
+		}
+		if other == "" {
+			other, told = u, tell
+		}
+		return ""
+	}
+	for _, raw := range append([]string{in.landing}, in.gets...) {
+		if u := try(raw); u != "" {
+			return u, nil
 		}
 	}
 	// A landing page anyone may see (a store's home: nopCommerce): the
@@ -336,11 +351,35 @@ func inferCheckURL(ctx context.Context, env *engine.Env, in *signedIn) string {
 	// account", /customer/info, /Admin), and none that would do harm (Log
 	// out).
 	for _, raw := range accountLinks(ctx, env, in) {
-		if u := checkCandidate(ctx, env, in, raw); u != "" {
-			return u
+		if u := try(raw); u != "" {
+			return u, nil
 		}
 	}
-	return ""
+	return other, told
+}
+
+// showsPasswordInput reports whether a page has a password input, as a
+// sign-in form does.
+func showsPasswordInput(ex *httpx.Exchange) bool {
+	return (bytes.Contains(ex.Body, []byte("password")) || bytes.Contains(ex.Body, []byte("PASSWORD"))) && passwordInput.Match(ex.Body)
+}
+
+// signedOutAnswer returns what tells a page's answer without the session
+// (anon, and again, both a 200) from its answer with it: a sign-in form in
+// its place (Dolibarr), or one message, the same each time (OpenEMR's
+// "Site ID is missing from session data!") of another length than the
+// page: one that shows the time may be the same twice, and never again.
+// nil when nothing does.
+func signedOutAnswer(signed, anon, again *httpx.Exchange) func(*httpx.Exchange) bool {
+	switch {
+	case showsPasswordInput(anon) && !showsPasswordInput(signed):
+		return showsPasswordInput
+	case len(anon.Body) > 0 && again != nil && bytes.Equal(anon.Body, again.Body) &&
+		(2*len(anon.Body) < len(signed.Body) || 2*len(signed.Body) < len(anon.Body)):
+		body := anon.Body
+		return func(ex *httpx.Exchange) bool { return bytes.Equal(ex.Body, body) }
+	}
+	return nil
 }
 
 // accountish names a link to the signed-in account's pages.
@@ -380,11 +419,12 @@ func accountLinks(ctx context.Context, env *engine.Env, in *signedIn) []string {
 }
 
 // checkCandidate returns raw if it answers 200 with the session and,
-// without it, sends the browser to sign in or is a 401 or 403.
-func checkCandidate(ctx context.Context, env *engine.Env, in *signedIn, raw string) string {
+// without it, sends the browser to sign in or is a 401 or 403; or answers
+// 200 with something else, which signedOut tells.
+func checkCandidate(ctx context.Context, env *engine.Env, in *signedIn, raw string) (check string, signedOut func(*httpx.Exchange) bool) {
 	u, err := url.Parse(raw)
 	if err != nil || raw == "" || !strings.EqualFold(u.Host, env.Target.Host) || u.Path == in.page.Path {
-		return ""
+		return "", nil
 	}
 	get := func(ctx context.Context) *httpx.Exchange {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
@@ -399,21 +439,25 @@ func checkCandidate(ctx context.Context, env *engine.Env, in *signedIn, raw stri
 	}
 	signed := get(httpx.Unwatched(ctx))
 	if signed == nil || signed.Response.StatusCode != http.StatusOK {
-		return ""
+		return "", nil
 	}
 	anon := get(httpx.Anonymous(ctx))
 	if anon == nil {
-		return ""
+		return "", nil
 	}
 	switch s := anon.Response.StatusCode; {
 	case s == http.StatusUnauthorized, s == http.StatusForbidden:
-		return u.String()
+		return u.String(), nil
 	case s >= 300 && s < 400:
 		if loc, err := u.Parse(anon.Response.Header.Get("Location")); err == nil && loc.Path == in.page.Path {
-			return u.String()
+			return u.String(), nil
+		}
+	case s == http.StatusOK:
+		if tell := signedOutAnswer(signed, anon, get(httpx.Anonymous(ctx))); tell != nil {
+			return u.String(), tell
 		}
 	}
-	return ""
+	return "", nil
 }
 
 // signedIn is a session from signing in.

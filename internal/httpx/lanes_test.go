@@ -204,3 +204,32 @@ func TestLaneTokens(t *testing.T) {
 		t.Errorf("err %v, refused %v, answer %s", err, bad, ex.Body)
 	}
 }
+
+// TestSignedOutTold: a session that ends where the site answers 200 with
+// its sign-in form in every page's place is found lost, and the request
+// sent again in a new one.
+func TestSignedOutTold(t *testing.T) {
+	t.Parallel()
+	a := &laneApp{valid: map[string]bool{}, used: map[string]int{}}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ck, err := r.Cookie("sid")
+		a.mu.Lock()
+		ok := err == nil && a.valid[ck.Value]
+		a.mu.Unlock()
+		if !ok {
+			_, _ = w.Write([]byte("please sign in"))
+			return
+		}
+		_, _ = fmt.Fprintf(w, "in %s", ck.Value)
+	}))
+	defer srv.Close()
+	c, _ := New(DefaultOptions())
+	s, _ := a.signIn(t.Context())
+	c.SetSession(s)
+	c.SetSessionGuard(&SessionGuard{LoginPath: "/login", CheckURL: srv.URL + "/me", Restore: a.signIn,
+		SignedOut: func(ex *Exchange) bool { return string(ex.Body) == "please sign in" }})
+	a.end("session-1")
+	if got := laneGet(t, t.Context(), c, srv.URL+"/a"); got != "in session-2" {
+		t.Errorf("answered %q", got)
+	}
+}

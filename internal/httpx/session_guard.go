@@ -39,6 +39,11 @@ type SessionGuard struct {
 	LoggedOut   *regexp.Regexp
 	CheckURL    string
 	LoggedIn    *regexp.Regexp
+	// SignedOut reports whether an answer is what CheckURL gives without
+	// a session, where that's neither a redirect nor a refusal (the
+	// sign-in form in the page's place, or a message). Anywhere, such an
+	// answer is a reason to check the session.
+	SignedOut func(*Exchange) bool
 	// Restore signs in again, returning the new session.
 	Restore func(context.Context) (*Session, error)
 	// Another signs in beside the session, leaving it as it is, for tests
@@ -238,6 +243,9 @@ func (gs *guardState) suspect(ex *Exchange) (suspect, ended, weak bool) {
 	if g.CheckURL != "" && !gs.loginPage(ex.Request.URL) && (ex.Response.StatusCode == http.StatusUnauthorized || gs.toLogin(ex)) {
 		return true, false, true
 	}
+	if g.CheckURL != "" && g.SignedOut != nil && !gs.loginPage(ex.Request.URL) && g.SignedOut(ex) {
+		return true, false, true
+	}
 	return false, false, false
 }
 
@@ -387,7 +395,7 @@ func (c *Client) lostAt(ctx context.Context, gs *guardState) bool {
 	switch {
 	case gs.toLogin(ex), s == http.StatusUnauthorized, s == http.StatusForbidden:
 		return true
-	case gs.g.LoggedOut != nil && gs.g.LoggedOut.Match(ex.Body):
+	case gs.g.LoggedOut != nil && gs.g.LoggedOut.Match(ex.Body), gs.g.SignedOut != nil && gs.g.SignedOut(ex):
 		return true
 	case gs.g.LoggedIn != nil && !gs.g.LoggedIn.Match(ex.Body):
 		return true

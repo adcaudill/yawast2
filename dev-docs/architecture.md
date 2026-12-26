@@ -154,6 +154,21 @@ the scan as a whole. What keeps it busy:
   (`oracle.sameNow` in `checks/auth`), or repeat in random order.
   Races need a quiet server, one that isn't working through the attack
   checks' requests: after `env.AwaitLast`.
+- **A check left alone tests several inputs at once.** `facts.TestPoints`
+  calls a check's test for each point as `EachPoint` yields them, and uses
+  places no check is waiting for (`env.Spare`) for more of those that only
+  read. The function is called from several goroutines: guard what it keeps
+  between points, and don't let the report depend on which point came
+  first. Points that write are still tested one by one.
+- **Tests that only read get a session each.** PHP and others hold a
+  session's lock while they answer. Both loops send a point's requests
+  through `httpx.Client.Lane`: the scan's session when it's free, or another
+  of the same account, opened when first needed, with a guard of its own
+  that signs it in again. Use the context the loop gives, not the check's.
+  A lane that can't be kept falls back to the scan's session, and one that
+  ends the scan's session is the last opened. It takes a page that shows
+  whether a session works (`SessionGuard.CheckURL`), a sign-in form, and no
+  second factor.
 - **Parts of a check** that don't share an account or a tab run with
   `env.Together`.
 

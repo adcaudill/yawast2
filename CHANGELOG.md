@@ -146,6 +146,9 @@ The generic checks now find many more real-world flaws on their own, without a p
 * Accounts are registered at the same time, and a site that sends no confirmation email is waited for once.
 * The report says how long no check was at work, and what the scan was waiting for (`stats.idle_seconds`, `stats.idle_for`); the text summary does when it's a tenth of the scan or more.
 * `--concurrency 1` still runs one thing at a time.
+* The heaviest injection checks (SQL injection, XSS, command injection, template injection, path traversal) test several inputs that only read at once, when no other check needs the place. Forms that store something are still tested one at a time.
+* Signed in, tests that only read each get a session of their own, up to `--concurrency`: many sites, PHP's among them, answer one request of a session at a time. The scan's account signs in a few more times for it. Where that would end the scan's session, or needs a one-time code, the scan stays in one session.
+* Looking for database errors in answers takes a tenth of the time.
 
 **Signed-in scans**
 
@@ -160,6 +163,7 @@ The generic checks now find many more real-world flaws on their own, without a p
 * After signing in again, forms carry the new session's anti-forgery token: a site that signs out on a wrong token (OpenProject, Redmine) no longer drops the scan's session for good.
 * Password reset links are used before the requests that spend a site's limit on reset emails, and a reset check that couldn't compare links says so.
 * Default credentials: BookStack's default administrator; the sign-in page the scan signed in on is tried, signed out, even when the crawl never saw its form.
+* A lost session is noticed on sites that answer every page with their sign-in form, or with one message, rather than redirecting (Dolibarr, OpenEMR).
 
 **Mutual TLS**
 
