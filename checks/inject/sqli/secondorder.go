@@ -12,6 +12,7 @@ import (
 	"github.com/adcaudill/yawast2/internal/engine"
 	"github.com/adcaudill/yawast2/internal/httpx"
 	"github.com/adcaudill/yawast2/internal/inject"
+	"github.com/adcaudill/yawast2/internal/needle"
 	"github.com/adcaudill/yawast2/internal/storing"
 	"github.com/adcaudill/yawast2/pkg/finding"
 )
@@ -651,7 +652,11 @@ const markerReach = 300
 // the error. Markers are lower case.
 func (r *soRun) named(ex *httpx.Exchange) (*soSeed, *hit) {
 	text := normalize(ex.Body)
+	words := needle.NewText(text)
 	for _, e := range dbErrors {
+		if !e.re.In(words) {
+			continue
+		}
 		for _, loc := range e.re.FindAllStringIndex(text, 5) {
 			lo, hi := max(0, loc[0]-markerReach), min(len(text), loc[1]+markerReach)
 			// Lower case: Oracle quotes what follows as a keyword, upper
