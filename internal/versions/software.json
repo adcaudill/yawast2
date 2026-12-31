@@ -1,6 +1,6 @@
 {
 	"format": 1,
-	"as_of": "2026-12-28",
+	"as_of": "2026-12-31",
 	"products": {
 		"aiohttp": {"latest": "3.14.5"},
 		"apache_airflow": {"latest": "3.4.1", "lines": {
@@ -471,7 +471,7 @@
 			"1.1": {"latest":"1.1.19","eol":"2012-05-15"},
 			"1.0": {"latest":"1.0.15","eol":"2012-04-23"}
 		}},
-		"openssh": {"latest": "10.6", "older": "outdated"},
+		"openssh": {"latest": "10.7", "older": "outdated"},
 		"openssl": {"latest": "4.1.1", "lines": {
 			"4.1": {"latest":"4.1.1","eol":"2027-11-23"},
 			"4.0": {"latest":"4.0.4","eol":"2027-05-14"},
