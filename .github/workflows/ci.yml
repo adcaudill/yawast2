@@ -170,7 +170,7 @@ jobs:
       # The version scripts/lint.sh runs locally, so the two agree.
       - id: lint-version
         run: echo "version=$(cat .golangci-version)" >> "$GITHUB_OUTPUT"
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: ${{ steps.lint-version.outputs.version }}
       # Fail fast: on a pull request, a failed job cancels the run's other
